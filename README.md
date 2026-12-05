@@ -1,0 +1,165 @@
+# Most Likely To
+
+A "Who is most likely to…" voting game for a group of friends, in the Sunset Pop look and hosted by four bird mascots: Miss Kisser, Her-Frank, Maus Maus and Veri Berri.
+
+One person hosts a game and gets a code to send the group. Everyone joins on their own phone, makes their player and votes on each question. After voting, the winner's picture pops up with confetti, the birds start squabbling about it, and the vote bars fill in. The last screen lists every verdict.
+
+## How a game works
+
+**Hosting**
+1. Open the site and tap **Host a game**.
+2. Name the group and choose the questions. The list starts with the questions in `seed.json`, and you can change, remove or add to them.
+3. Tap **Create game**. You get a 6-character code (like `K7PX4M`), an invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link.
+4. Tap **Next: make my player** if you want to play too.
+
+The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, clear the votes or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
+
+**Joining**
+1. Type the code on the home page, open the invite link, or scan the QR code.
+2. Make your player: name, an optional nickname, and a bird or a photo.
+3. Vote. Results update live as more votes land.
+
+Players can change their name, nickname, bird or photo under **Edit me**. They can also copy a **rejoin link** there, to carry on as themselves on another phone or browser.
+
+The home page lists every game this device is in, so you can go back to any of them.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 18 or newer. There is nothing to install.
+
+```bash
+cd most-likely-to
+npm start
+```
+
+Open http://localhost:3000. On startup the server also prints the address phones on the same Wi-Fi can use, such as `http://192.168.1.20:3000`. When you host from `localhost`, invite links and QR codes use that Wi-Fi address automatically, so phones can open them. Windows may ask whether to let Node.js through the firewall the first time a phone connects: allow it.
+
+`npm run dev` does the same but restarts the server when you edit `server.js`. If port 3000 is busy, pick another: `PORT=4000 npm start` (PowerShell: `$env:PORT=4000; npm start`).
+
+## Let friends join from anywhere
+
+`npm start` only reaches phones on your Wi-Fi. For friends on other networks or mobile data, start the game with:
+
+```bash
+npm run online
+```
+
+This runs the game together with a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/). No account is needed. The tunnel gives your computer a public address like `https://happy-birds.trycloudflare.com`, which the server prints in a box. You need to install `cloudflared` once:
+
+- Windows: `winget install --id Cloudflare.cloudflared`, then open a new terminal
+- Mac: `brew install cloudflared`
+- Linux: see [Cloudflare's downloads page](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+
+The invite card then has an **Anywhere / Same Wi-Fi** switch. **Anywhere** is the public link and works on any network. **Same Wi-Fi** is the local address. The QR code, Copy and Share follow the switch, and the game code works on both.
+
+Good to know:
+- **Keep the computer on.** The game runs on your computer, so it must stay on and awake, with the terminal open, while people play.
+- **The public address changes every time** you run `npm run online`. Game codes and saved games keep working, but links you sent earlier stop working. Open the Host panel to get the new link.
+- **Anyone with the public address can open the site and host their own game.** Add `HOST_PIN` if that matters to you.
+- **The public address uses `https`**, so the **Share** button and copying links work properly on phones.
+- **For a permanent address** that doesn't need your computer, put the game online instead (see "Put it online for free" below).
+
+## Settings
+
+| Variable      | What it does                                                         | Default  |
+|---------------|----------------------------------------------------------------------|----------|
+| `PORT`        | Port the server listens on                                           | `3000`   |
+| `HOST_PIN`    | When set, hosting a new game asks for this PIN. Joining never does   | not set  |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Save games in this Upstash Redis database instead of files. Needed on hosts without a disk, such as Render's free plan | not set |
+| `DATA_DIR`    | Folder where games are saved when there is no database               | `./data` |
+| `EXPIRE_DAYS` | A game nobody has opened for this many days is deleted               | `30`     |
+| `MAX_GAMES`   | Most games the server keeps at once                                  | `5000`   |
+| `PUBLIC_URL`  | The address friends anywhere can use. Invite links offer it next to the Wi-Fi address. `npm run online` sets it for you | not set  |
+
+Set `HOST_PIN` if the site is public and you don't want strangers creating games on it.
+
+```bash
+HOST_PIN=1234 npm start
+```
+
+On Windows PowerShell: `$env:HOST_PIN="1234"; npm start`
+
+## Put it online for free (Render + Upstash)
+
+This gives the game a permanent `https://….onrender.com` address that works without your computer. Render's free servers can't keep files, so games are saved in a free Upstash Redis database instead.
+
+**1. Make the database (Upstash)**
+1. Sign up at [upstash.com](https://upstash.com) and create a **Redis** database on the free plan. Choose a region close to your players, such as Frankfurt (`eu-central-1`).
+2. On the database page, find the **REST API** section and copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Keep the token private.
+
+**2. Put the game on Render**
+1. Push this folder to a GitHub repository. It can be private.
+2. On [render.com](https://render.com), choose **New → Blueprint** and pick the repository. Render reads `render.yaml`, which sets up a free web service in Frankfurt.
+3. When it asks, paste the two Upstash values and create it. The first deploy takes a few minutes.
+4. Open the `https://….onrender.com` address it shows. You can add `HOST_PIN` under **Environment** if you don't want strangers hosting games.
+
+**3. Bring your games from home (optional)**
+To carry on a game you started on your computer, copy it into the database:
+
+```powershell
+$env:UPSTASH_REDIS_REST_URL="https://…"; $env:UPSTASH_REDIS_REST_TOKEN="…"; npm run upload
+```
+
+The code, players and votes stay the same. To be the host online, open your host link with the `onrender.com` address in place of `localhost:…`.
+
+Good to know about the free plans:
+- **Sleep:** the server sleeps after 15 minutes with nobody playing. The first person to open it then waits up to a minute while it wakes up. While anyone has the game open, it stays awake.
+- **Expiry:** games expire 30 days after they were last opened, the same as at home. Upstash also deletes a free database that gets no requests at all for about 30 days.
+- **Limits:** Upstash's free plan allows 500,000 commands a month. The game batches changes into about one save a second, so a party uses a few hundred.
+- **Updates:** pushing to the repository redeploys the game automatically.
+
+## Other ways to put it online
+
+The game can also save to files, which works on any host with a persistent disk or volume. Point `DATA_DIR` at it and leave the Upstash settings out.
+
+**Render (paid)**: create a Web Service with a Disk mounted at `/data` and set `DATA_DIR=/data`.
+
+**Railway**: deploy the repo, add a Volume mounted at `/data`, then set `DATA_DIR=/data`.
+
+**Docker / any VPS**
+```bash
+docker build -t most-likely-to .
+docker run -d -p 3000:3000 -v mlt-data:/data most-likely-to
+```
+
+Serverless hosts such as Vercel and Netlify don't run a long-lived server like this one, so they aren't a good fit.
+
+## Files
+
+```
+most-likely-to/
+├── server.js          the game server (no dependencies)
+├── online.js          npm run online: the game plus a public tunnel
+├── upload-games.js    npm run upload: copies games from this computer into the Upstash database
+├── render.yaml        Render Blueprint for the free online setup
+├── seed.json          the starter questions every new host begins with
+├── public/
+│   ├── index.html     the whole site: styles, birds' lines and game logic
+│   ├── qr.js          makes the QR codes for invite links
+│   ├── mascots/       the bird pictures (a = standing, b = second pose, h = head)
+│   └── scenes/        the two-bird scenes that drop in around the page
+├── data/              created on first run when there is no database (not committed)
+│   └── groups/        one file per game, named by its code, e.g. K7PX4M.json
+├── Dockerfile
+└── package.json
+```
+
+**Deleting a game:** use **Delete game** in the host panel, or stop the server and delete `data/groups/<CODE>.json`.
+
+**Changing the starter questions:** edit `seed.json` and restart. Games that already exist keep their own questions.
+
+**Upgrading from the single-game version:** if `data/state.json` exists when the server starts, it becomes a game with a new code. The server prints the code and a host link, then renames the file to `state.json.migrated`. Its players show up on the join page under **Already on the list?**, and each friend taps their own name once to take it over.
+
+**Changing what the birds say:** edit the `LINES` list near the top of the script in `public/index.html`.
+
+**Adding new scenes:** drop a transparent image into `public/scenes/`, add it to `_scenes` in the `mascots` block, and add a line to the `SC` list (which bird is left and right, the mood, and what each says).
+
+**Adding new bird art:** drop images into `public/mascots/` named like `pink-a.webp`, and point to them in the `mascots` block in `public/index.html`.
+
+## How it stays fair
+
+- Joining gives each phone a private player token, kept in that browser. Votes are counted for whoever holds the token, so nobody can vote as someone else. Voting again on a question replaces your earlier vote.
+- Only the device that created a game (or someone with its host link) can change the questions or remove players.
+- The server stores only scrambled (hashed) versions of the tokens, and the tokens in rejoin and host links sit after the `#`, so they are never sent to the server or written to its logs.
+- Unknown questions or players are refused. An address that tries too many wrong codes is paused for 10 minutes, so codes can't be guessed. Creating and joining games are rate-limited too.
+- Phones check for changes every few seconds, so results, names and questions update live.

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Most Likely To</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, cheeky party game for a group of friends, hosted by four bird mascots who comment and bicker
+   IDEA: a sticker sheet: every friend is a sticker card; the winner gets slapped on the board
+   PICTURE: the friend tiles (bird or photo); after a vote, the winner's bird huge with confetti and a squabble below
+   COLOUR/TYPE: Sunset Pop: striped orange ground, cream cards, pink/blue/orange/purple from the birds plus yellow and green; Bungee + Outfit
+   LAYOUT: one column, question card, 2-up tile grid, fixed bottom bar; real two-bird scenes drop in */
+:root{color-scheme:light;--k:#170A22;--card:#FFF9F0;--c1:#FF4FA3;--c2:#9B5CFF;--c3:#2FD67B;--c4:#FFD23F;--c5:#3E8BFF;--c6:#FF7A1A;--fd:"Bungee",Impact,sans-serif;--r:16px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:repeating-linear-gradient(-45deg,#FF8A2B 0 22px,#FF7D1C 22px 44px) fixed;color:var(--k);font:600 16px/1.5 "Outfit",system-ui,sans-serif;min-height:100dvh;overflow-x:clip}
+h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:36rem;margin:0 auto;padding:16px}
+.stack>*+*{margin-top:18px}
+.card{background:var(--card);color:var(--k);border:3px solid var(--k);border-radius:var(--r);box-shadow:6px 6px 0 var(--k)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 15px/1.2 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.04em;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);padding:12px 22px;min-height:50px;cursor:pointer;background:var(--card);color:var(--k);transition:transform 90ms,box-shadow 90ms}
+.btn:hover:not(:disabled){transform:translate(-2px,-2px) rotate(-1deg);box-shadow:6px 6px 0 var(--k)}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--k)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.go{background:var(--c1)}
+.btn-sm{padding:6px 12px;min-height:38px;font-size:12px;box-shadow:3px 3px 0 var(--k)}
+.input{width:100%;font:600 16px "Outfit",sans-serif;padding:11px 14px;border:3px solid var(--k);border-radius:12px;background:#fff;color:var(--k);min-height:48px;outline:none}
+.input:focus{box-shadow:4px 4px 0 var(--c2)}
+.tag{display:inline-block;font:800 12px/1 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;border:2.5px solid var(--k);border-radius:999px;color:var(--k);background:var(--c4)}
+.avatar{display:grid;place-items:center;border:3px solid var(--k);font-family:var(--fd);color:var(--k);overflow:hidden;flex-shrink:0;border-radius:12px}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar img.m{object-fit:contain;padding:6%}
+.avatar.sm img.m{padding:0}
+button:focus-visible,.input:focus-visible,label:focus-within{outline:3px solid var(--c5);outline-offset:3px}
+.small{font-size:13px;font-weight:600;opacity:.75}
+/* idle motion, one per personality */
+.mv-pink{transform-origin:50% 90%;animation:sway 2.6s ease-in-out infinite}
+.mv-blue{transform-origin:50% 90%;animation:huff 4s ease-in-out infinite}
+.mv-orange{transform-origin:50% 90%;animation:groove 1.8s ease-in-out infinite alternate}
+.mv-purple{transform-origin:50% 90%;animation:giddy 1.3s ease-in-out infinite}
+@keyframes sway{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+@keyframes huff{0%,78%,100%{rotate:0deg;translate:0 0}82%{rotate:-4deg}86%{rotate:4deg}90%{rotate:-2deg;translate:0 -2px}94%{rotate:0deg}}
+@keyframes groove{0%{rotate:-2deg;translate:0 0}100%{rotate:2deg;translate:0 -4px}}
+@keyframes giddy{0%,100%{translate:0 0}40%{translate:0 -6px}60%{translate:0 -6px}}
+</style>
+</head>
+<body>
+<style>
+/* header */
+.hdr{padding:16px 16px 0}
+.hdr .in{max-width:36rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:clamp(24px,6.5vw,34px);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logo span{display:inline-block;background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:12px;padding:2px 12px;transform:rotate(-4deg);box-shadow:4px 4px 0 var(--k)}
+.grp{font:800 13px "Outfit";text-transform:uppercase;letter-spacing:.08em;margin-top:6px}
+.who{font-size:14px;text-align:right}.who b{display:block;font-size:16px}
+.link{background:none;border:0;padding:0;font:700 13px "Outfit";color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+a.home{color:inherit;text-decoration:none}
+/* game menu */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:800 12px/1 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:9px 14px;min-height:38px;border:2.5px solid var(--k);border-radius:999px;background:var(--card);color:var(--k);cursor:pointer;box-shadow:3px 3px 0 var(--k);transition:transform 90ms}
+.chip:hover{transform:translate(-1px,-1px) rotate(-1deg)}
+.chip.hi{background:var(--c4)}
+/* invite: code, QR, link */
+.code{font:700 clamp(36px,12vw,56px)/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-indent:.14em;text-align:center;background:#fff;border:3px solid var(--k);border-radius:14px;padding:16px 8px;margin-top:12px;box-shadow:4px 4px 0 var(--k)}
+.qrbox{display:grid;place-items:center;margin:20px 0 16px}
+.mode{display:flex;gap:6px;padding:5px;background:var(--k);border-radius:16px;margin-top:16px}
+.mode button{flex:1;font:800 13px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:9px;min-height:42px;border:0;border-radius:11px;background:transparent;color:#fff;cursor:pointer}
+.mode button[aria-pressed=true]{background:var(--c4);color:var(--k)}
+.qrsvg{display:block;width:min(240px,66vw);height:auto;border:3px solid var(--k);border-radius:14px;box-shadow:5px 5px 0 var(--k)}
+.input.ro{font:700 13px "JetBrains Mono",ui-monospace,monospace;background:#FFF1C2}
+.codein{font:700 22px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;text-align:center}
+.err{margin:10px 0 0;font-weight:800;font-size:14px;color:#B3123E}
+/* player form */
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pfrow{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
+.pfrow .f2{display:grid;gap:6px}.pfrow .lbl{margin:0}
+.wide{width:100%;margin-top:6px}
+.notice{background:var(--c5);color:#fff;border:3px solid var(--k);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700}
+/* birds, bubbles and emotes */
+.bird{position:relative;display:inline-block;margin:0}
+.bird>img{display:block;width:100%;height:auto}
+.flip>img{transform:scaleX(-1)}
+.emo{position:absolute;top:-6%;right:-6%;width:42%;height:42%;pointer-events:none;overflow:visible}
+.flip .emo{right:auto;left:-6%}
+.emo .fl{animation:floaty 2.2s ease-in-out infinite}
+.emo .sp{transform-box:fill-box;transform-origin:center;animation:spin 3s linear infinite}
+.emo .tw{transform-box:fill-box;transform-origin:center;animation:twinkle 1.4s ease-in-out infinite}
+.emo .fk{animation:flick 1.8s steps(2) infinite}
+@keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes spin{to{rotate:360deg}}
+@keyframes twinkle{0%,100%{scale:.7;opacity:.6}50%{scale:1.15;opacity:1}}
+@keyframes flick{0%{opacity:1}50%{opacity:.45}}
+.bub{position:absolute;background:#fff;color:var(--k);border:3px solid var(--k);border-radius:16px;padding:6px 11px;font:800 13px/1.25 "Outfit";box-shadow:3px 3px 0 var(--k);white-space:nowrap;z-index:3;animation:popin .4s cubic-bezier(.2,1.6,.4,1) both}
+.bub::after{content:"";position:absolute;bottom:-10px;width:14px;height:14px;background:#fff;border-right:3px solid var(--k);border-bottom:3px solid var(--k)}
+.bub.tl::after{right:18px;transform:rotate(45deg)}
+.bub.tr::after{left:18px;transform:rotate(45deg)}
+@keyframes popin{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+/* hero with mascot */
+.hero{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:12px;align-items:center}
+.hero h2{font-size:clamp(24px,6vw,30px);margin:10px 0 4px}
+.hero .bird{width:124px}
+@media(max-width:380px){.hero{grid-template-columns:minmax(0,1fr) 92px}.hero .bird{width:92px}}
+.parade{display:flex;justify-content:center;align-items:flex-end;padding:20px 0 24px}
+.parade .bird{width:25%;max-width:120px}
+/* question */
+.q{padding:22px 20px 20px;position:relative;transform:rotate(-1deg);background:var(--c4);margin-bottom:26px}
+.q h2{font-size:clamp(26px,7vw,38px);margin-top:12px;padding-right:4px}
+.num{position:absolute;top:-16px;right:16px;background:var(--c2);color:#fff;border:3px solid var(--k);border-radius:999px;padding:4px 12px;font:800 13px "Outfit";transform:rotate(4deg)}
+.dots{display:flex;gap:5px;margin-top:16px;flex-wrap:wrap}
+.dots i{width:22px;height:10px;border:2px solid var(--k);border-radius:999px;background:#fff}
+.dots i.done{background:var(--c2)}.dots i.on{background:var(--k)}
+.q .perch{position:absolute;right:6px;bottom:-56px;width:96px;transform:rotate(1deg);z-index:2}
+.q .perch .bub{right:88px;bottom:62px}
+/* tiles */
+.lbl{font:800 13px "Outfit";text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.tiles>.tile{grid-column:span 2}
+@media(min-width:421px){.tiles[data-r3="1"]>.tile:last-child{grid-column:3/5}.tiles[data-r3="2"]>.tile:nth-last-child(2){grid-column:1/3}.tiles[data-r3="2"]>.tile:last-child{grid-column:5/7}}
+.tile{position:relative;display:flex;flex-direction:column;padding:0;text-align:left;font:inherit;cursor:pointer;background:var(--card);color:var(--k);border:3px solid var(--k);border-radius:var(--r);box-shadow:5px 5px 0 var(--k);transition:transform 120ms,box-shadow 120ms}
+.tile:hover{transform:translate(-2px,-2px) rotate(-1.5deg);box-shadow:7px 7px 0 var(--k)}
+.tile .ph{aspect-ratio:1;border-bottom:3px solid var(--k);border-radius:13px 13px 0 0;display:grid;place-items:center;font:400 52px var(--fd);overflow:hidden}
+.tile .ph img{width:100%;height:100%;object-fit:cover}.tile .ph img.m{object-fit:contain;padding:6%}
+.tile .nm{padding:8px 12px 10px;font:800 17px/1.2 "Outfit";overflow-wrap:anywhere}
+.tile .nm small,.rs small{display:block;font-size:12px;font-weight:700;opacity:.65}
+.tile[aria-checked=true]{transform:rotate(-3deg) scale(1.03);box-shadow:7px 7px 0 var(--k);outline:4px solid var(--c1);outline-offset:3px}
+.tile[aria-checked=true]::after{content:"PICKED";position:absolute;top:-12px;right:-8px;background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:999px;padding:3px 10px;font:800 12px "Outfit";letter-spacing:.05em;transform:rotate(8deg)}
+/* who are you */
+.rowsel{display:grid;gap:12px}
+.rs{display:flex;align-items:center;gap:12px;padding:10px 12px;font:800 18px/1.2 "Outfit";background:var(--card);color:var(--k);border:3px solid var(--k);border-radius:var(--r);box-shadow:4px 4px 0 var(--k);cursor:pointer;text-align:left;transition:transform 100ms}
+.rs:hover{transform:translate(-2px,-2px) rotate(-1deg)}
+/* reveal */
+.win{padding:22px 20px 24px;text-align:center;position:relative;overflow:hidden;background:var(--c2);color:#fff}
+.win .avatar{width:min(240px,64vw);height:min(240px,64vw);margin:16px auto;border-width:4px;border-radius:22px;font-size:84px;box-shadow:8px 8px 0 var(--k);transform:rotate(-4deg);animation:slap .55s cubic-bezier(.2,1.6,.4,1) both;position:relative;z-index:1}
+.win h2{font-size:clamp(30px,8vw,42px);overflow-wrap:anywhere;position:relative;z-index:1}
+.win .aka{display:inline-block;margin-top:8px;background:var(--c4);color:var(--k);border:2.5px solid var(--k);border-radius:999px;padding:3px 12px;font-weight:800;font-size:14px;transform:rotate(-2deg);position:relative;z-index:1}
+.win p{position:relative;z-index:1;margin:8px 0 0;font-size:16px}
+@keyframes slap{0%{transform:scale(2) rotate(14deg);opacity:0}100%{transform:scale(1) rotate(-4deg);opacity:1}}
+.conf{position:absolute;inset:0;pointer-events:none}
+.conf i{position:absolute;top:-20px;width:12px;height:18px;border:2px solid var(--k);border-radius:3px;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(540deg);opacity:.2}}
+/* bicker + fight */
+.bicker{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:8px;padding:64px 8px 0;position:relative}
+.bicker .side{position:relative;display:flex;justify-content:center}
+.bicker .bird{width:min(150px,38vw)}
+.bicker .bub{bottom:calc(100% - 6px);white-space:normal;width:max-content;max-width:min(190px,44vw)}
+.bicker .side:first-child .bub{left:0}.bicker .side:last-child .bub{right:0}
+.bicker .side:first-child .bird{animation:lean-r 1.6s ease-in-out infinite}
+.bicker .side:last-child .bird{animation:lean-l 1.6s ease-in-out infinite .8s}
+@keyframes lean-r{0%,100%{translate:0 0}50%{translate:6px 0}}
+@keyframes lean-l{0%,100%{translate:0 0}50%{translate:-6px 0}}
+.fight{position:relative;height:250px;margin-top:10px}
+.fight .cloud{position:absolute;left:50%;top:56%;width:min(330px,86vw);translate:-50% -50%;animation:rumble .25s linear infinite}
+.fight .bird{position:absolute;top:46%;width:min(130px,34vw);translate:0 -50%}
+.fight .b1{left:calc(50% - min(130px,34vw) + 14px);animation:jab-r .5s ease-in-out infinite}
+.fight .b2{right:calc(50% - min(130px,34vw) + 14px);animation:jab-l .5s ease-in-out infinite .25s}
+.fight .bub{top:0}
+.fight .bub.tl{left:4%}.fight .bub.tr{right:4%}
+.fight .bub::after{display:none}
+.fight .sym{position:absolute;font:400 22px var(--fd);color:var(--k);animation:twinkle 1s ease-in-out infinite}
+@keyframes rumble{0%{rotate:-1deg}50%{rotate:1deg}100%{rotate:-1deg}}
+@keyframes jab-r{0%,100%{translate:0 -50%}50%{translate:10px -52%}}
+@keyframes jab-l{0%,100%{translate:0 -50%}50%{translate:-10px -52%}}
+/* two-bird scenes from the art */
+.scene{position:relative;margin:0 auto;max-width:min(420px,88vw);padding-top:58px;animation:dropin .6s cubic-bezier(.2,1.5,.4,1) both}
+.scene img{display:block;width:100%;height:auto}
+.scene .bub{top:0;white-space:normal;width:max-content;max-width:52%}
+.scene .bub.tr{left:2%}.scene .bub.tl{right:2%}
+.scene .bub.tl{animation-delay:.5s}
+.scene.argue img{animation:rumble .35s linear infinite}
+.scene.laugh img{animation:giddy 1.1s ease-in-out infinite}
+.scene.calm img{animation:floaty 2.6s ease-in-out infinite}
+.drop{margin-top:22px}
+@keyframes dropin{0%{scale:.2;rotate:-12deg;opacity:0}100%{scale:1;rotate:0deg;opacity:1}}
+.res{padding:20px}
+.res h3{font-size:22px;margin-bottom:14px}
+.rr+.rr{margin-top:12px}
+.rh{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.rh .n{flex:1;font-weight:800;overflow-wrap:anywhere}
+.tr{display:flex;align-items:center;gap:10px}
+.pt{flex:1;height:30px;background:#fff;border:3px solid var(--k);border-radius:999px;overflow:hidden;position:relative}
+.pf{position:absolute;inset:0 auto 0 0;border-right:3px solid var(--k);transition:width .7s cubic-bezier(.2,1.4,.4,1)}
+.pf.z{border-right:0}
+.cnt{width:2em;text-align:right;font-size:15px}
+.foot{margin-top:16px;padding-top:12px;border-top:3px dashed var(--k);font-size:13px;font-weight:700}
+/* bottom bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:3px solid var(--k);padding:12px 16px}
+.bar .in{max-width:36rem;margin:0 auto;display:flex;gap:12px;position:relative}.bar .btn{flex:1}
+.pad{height:100px}
+/* panels */
+.panel{padding:20px}
+.panel h2{font-size:24px;margin:10px 0 4px}
+.rows{display:grid;gap:14px;margin:16px 0}
+.si{display:flex;align-items:center;gap:12px;padding:10px;border:3px solid var(--k);border-radius:14px;background:#fff}
+.si b{display:block;font:800 16px "Outfit";overflow-wrap:anywhere}
+.fr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:start;padding:12px;border:3px solid var(--k);border-radius:14px;background:#fff}
+.fr .f2{display:grid;gap:8px}
+.fr .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mpick{display:flex;gap:6px;flex-wrap:wrap}
+.mpick button{width:44px;height:44px;padding:0;border:2.5px solid var(--k);border-radius:10px;cursor:pointer;display:grid;place-items:center;font:800 11px "Outfit";color:var(--k);overflow:hidden}
+.mpick button img{width:100%;height:100%;object-fit:cover}
+.mpick button[aria-pressed=true]{outline:3px solid var(--c2);outline-offset:2px;transform:rotate(-4deg)}
+.qr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+@media(max-width:420px){.add{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.tiles[data-r3]>.tile{grid-column:span 2}.tiles[data-r2="1"]>.tile:last-child{grid-column:2/4}.tile .nm{font-size:15px}}
+.danger{display:flex;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) rotate(-1deg);background:var(--c4);color:var(--k);padding:12px 18px;font-weight:800;font-size:14px;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);z-index:30;max-width:90vw}
+</style>
+<div id="app"><div class="wrap"><p class="small">Loading…</p></div></div>
+<script type="application/json" id="mascots">{"pink": {"a": "mascots/pink-a.webp", "b": "mascots/pink-b.webp", "h": "mascots/pink-h.webp"}, "blue": {"a": "mascots/blue-a.webp", "b": "mascots/blue-b.webp", "h": "mascots/blue-h.webp"}, "orange": {"a": "mascots/orange-a.webp", "b": "mascots/orange-b.webp", "h": "mascots/orange-h.webp"}, "purple": {"a": "mascots/purple-a.webp", "b": "mascots/purple-b.webp", "h": "mascots/purple-h.webp"}, "_scenes": {"bp": "scenes/bp.webp", "po": "scenes/po.webp", "bu": "scenes/bu.webp", "pu": "scenes/pu.webp", "po2": "scenes/po2.webp", "po3": "scenes/po3.webp", "ou": "scenes/ou.webp"}}</script>
+<script src="qr.js"></script>
+<script>
+{
+let M={};
+try{M=JSON.parse(document.getElementById('mascots').textContent)}catch(e){}
+const MK=['pink','blue','orange','purple'];
+const MASC={pink:{label:'Miss Kisser',c:'--c1',t:'#FFD3E6'},blue:{label:'Her-Frank',c:'--c5',t:'#D3E3FF'},orange:{label:'Maus Maus',c:'--c6',t:'#FFE1C4'},purple:{label:'Veri Berri',c:'--c2',t:'#E7DBFF'}};
+// what each bird says, matched to its vibe
+const LINES={
+  pink:{q:['Ooh, juicy one!','Be nice, besties!','I love this one!','Spill the tea!'],win:['Me?! I\'m a sweetheart!','Rude. But cute.','I\'m blushing. Stop.'],tease:['Aww, we love you anyway!','Mwah! Guilty!','Hehe, told you so!'],fight:'It\'s YOU, babe!'},
+  blue:{q:['Obviously.','Don\'t look at me.','Here we go...','Seriously?'],win:['Unbelievable.','I want a recount.','Whatever.'],tease:['Saw that coming.','Called it. Yawn.','Not even close.'],fight:'No. YOU.'},
+  orange:{q:['Easy. Not me.','I already know.','Too easy.','Watch this.'],win:['Obviously. I\'m iconic.','Called it.','Haters will say it\'s fake.'],tease:['Can\'t relate.','Stay humble, champ.','L + ratio.'],fight:'Catch these wings!'},
+  purple:{q:['Hmm, thinking...','I have a theory.','Let me consult my notes.','Ooh, tricky!'],win:['That\'s... statistically fair.','Let me check the data.','I demand peer review!'],tease:['Fun fact: everyone agreed.','The research is clear.','Peer reviewed. It\'s you.'],fight:'Source?!'}
+};
+const SPARE=[['--c3','#D2F7E3'],['--c4','#FFF1C2']];
+const app=document.getElementById('app');
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// the games this device is in: code -> {m: player token, h: host token, qi: question it is on, name, t: last opened}
+let games={};
+try{games=JSON.parse(ls.get('mlt-games')||'{}')||{}}catch(e){}
+function saveGames(){for(const c in games)if(!games[c].m&&!games[c].h)delete games[c];ls.set('mlt-games',JSON.stringify(games))}
+const sess=c=>games[c]||(games[c]={});
+let info={pinRequired:false,starter:[],lan:null,public:null};
+// the open game: its code, its state from the server, who this device plays as, and whether it hosts
+let code=null,S=null,rev=0,me=null,isHost=false;
+let view='loading',shown='',busy=false,sel=null,justVoted=false,qi=0;
+// drafts: the game being set up, the player form, the code box on the home page
+let draft=null,pdraft=null,codeDraft='',joinErr='',claimPick=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg=p=>typeof p==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)||/^mascots\/[a-z]+-[a-z]\.webp$/.test(p)||/^scenes\/[a-z0-9]+\.webp$/.test(p));
+const mimg=(k,pose)=>M[k]&&safeImg(M[k][pose])?M[k][pose]:'';
+const fr=id=>S?S.friends.find(f=>f.id===id):undefined;
+const idx=f=>S?Math.max(0,S.friends.indexOf(f)):0;
+const colr=f=>f&&MASC[f.mascot]?MASC[f.mascot].c:SPARE[idx(f)%2][0];
+const tint=f=>f&&MASC[f.mascot]?MASC[f.mascot].t:SPARE[idx(f)%2][1];
+const ini=n=>esc((n||'?').trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?');
+const pick=(arr,n)=>arr[((n%arr.length)+arr.length)%arr.length];
+const isPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
+// picture: uploaded photo first, else the friend's bird, else initials
+const face=(f,pose='a')=>{if(!f)return '?';if(isPhoto(f.photo))return `<img src="${f.photo}" alt="">`;const m=mimg(f.mascot,pose);return m?`<img class="m mv-${f.mascot}" src="${m}" alt="">`:ini(f.name)};
+const av=(f,sz,pose)=>`<div class="avatar${sz<80?' sm':''}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px;background:${f?tint(f):'#FFF1C2'}">${face(f,pose||(sz<80?'h':'a'))}</div>`;
+const EMO={
+  pink:'<svg class="emo" viewBox="0 0 60 60"><g class="fl"><path d="M38 20c0-5 7-7 9-2 2-5 9-3 9 2 0 6-9 11-9 11s-9-5-9-11z" fill="#FF4FA3" stroke="#170A22" stroke-width="2.5"/><path d="M16 34c0-4 5-5 7-2 1-3 7-2 7 2 0 4-7 8-7 8s-7-4-7-8z" fill="#FF9CC8" stroke="#170A22" stroke-width="2.5"/></g></svg>',
+  blue:'<svg class="emo" viewBox="0 0 60 60"><g class="sp"><path d="M30 30m-4 0a4 4 0 1 1 8 0a8 8 0 1 1-16 0a12 12 0 1 1 24 0" fill="none" stroke="#3E8BFF" stroke-width="4" stroke-linecap="round"/></g><path d="M44 6l4 8M52 10l-8 4M46 18l8-2" stroke="#E5233B" stroke-width="3.5" stroke-linecap="round" class="fk"/></svg>',
+  orange:'<svg class="emo" viewBox="0 0 60 60"><path class="tw" d="M36 4l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#FFD23F" stroke="#170A22" stroke-width="2.5" stroke-linejoin="round"/><path class="tw" style="animation-delay:.6s" d="M14 34l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff" stroke="#170A22" stroke-width="2"/></svg>',
+  purple:'<svg class="emo" viewBox="0 0 60 60"><g class="fk"><path d="M30 2v6M14 8l4 5M46 8l-4 5M8 22h6M46 22h6" stroke="#FFD23F" stroke-width="3.5" stroke-linecap="round"/></g><circle cx="30" cy="24" r="10" fill="#FFF3A8" stroke="#170A22" stroke-width="2.5"/><rect x="25" y="34" width="10" height="8" rx="2" fill="#B9B4C7" stroke="#170A22" stroke-width="2.5"/></svg>'
+};
+// a whole bird with idle motion, optional emote and speech bubble
+const bird=(k,pose,{flip=false,emo=true,line='',side='tl',cls=''}={})=>{const m=mimg(k,pose);if(!m)return '';return `<figure class="bird ${flip?'flip':''} ${cls}">${line?`<span class="bub ${side}">${esc(line)}</span>`:''}<img class="mv-${k}" src="${m}" alt="">${emo?EMO[k]:''}</figure>`};
+// the pair scenes: who stands on the left and right, the mood, and what they say
+const SC=[
+  {k:'bp',l:'blue',r:'pink',mood:'argue',say:['Don\'t even start.','I didn\'t say anything!']},
+  {k:'po',l:'pink',r:'orange',mood:'laugh',say:['Wait... ME?!','Yeah, YOU!']},
+  {k:'bu',l:'blue',r:'purple',mood:'argue',say:['This is rigged.','The data says otherwise.']},
+  {k:'pu',l:'pink',r:'purple',mood:'calm',say:['Psst... did you vote for me?','Hehe... maybe!']},
+  {k:'po2',l:'pink',r:'orange',mood:'laugh',say:['Not funny.','It\'s a little funny.']},
+  {k:'po3',l:'pink',r:'orange',mood:'laugh',say:['Are you done?','HAHAHA no.']},
+  {k:'ou',l:'orange',r:'purple',mood:'argue',say:['Hold on, what did I do?!','You know what you did.']}
+].filter(x=>mimg('_scenes',x.k));
+const RND={};const rnd=(key,n)=>{if(!(key in RND))RND[key]=Math.floor(Math.random()*n);return RND[key]%n};
+function sceneHTML(sc,ll,rl,cls=''){return `<figure class="scene ${sc.mood} ${cls}" aria-hidden="true"><span class="bub tr">${esc(ll)}</span><span class="bub tl">${esc(rl)}</span><img src="${mimg('_scenes',sc.k)}" alt=""></figure>`}
+// a random scene for a spot on the page, fixed for this visit so it does not jump around
+function dropScene(key){if(!SC.length)return '';const sc=SC[rnd(key,SC.length)];return sceneHTML(sc,sc.say[0],sc.say[1],'drop')}
+// a scene about the result: the winner's bird protests and its partner teases
+function resultScene(lm,qkey){
+  if(!SC.length)return '';
+  if(lm.length>1){const both=SC.filter(x=>lm.includes(x.l)&&lm.includes(x.r)&&x.l!==x.r);if(both.length){const sc=both[rnd(qkey,both.length)];return sceneHTML(sc,LINES[sc.l].fight,LINES[sc.r].fight)}return ''}
+  const w=lm[0],mine=w?SC.filter(x=>x.l===w||x.r===w):[];
+  if(!mine.length){const sc=SC[rnd(qkey,SC.length)];return sceneHTML(sc,sc.say[0],sc.say[1])}
+  const sc=mine[rnd(qkey,mine.length)],n=rnd(qkey+'l',6);
+  return sc.l===w?sceneHTML(sc,pick(LINES[w].win,n),pick(LINES[sc.r].tease,n)):sceneHTML(sc,pick(LINES[sc.l].tease,n),pick(LINES[w].win,n));
+}
+const nick=f=>f&&f.nick?`<small>aka ${esc(f.nick)}</small>`:'';
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+
+const ERR={
+  offline:'Could not reach the game. Check your connection and try again.',
+  rate_limited:'Whoa, slow down! Try again in a few minutes.',
+  wrong_pin:'Wrong host PIN.',
+  server_full:'The server has too many games right now. Try again later.',
+  game_full:'This game is full (60 players).',
+  already_claimed:'Someone already took that player.',
+  name_required:'Type your name first.',
+  not_member:'You are not a player in this game any more.',
+  not_host:'Only the host can do that.',
+  too_many_questions:'That is a lot of questions! Remove some first.',
+  empty_question:'Type a question first.',
+  unknown_question_or_friend:'That question or player is gone. Refreshed.',
+  too_large:'That picture is too big. Try a smaller one.',
+  database_unreachable:'The game storage is not answering. Try again in a moment.',
+  database_error:'The game could not be saved. Try again in a moment.',
+  server_error:'Something went wrong on the server. Try again.'
+};
+const isLocal=h=>/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h);
+const isPrivate=h=>isLocal(h)||/\.local$/i.test(h)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+// the two ways in: "web" works from any network, "lan" only on the same Wi-Fi as the computer running the game
+function links(){
+  const here=location.origin,priv=isPrivate(location.hostname);
+  return {web:priv?(info.public||null):here,lan:priv?(info.lan||(isLocal(location.hostname)?null:here)):null};
+}
+// rejoin and host links: the address that works from the most places
+const base=()=>{const l=links();return l.web||l.lan||location.origin};
+let inviteMode='';
+const inviteMode_=()=>{const l=links();return inviteMode==='lan'&&l.lan?'lan':l.web?'web':l.lan?'lan':'here'};
+const inviteURL=()=>{const l=links(),m=inviteMode_();return (m==='web'?l.web:m==='lan'?l.lan:location.origin)+'/?join='+code};
+const cleanQ=v=>String(v||'').trim().replace(/^who('s| is)? most likely to\s*/i,'').replace(/\?+$/,'').trim().slice(0,120);
+const normS=s=>{s=s||{};s.friends=s.friends||[];s.questions=s.questions||[];s.votes=s.votes||{};s.group=s.group||'';return s};
+const bar=b=>`<div class="pad"></div><div class="bar"><div class="in">${b}</div></div>`;
+// title and text are HTML: escape anything that came from people
+const hero=(tag,title,text,k,tagStyle)=>`<div class="card hero"><div><span class="tag"${tagStyle?` style="${tagStyle}"`:''}>${tag}</span><h2>${title}</h2><p class="small" style="margin:0">${text}</p></div>${bird(k,'b')}</div>`;
+const freeBird=()=>{const used=S?S.friends.map(f=>f.mascot):[];return MK.find(k=>!used.includes(k))||MK[(S?S.friends.length:0)%4]};
+const answered=fid=>S.questions.filter(q=>(S.votes[q.id]||{})[fid]).length;
+const saveQi=()=>{if(code&&games[code]){games[code].qi=qi;saveGames()}};
+function qrSVG(text){
+  const q=window.makeQR?window.makeQR(text):null;if(!q)return '';
+  const n=q.size+8;let d='';
+  for(let y=0;y<q.size;y++)for(let x=0;x<q.size;x++)if(q.mod[y][x])d+=`M${x+4} ${y+4}h1v1h-1z`;
+  return `<svg class="qrsvg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code for the invite link"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#170A22"/></svg>`;
+}
+
+/* ---------- talking to the server ---------- */
+async function api(path,body){
+  const s=(code&&games[code])||{},h={};
+  if(body)h['Content-Type']='application/json';
+  if(s.m)h['X-Member']=s.m;
+  if(s.h)h['X-Host']=s.h;
+  let r;
+  try{r=await fetch(path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'})}
+  catch(e){const err=new Error('offline');err.status=0;err.data={error:'offline'};throw err}
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok){const err=new Error(d.error||('http_'+r.status));err.status=r.status;err.data=d;throw err}
+  return d;
+}
+// take in what the server sent: the game (if it changed) and who this device is in it
+function adopt(d){
+  if(!d||!code)return;
+  if(d.state)S=normS(d.state);
+  if(typeof d.rev==='number')rev=d.rev;
+  me=d.me||null;isHost=!!d.host;
+  const s=sess(code);
+  if(s.m&&!me){delete s.m;toast('You are no longer a player in this game.')}
+  if(s.h&&!isHost)delete s.h;
+  if(S)s.name=S.group;
+  s.t=Date.now();saveGames();
+  if(!me&&(view==='play'||view==='me'))view='join';
+  if(!isHost&&view==='host')view=me?'play':'join';
+}
+function gone(){toast('That game no longer exists.');if(code){delete games[code];saveGames()}code=null;S=null;go(null,'',true)}
+function fail(e){
+  const c=(e&&e.data&&e.data.error)||'';
+  if(c==='no_game'){gone();return}
+  if(e&&e.data&&typeof e.data.rev==='number')adopt(e.data);
+  toast(ERR[c]||'Something went wrong. Try again.');
+}
+// a change: shows "Saving…" while it runs, returns the reply or null
+async function call(path,body){busy=true;render();try{return await api(path,body)}catch(e){fail(e);return null}finally{busy=false}}
+async function hostOp(op,extra){const d=await call(`/api/g/${code}/host`,{op,...extra});if(d)adopt(d);render();return !!d}
+async function poll(){
+  if(!code||!S||busy||document.hidden)return;
+  const c=code,before=[rev,me,isHost].join();
+  try{
+    const d=await api(`/api/g/${c}?rev=${rev}`);
+    if(c!==code||busy||(typeof d.rev==='number'&&d.rev<rev))return;
+    adopt(d);
+    if(d.state||before!==[rev,me,isHost].join())render();
+  }catch(e){if(c===code&&e.data&&e.data.error==='no_game')gone()}
+}
+
+/* ---------- where we are: / is home, /?v=new hosts a game, /?join=CODE is a game (&v=invite|me|host) ---------- */
+function parseLoc(){
+  const p=new URLSearchParams(location.search);
+  const c=(p.get('join')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  return {c:c.length===6?c:null,v:p.get('v')||''};
+}
+const urlFor=(c,v)=>c?'/?join='+c+(v?'&v='+v:''):(v?'/?v='+v:'/');
+function go(c,v,replace){history[replace?'replaceState':'pushState'](null,'',urlFor(c,v||''));route()}
+let routing=0;
+async function route(){
+  const n=++routing;
+  if(document.activeElement&&app.contains(document.activeElement))document.activeElement.blur();
+  const {c,v}=parseLoc();
+  // host and rejoin links carry the tokens after the #, which never reaches the server
+  const hp=new URLSearchParams(location.hash.slice(1));let fresh=false;
+  if(c&&(hp.get('host')||hp.get('rejoin'))){
+    const s=sess(c);if(hp.get('host'))s.h=hp.get('host');if(hp.get('rejoin'))s.m=hp.get('rejoin');
+    s.t=Date.now();saveGames();fresh=true;history.replaceState(null,'',urlFor(c,v));
+  }
+  sel=null;pdraft=null;claimPick=null;
+  if(!c){
+    code=null;S=null;me=null;isHost=false;
+    if(v==='new'){if(!draft)draft={group:'',pin:'',questions:info.starter.slice()};view='create'}else view='home';
+    render();scrollTo(0,0);return;
+  }
+  if(c!==code||!S||fresh){
+    code=c;S=null;rev=0;me=null;isHost=false;qi=+(sess(c).qi||0)||0;view='loading';render();
+    try{const d=await api('/api/g/'+c);if(n!==routing)return;adopt(d)}
+    catch(e){
+      if(n!==routing)return;
+      if(e.data&&e.data.error==='no_game'){delete games[c];saveGames();code=null;codeDraft=c;joinErr=`There is no game with the code ${c}. Check it and try again.`;history.replaceState(null,'','/');view='home';render();return}
+      view='error';render();return;
+    }
+  }
+  joinErr='';codeDraft='';
+  if(v==='host'&&isHost)view='host';
+  else if(v==='invite')view='invite';
+  else if(!me)view='join';
+  else if(v==='me')view='me';
+  else view='play';
+  render();scrollTo(0,0);
+}
+
+/* ---------- views ---------- */
+function header(){
+  const inG=!!(code&&S),m=inG&&fr(me);
+  return `<div class="hdr"><div class="in"><div><a class="home" href="/" data-act="home"><h1 class="logo">Most <span>likely</span> to</h1></a>${inG?`<div class="grp">${S.group?esc(S.group)+' edition · ':''}code <span class="mono">${esc(code)}</span></div>`:''}</div>
+  ${m&&view==='play'?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}</div></div>
+  <div class="wrap stack">${inG&&view==='play'?`<nav class="chips" aria-label="Game menu"><button class="chip" data-act="nav" data-v="invite">Invite</button><button class="chip" data-act="nav" data-v="me">Edit me</button>${isHost?'<button class="chip hi" data-act="nav" data-v="host">Host panel</button>':''}<button class="chip" data-act="home">Home</button></nav>`:''}`;
+}
+
+function vHome(){
+  const mine=Object.entries(games).filter(([,s])=>s.m||s.h).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
+  return `${hero('Party game','Who\'s most likely to…?','Your crew votes on who is most likely to do the thing. The birds have opinions.','orange')}
+  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Host</span><h2>Host a game</h2><p class="small">Pick the questions, then get a code, a link and a QR code to send your friends.</p><button class="btn go wide" data-act="newgame">Host a game</button></div>
+  <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Join</span><h2>Join a game</h2><p class="small">Got a code from your host? Type it here.</p>
+  <form class="add" data-form="code"><input class="input codein" type="text" name="n" value="${esc(codeDraft)}" placeholder="CODE" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button class="btn go">Join</button></form>${joinErr?`<p class="err" role="alert">${esc(joinErr)}</p>`:''}</div>
+  ${mine.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Welcome back</span><h2>Your games</h2><div class="rows">${mine.map(([c,s])=>`<button class="rs" data-act="open" data-id="${esc(c)}"><span style="flex:1">${esc(s.name||'Game')}<small>${s.h?'Host':'Player'} · code <span class="mono">${esc(c)}</span></small></span><span aria-hidden="true">→</span></button>`).join('')}</div></div>`:''}
+  <div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div>`;
+}
+
+function vCreate(){
+  const d=draft;
+  return `${hero('Host a game','Set up your game','Name your group and choose the questions. You get a code to share on the next screen.','pink')}
+  ${info.pinRequired?`<div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Locked</span><h2>Host PIN</h2><p class="small" style="margin:0">This server asks for a PIN before anyone can host.</p><input class="input" type="password" data-draft-c="pin" value="${esc(d.pin)}" placeholder="PIN" autocomplete="current-password" aria-label="Host PIN" style="margin-top:10px"></div>`:''}
+  <div class="card panel"><span class="tag" style="background:var(--c6)">Step 1</span><h2>Group name</h2><input class="input" type="text" data-draft-c="group" value="${esc(d.group)}" placeholder="e.g. The Flock" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
+  <div class="card panel"><span class="tag">Step 2</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…". We started you off: change them, remove some or add your own.</p>
+  <div class="rows">${d.questions.map((q,i)=>`<div class="qr"><input class="input" type="text" data-draft-q="${i}" value="${esc(q)}" maxlength="120" aria-label="Question ${i+1}"><button class="btn btn-sm" type="button" data-act="dqdel" data-i="${i}">Remove</button></div>`).join('')}</div>
+  <form class="add" data-form="dqadd"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div></div>
+  ${bar(`<button class="btn" data-act="home">Cancel</button><button class="btn go" data-act="create" ${busy?'disabled':''}>${busy?'Creating…':'Create game'}</button>`)}`;
+}
+
+// what the chosen link needs, and how to get the other kind
+function linkNote(){
+  const l=links(),m=inviteMode_();
+  if(m==='web')return `<p class="small" style="margin:12px 0 0">Works on any network, mobile data included.${l.lan?' The code works on both links.':''}</p>`;
+  if(m==='lan')return `<p class="small" style="margin:12px 0 0">Friends need to be on the same Wi-Fi as this computer.</p>${l.web?'':'<div class="notice" style="margin-top:12px">Want friends to join from anywhere? Stop the game and start it with <b>npm run online</b> instead.</div>'}`;
+  return isLocal(location.hostname)?'<div class="notice" style="margin-top:12px">This link only works on this computer. Start the game with <b>npm run online</b> so friends can join from anywhere.</div>':'';
+}
+function inviteCard(){
+  const url=inviteURL(),l=links(),m=inviteMode_();
+  const pickMode=l.web&&l.lan?`<div class="mode" role="group" aria-label="Who can use the link"><button data-act="imode" data-v="web" aria-pressed="${m==='web'}">Anywhere</button><button data-act="imode" data-v="lan" aria-pressed="${m==='lan'}">Same Wi-Fi</button></div>`:'';
+  return `<div class="card panel"><span class="tag">Game code</span><div class="code" role="text" aria-label="Game code ${esc(code.split('').join(' '))}">${esc(code)}</div>
+  ${pickMode}<div class="qrbox">${qrSVG(url)}</div>
+  <input class="input ro" type="text" readonly value="${esc(url)}" aria-label="Invite link">
+  <div class="acts" style="margin-top:12px"><button class="btn" data-act="copy" data-v="${esc(url)}">Copy link</button>${navigator.share?'<button class="btn go" data-act="share">Share</button>':''}</div>
+  ${linkNote()}</div>`;
+}
+function vInvite(){
+  const fresh=isHost&&!me;
+  return `${hero(fresh?'Game created!':'Invite friends',fresh?'Send this to your crew':'Bring your friends','They can type the code, open the link or scan the QR code.','purple','background:var(--c3)')}
+  ${inviteCard()}</div>
+  ${bar(me?'<button class="btn go" data-act="nav" data-v="">Back to the game</button>':'<button class="btn go" data-act="nav" data-v="">Next: make my player</button>')}`;
+}
+
+// the player form, shared by joining and "Edit me"; its button sits in the bottom bar (form="pf")
+function profileForm(title){
+  const p=pdraft,f={id:'_',name:p.name||'?',mascot:p.mascot,photo:p.photo};
+  return `<form id="pf" data-form="profile" class="card panel" novalidate><span class="tag" style="background:var(--c6)">${view==='me'?'Edit':'New player'}</span><h2>${title}</h2>
+  <div class="pfrow">${av(f,88)}<div class="f2"><label class="lbl" for="pf-n">Your name</label><input id="pf-n" class="input" type="text" name="name" data-draft="name" value="${esc(p.name)}" maxlength="40" autocomplete="given-name" placeholder="e.g. Gloria">
+  <label class="lbl" for="pf-k">Nickname <span style="opacity:.6">(optional)</span></label><input id="pf-k" class="input" type="text" name="nick" data-draft="nick" value="${esc(p.nick)}" maxlength="40" autocomplete="off" placeholder="e.g. Miss Kisser"></div></div>
+  <div class="lbl" style="margin-top:16px">Pick a bird, or add a photo</div>
+  <div class="acts"><div class="mpick" role="group" aria-label="Your bird">${MK.map(k=>`<button type="button" data-act="pmascot" data-v="${k}" aria-pressed="${!p.photo&&p.mascot===k}" title="${esc(MASC[k].label)}" style="background:${MASC[k].t}">${mimg(k,'h')?`<img src="${mimg(k,'h')}" alt="">`:''}</button>`).join('')}<button type="button" data-act="pmascot" data-v="" aria-pressed="${!p.photo&&!p.mascot}" title="Initials only" style="background:#fff">ABC</button></div>
+  <label class="btn btn-sm file">${isPhoto(p.photo)?'Change photo':'Add photo'}<input type="file" accept="image/*" data-act="pphoto"></label>${isPhoto(p.photo)?'<button type="button" class="btn btn-sm" data-act="pnophoto">Remove photo</button>':''}</div></form>`;
+}
+function vJoin(){
+  if(!pdraft)pdraft={name:'',nick:'',mascot:freeBird(),photo:''};
+  const open=S.friends.filter(f=>!f.claimed),n=S.friends.length;
+  return `${hero('You\'re invited',`Join ${esc(S.group||'the game')}`,`${n?`${n} ${n===1?'player is':'players are'} in already.`:'You are the first one here!'} Make your player to start voting.`,'pink')}
+  ${open.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Already on the list?</span><h2>Tap your name</h2><p class="small" style="margin:0">Nobody has taken these players yet. If one of them is you, tap it.</p><div class="rows">${open.map(f=>`<button class="rs" data-act="claim" data-id="${esc(f.id)}">${av(f,56)}<span style="flex:1">${esc(f.name)}${nick(f)}</span>${claimPick===f.id?'<span class="tag">Tap again: that\'s me</span>':''}</button>`).join('')}</div></div>`:''}
+  ${profileForm(open.length?'Or make a new player':'Make your player')}
+  ${dropScene('join')}</div>
+  ${bar(`${isHost?'<button class="btn" data-act="nav" data-v="host">Host panel</button>':'<button class="btn" data-act="home">Not now</button>'}<button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Joining…':'Join the game'}</button>`)}`;
+}
+function vMe(){
+  const f=fr(me);if(!f){view='join';return vJoin()}
+  if(!pdraft)pdraft={name:f.name,nick:f.nick||'',mascot:f.mascot||'',photo:f.photo||''};
+  const s=sess(code),link=`${base()}/?join=${code}#rejoin=${encodeURIComponent(s.m||'')}`;
+  return `${hero('Your player','Edit me','Change your name, nickname, bird or photo. Everyone sees it straight away.','blue')}
+  ${profileForm('Your player')}
+  <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">New phone?</span><h2>Your rejoin link</h2><p class="small">Open it on another phone or browser to carry on as ${esc(f.name)}. Keep it to yourself: anyone with it can vote as you.</p><button class="btn wide" data-act="copy" data-v="${esc(link)}">Copy my rejoin link</button></div>
+  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Leave</span><h2>Leave this game</h2><p class="small">Takes you and your votes out of ${esc(S.group||'this game')}.</p><button class="btn" data-act="leave" ${busy?'disabled':''}>Leave the game</button></div></div>
+  ${bar(`<button class="btn" data-act="nav" data-v="">Back</button><button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Saving…':'Save'}</button>`)}`;
+}
+
+function vHost(){
+  const s=sess(code);
+  const hostLink=`${base()}/?join=${code}#host=${encodeURIComponent(s.h||'')}${s.m?'&rejoin='+encodeURIComponent(s.m):''}`;
+  const people=S.friends.map(f=>`<div class="si">${av(f,48)}<div style="flex:1"><b>${esc(f.name)}</b><span class="small" style="display:block">${f.id===me?'You · ':''}${f.claimed?`${answered(f.id)} of ${S.questions.length} answered`:'Not taken yet'}</span></div>${f.id===me?'':`<button class="btn btn-sm" data-act="kick" data-id="${esc(f.id)}">Remove</button>`}</div>`).join('');
+  return `${hero('Host panel','Run the game','Only you see this page. Changes reach everyone straight away.','pink')}
+  ${inviteCard()}
+  <div class="card panel"><span class="tag" style="background:var(--c3)">Players</span><h2>Who's in (${S.friends.length})</h2>${S.friends.length?`<div class="rows">${people}</div>`:'<p class="small">Nobody yet. Send them the code!</p>'}</div>
+  <div class="card panel"><span class="tag" style="background:var(--c6)">Group</span><h2>Group name</h2><input class="input" type="text" value="${esc(S.group)}" data-act="group" placeholder="e.g. The Flock" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
+  <div class="card panel"><span class="tag">Questions</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…"</p>
+  <div class="rows">${S.questions.map(q=>`<div class="qr"><input class="input" type="text" value="${esc(q.text)}" data-act="reword" data-id="${esc(q.id)}" maxlength="120" aria-label="Question"><button class="btn btn-sm" data-act="delq" data-id="${esc(q.id)}">Remove</button></div>`).join('')}</div>
+  <form class="add" data-form="q"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>
+  <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Other devices</span><h2>Host from another phone</h2><p class="small">This link opens the host panel on any device${s.m?' and signs you in as your player':''}. Keep it private: whoever has it can change the game.</p><button class="btn wide" data-act="copy" data-v="${esc(hostLink)}">Copy host link</button></div>
+  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Reset</span><h2>Start fresh</h2><p class="small">Clear the votes for another round, or delete the game for everyone.</p><div class="danger"><button class="btn" data-act="reset" ${busy?'disabled':''}>Clear all votes</button><button class="btn" data-act="delgame" ${busy?'disabled':''}>Delete game</button></div></div>
+  ${dropScene('setup')}</div>
+  ${bar(me?'<button class="btn go" data-act="nav" data-v="">Back to the game</button>':'<button class="btn go" data-act="nav" data-v="">Make my player</button>')}`;
+}
+
+function confetti(){
+  const cs=['--c1','--c2','--c3','--c4','--c5','--c6'];let o='';
+  for(let i=0;i<22;i++)o+=`<i style="left:${(i*37)%100}%;background:var(${cs[i%6]});animation-delay:${(i%7)*0.09}s;transform:rotate(${i*29}deg)"></i>`;
+  return `<div class="conf" aria-hidden="true">${o}</div>`;
+}
+
+function fightScene(a,b,la,lb){
+  return `<div class="fight" aria-hidden="true"><svg class="cloud" viewBox="0 0 340 200"><path d="M60 150c-40 0-50-50-15-60-15-40 40-60 60-30 10-40 80-40 90-5 25-30 85-10 75 30 40 5 40 60 0 65 10 30-50 45-70 20-20 30-90 30-105 0-20 15-60 0-35-20z" fill="#FFF9F0" stroke="#170A22" stroke-width="4" stroke-linejoin="round"/></svg>
+  ${bird(a,'b',{cls:'b1',emo:false})}${bird(b,'b',{cls:'b2 flip',emo:false})}
+  <span class="sym" style="left:18%;top:62%">!</span><span class="sym" style="right:20%;top:70%;animation-delay:.3s">#@!</span><span class="sym" style="left:46%;top:22%;animation-delay:.5s">✦</span>
+  <span class="bub tl">${esc(la)}</span><span class="bub tr">${esc(lb)}</span></div>`;
+}
+
+function vPlay(){
+  const qs=S.questions;
+  if(!qs.length)return `<div class="card hero"><div><span class="tag">Empty</span><h2>No questions yet</h2><p class="small" style="margin:0 0 12px">Veri Berri is waiting for something to read.${isHost?'':' Ask your host to add some.'}</p>${isHost?'<button class="btn go" data-act="nav" data-v="host">Add some</button>':''}</div>${bird('purple','b')}</div></div>`;
+  if(qi>=qs.length)return vDone();
+  if(qi<0)qi=0;
+  const q=qs[qi],mine=(S.votes[q.id]||{})[me];
+  const dots=qs.map((x,i)=>`<i class="${i===qi?'on':(S.votes[x.id]||{})[me]?'done':''}"></i>`).join('');
+  let out=`<div class="card q"><span class="num">${qi+1} / ${qs.length}</span><span class="tag" style="background:#fff">Who is most likely to…</span><h2>${esc(q.text)}?</h2><div class="dots" aria-hidden="true">${dots}</div></div>`,btns;
+  if(!mine){
+    out+=`<div><div class="lbl">Tap your pick</div><div class="tiles" data-r3="${S.friends.length%3}" data-r2="${S.friends.length%2}" role="radiogroup" aria-label="Pick one">${S.friends.map(f=>`<button class="tile" role="radio" aria-checked="${sel===f.id}" data-act="sel" data-id="${esc(f.id)}"><div class="ph" style="background:${tint(f)}">${face(f)}</div><div class="nm">${esc(f.name)}${nick(f)}</div></button>`).join('')}</div>${dropScene('v'+q.id)}</div>`;
+    btns=`<button class="btn" data-act="next">Skip</button><button class="btn go" data-act="vote" ${!sel||busy?'disabled':''}>${busy?'Saving…':'Lock it in!'}</button>`;
+  }else{
+    const t=tallies(q),max=Math.max(0,...Object.values(t)),total=Object.values(t).reduce((a,b)=>a+b,0);
+    const lead=S.friends.filter(f=>t[f.id]===max&&max>0),w=lead[0];
+    const rows=S.friends.slice().sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map(f=>{const n=t[f.id]||0,l=n===max&&n>0;
+      return `<div class="rr"><div class="rh">${av(f,36)}<span class="n">${esc(f.name)}</span>${l?`<span class="tag" style="background:var(--c3)">${lead.length>1?'Tied':'Winner'}</span>`:''}${f.id===mine?'<span class="tag" style="background:var(--c5);color:#fff">Your pick</span>':''}</div>
+      <div class="tr"><div class="pt"><div class="pf ${n?'':'z'}" style="width:${max?Math.round(n/max*100):0}%;background:var(${colr(f)})"></div></div><span class="cnt mono">${n}</span></div></div>`}).join('');
+    const akas=lead.filter(f=>f.nick).map(f=>f.nick);
+    // the squabble: tied birds fight; otherwise the winner's bird protests and another bird teases
+    const lm=lead.map(f=>f.mascot).filter(k=>MASC[k]);
+    let scene=resultScene(lm,'r'+q.id);
+    if(scene){}
+    else if(lead.length>1&&lm.length>1&&lm[0]!==lm[1])scene=fightScene(lm[0],lm[1],LINES[lm[0]].fight,LINES[lm[1]].fight);
+    else if(w&&MASC[w.mascot]){const others=MK.filter(k=>k!==w.mascot),tk=pick(others,qi);scene=`<div class="bicker" aria-hidden="true"><div class="side">${bird(w.mascot,'b',{line:pick(LINES[w.mascot].win,qi),side:'tr'})}</div><div class="side">${bird(tk,'a',{flip:true,line:pick(LINES[tk].tease,qi+1),side:'tl'})}</div></div>`}
+    out+=`<div class="card win">${justVoted?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':'The group has spoken'}</span><div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${lead.length>1?'are':'is'} most likely to ${esc(q.text)}</p></div>
+    ${scene}
+    <div class="card res"><h3>The votes</h3>${rows}<div class="foot"><span class="mono">${total}/${S.friends.length}</span> friends have voted. This updates as more votes land.</div></div>`;
+    btns=`<button class="btn" data-act="prev" ${qi===0?'disabled':''}>Back</button><button class="btn go" data-act="next">${qi===qs.length-1?'See results':'Next one'}</button>`;
+  }
+  justVoted=false;
+  return out+`</div>${bar(btns)}`;
+}
+
+function vDone(){
+  const items=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t));const lead=S.friends.filter(f=>t[f.id]===max&&max>0);
+    return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">Most likely to ${esc(q.text)}</div><b>${lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes yet'}</b></div></div>`}).join('');
+  return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>The verdicts</h2><p class="small" style="margin:0">Maus Maus has the receipts. Check back as more friends vote.</p></div>${bird('orange','b')}</div>
+  ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
+  <div class="card panel"><div class="rows" style="margin:0">${items}</div></div></div>
+  ${bar('<button class="btn go" data-act="restart">Play again</button>')}`;
+}
+function tallies(q){const v=S.votes[q.id]||{},t={};for(const k in v){if(fr(k)&&fr(v[k]))t[v[k]]=(t[v[k]]||0)+1}return t}
+
+const vLoading=()=>`<p class="small">Loading…</p></div>`;
+const vError=()=>`${hero('Uh oh','Can\'t reach the game','Her-Frank checked twice. Check your connection and try again.','blue')}<button class="btn go wide" data-act="retry">Try again</button></div>`;
+const VIEWS={home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,play:vPlay,loading:vLoading,error:vError};
+
+function render(){
+  // do not redraw under someone typing, unless the page is changing
+  const a=document.activeElement;
+  if(view===shown&&a&&app.contains(a)&&a.tagName==='INPUT'&&/^(text|password)$/.test(a.type))return;
+  const V=VIEWS[view]||vHome,body=V();
+  shown=view;
+  app.innerHTML=header()+body;
+}
+
+/* ---------- actions ---------- */
+function resize(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=280;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,280,280);g.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,280,280);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function confirmBtn(b,label){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=label;b.classList.add('go');return false}
+async function copyText(t){
+  let ok=false;
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
+  if(!ok){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
+  toast(ok?'Copied!':'Could not copy. Press and hold the link to copy it.');
+}
+function shareInvite(){navigator.share({title:'Most Likely To',text:`Join ${S&&S.group?S.group:'my game'} on Most Likely To! Code: ${code}`,url:inviteURL()}).catch(()=>{})}
+async function createGame(){
+  if(busy)return;
+  const qs=draft.questions.map(cleanQ).filter(Boolean);
+  if(!qs.length){toast('Add at least one question.');return}
+  const d=await call('/api/groups',{group:draft.group.trim(),questions:qs,pin:draft.pin});
+  if(!d){render();return}
+  const s=sess(d.code);s.h=d.hostToken;s.name=draft.group.trim();s.t=Date.now();saveGames();
+  draft=null;go(d.code,'invite',true);
+}
+async function claimPlayer(id){
+  const d=await call(`/api/g/${code}/join`,{claim:id});
+  if(d&&d.memberToken){const s=sess(code);s.m=d.memberToken;saveGames();adopt(d);const f=fr(d.me);toast(`Welcome back, ${f?f.name:'friend'}!`);go(code,'',true);return}
+  claimPick=null;render();
+}
+
+app.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;
+  const act=b.dataset.act,id=b.dataset.id;
+  if(act==='home'){e.preventDefault();go(null)}
+  else if(act==='newgame')go(null,'new');
+  else if(act==='open')go(id);
+  else if(act==='nav')go(code,b.dataset.v);
+  else if(act==='retry'){S=null;route()}
+  else if(act==='copy')copyText(b.dataset.v);
+  else if(act==='share')shareInvite();
+  else if(act==='imode'){inviteMode=b.dataset.v;render()}
+  else if(act==='dqdel'){draft.questions.splice(+b.dataset.i,1);render()}
+  else if(act==='create')createGame();
+  else if(act==='pmascot'){pdraft.mascot=b.dataset.v;pdraft.photo='';render()}
+  else if(act==='pnophoto'){pdraft.photo='';render()}
+  else if(act==='claim'){if(busy)return;if(claimPick!==id){claimPick=id;render();return}claimPlayer(id)}
+  else if(act==='sel'){sel=id;render()}
+  else if(act==='vote'){
+    if(busy||!sel)return;
+    const q=S.questions[qi];if(!q)return;
+    const v=S.votes[q.id]=S.votes[q.id]||{},prev=v[me];v[me]=sel;
+    const d=await call(`/api/g/${code}/vote`,{qid:q.id,pick:sel});
+    if(d){adopt(d);justVoted=true}
+    else if(S&&S.votes[q.id]){if(prev)S.votes[q.id][me]=prev;else delete S.votes[q.id][me]}
+    sel=null;render();scrollTo(0,0);
+  }
+  else if(act==='next'){qi++;sel=null;saveQi();render();scrollTo(0,0)}
+  else if(act==='prev'){qi=Math.max(0,qi-1);sel=null;saveQi();render();scrollTo(0,0)}
+  else if(act==='restart'){qi=0;saveQi();render();scrollTo(0,0)}
+  else if(act==='delq')hostOp('delq',{id});
+  else if(act==='kick'){if(confirmBtn(b,'Tap again'))hostOp('kick',{id})}
+  else if(act==='reset'){if(confirmBtn(b,'Tap again to confirm')&&await hostOp('reset'))toast('All votes cleared!')}
+  else if(act==='delgame'){
+    if(!confirmBtn(b,'Tap again: deletes it for everyone'))return;
+    const d=await call(`/api/g/${code}/host`,{op:'delete'});
+    if(d&&d.deleted){delete games[code];saveGames();code=null;S=null;toast('Game deleted.');go(null,'',true)}else render();
+  }
+  else if(act==='leave'){
+    if(!confirmBtn(b,'Tap again to leave'))return;
+    const d=await call(`/api/g/${code}/leave`,{});
+    if(d){delete sess(code).m;saveGames();adopt(d);toast('You left the game.');go(null)}else render();
+  }
+});
+app.addEventListener('change',async e=>{
+  const t=e.target,act=t.dataset.act;if(!act)return;
+  if(act==='pphoto'&&t.files&&t.files[0]){try{pdraft.photo=await resize(t.files[0]);render()}catch(_){toast('That picture could not be read.')}return}
+  const v=(t.value||'').trim();
+  if(act==='group'){t.blur();if(v&&v!==S.group)hostOp('name',{group:v});else render()}
+  else if(act==='reword'){t.blur();const q=S.questions.find(x=>x.id===t.dataset.id),w=cleanQ(v);if(q&&w&&w!==q.text)hostOp('editq',{id:q.id,text:w});else render()}
+});
+// drafts follow the typing without redrawing the page
+app.addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.draft&&pdraft)pdraft[d.draft]=t.value;
+  else if(d.draftC&&draft)draft[d.draftC]=t.value;
+  else if(d.draftQ!=null&&draft)draft.questions[+d.draftQ]=t.value;
+  else if(t.name==='n'&&t.closest('[data-form=code]'))codeDraft=t.value;
+});
+app.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const fm=e.target,kind=fm.dataset.form;
+  if(document.activeElement)document.activeElement.blur();
+  if(kind==='code'){
+    const raw=fm.n.value.trim(),m=raw.match(/join=([A-Za-z0-9]+)/),c=(m?m[1]:raw).toUpperCase().replace(/[^A-Z0-9]/g,'');
+    codeDraft=raw;
+    if(c.length!==6){joinErr='A game code has 6 letters and numbers, like K7PX4M.';render();return}
+    joinErr='';go(c);return;
+  }
+  if(kind==='dqadd'){const t=cleanQ(fm.n.value);if(t)draft.questions.push(t);render();return}
+  if(kind==='q'){const t=cleanQ(fm.n.value);if(t)hostOp('addq',{text:t});return}
+  if(kind==='profile'){
+    if(busy)return;
+    const p=pdraft,name=(p.name||'').trim(),body={name,nick:(p.nick||'').trim(),mascot:p.mascot||'',photo:p.photo||''};
+    if(!name){toast('Type your name first.');return}
+    if(view==='join'){
+      const d=await call(`/api/g/${code}/join`,body);
+      if(d){const s=sess(code);if(d.memberToken)s.m=d.memberToken;saveGames();adopt(d);pdraft=null;toast(`Welcome, ${name}!`);go(code,'',true);return}
+    }else if(view==='me'){
+      const d=await call(`/api/g/${code}/me`,body);
+      if(d){adopt(d);pdraft=null;toast('Saved!');go(code,'',true);return}
+    }
+    render();
+  }
+});
+
+addEventListener('popstate',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+(async()=>{
+  if(!/^https?:$/.test(location.protocol)){app.innerHTML=`<div class="wrap">${hero('Hold on','Start the server first','Open a terminal in the project folder, run <b>npm start</b>, then open http://localhost:3000.','blue')}</div>`;return}
+  try{info=await api('/api/info')}catch(e){}
+  if(!Array.isArray(info.starter))info.starter=[];
+  route();
+  setInterval(poll,4000);
+})();
+}
+</script>
+</body>
+</html>
