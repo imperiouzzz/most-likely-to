@@ -232,6 +232,9 @@ a.home{color:inherit;text-decoration:none}
 .stamp{display:inline-block;font:400 clamp(30px,9vw,44px)/1 var(--fd);padding:8px 20px;border:4px solid var(--k);border-radius:14px;box-shadow:5px 5px 0 var(--k);color:var(--k);margin-top:8px;position:relative;z-index:1;animation:slap .55s cubic-bezier(.2,1.6,.4,1) both}
 .stamp.ok{background:var(--c3)}.stamp.no{background:var(--c1);color:#fff}.stamp.love{background:var(--c4);font-size:clamp(20px,6vw,28px)}
 .btn.yes{background:var(--c3)}
+/* the group moved on while this player was writing a guess: a note instead of yanking the screen away */
+.hold{position:fixed;top:12px;left:50%;translate:-50% 0;z-index:40;width:min(34rem,calc(100% - 24px));display:flex;align-items:center;gap:12px;background:var(--c4);border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);padding:10px 12px;font-size:14px;line-height:1.3;animation:popin .4s cubic-bezier(.2,1.6,.4,1) both}
+.hold span{flex:1}.hold b{display:block;font-size:16px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) rotate(-1deg);background:var(--c4);color:var(--k);padding:12px 18px;font-weight:800;font-size:14px;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);z-index:30;max-width:90vw}
 </style>
 <div id="app"><div class="wrap"><p class="small">Loading…</p></div></div>
@@ -401,7 +404,9 @@ async function api(path,body){
 // take in what the server sent: the game (if it changed) and who this device is in it
 function adopt(d){
   if(!d||!code)return;
+  const step=S?S.phase+S.cur:'';
   if(d.state)S=normS(d.state);
+  if(S&&S.phase+S.cur!==step)changing=false;
   if(typeof d.rev==='number')rev=d.rev;
   me=d.me||null;isHost=!!d.host;
   const s=sess(code);
@@ -438,8 +443,21 @@ async function poll(){
     const d=await api(`/api/g/${c}?rev=${rev}`);
     if(c!==code||busy||(typeof d.rev==='number'&&d.rev<rev))return;
     adopt(d);
-    if(d.state||before!==key())render();
+    // someone writing a guess keeps their screen until they save it; the rest of the group carries on
+    if(screenKey()!==shown&&guessBusy()){hold();return}
+    if(d.state||before!==key()||held)render();
   }catch(e){if(c===code&&e.data&&e.data.error==='no_game')gone()}
+}
+
+// is this player in the middle of a guess? (typing in the box, or something typed and not saved yet)
+const guessBusy=()=>{const f=app.querySelector('form[data-form=guess]');return !!f&&(f.contains(document.activeElement)||!!gdraft.trim())};
+let held=false;
+function hold(){
+  held=true;
+  const msg=shown.startsWith('wait|')?'The game has started!':!S.started?'Back to the waiting room!':S.phase==='reveal'?'The answer is in!':S.phase==='vote'?'Next question is up!':S.phase==='finale'?'The guesses are starting!':"That's a wrap!";
+  let el=document.getElementById('hold');
+  if(!el){el=document.createElement('div');el.id='hold';el.className='hold';el.setAttribute('role','status');document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target.closest('[data-hold]'))render()})}
+  el.innerHTML=`<span><b>${msg}</b>Finish your guess, then take a look.</span><button type="button" class="btn btn-sm go" data-hold>Show me</button>`;
 }
 
 /* ---------- where we are: / is home, /?v=new hosts a game, /?join=CODE is a game (&v=invite|me|host) ---------- */
@@ -647,7 +665,7 @@ function guessCard(){
   if(!ab)return myG?`<div class="card panel"><span class="tag" style="background:var(--c6)">While you wait</span><h2>All guessed out!</h2><p class="small" style="margin:0">You made ${myG} ${myG===1?'guess':'guesses'}. They come out at the end of the game.</p></div>`:'';
   const P=PROMPTS[PR.k]||PROMPTS.best,key=PR.about+'|'+PR.k;
   if(key!==gkey){gkey=key;gdraft=''}
-  return `<form class="card panel" data-form="guess" novalidate><span class="tag" style="background:var(--c6)">While you wait</span>
+  return `<form class="card panel" data-form="guess" data-about="${esc(PR.about)}" data-k="${esc(PR.k)}" novalidate><span class="tag" style="background:var(--c6)">While you wait</span>
   <div class="gq">${av(ab,60)}<h2>${esc(P.ask(ab.name))}</h2></div>
   <input class="input" type="text" name="n" data-gdraft value="${esc(gdraft)}" maxlength="80" autocomplete="off" placeholder="${esc(P.ph)}" aria-label="Your answer">
   <p class="small" style="margin:8px 0 0">${esc(P.s?`${ab.name} gets to read this at the end. Make it a nice one!`:`At the end of the game, ${ab.name} says if you got it right.`)}${myG?` ${myG} saved so far.`:''}</p>
@@ -774,6 +792,7 @@ function render(){
   if(screenKey()===shown&&a&&app.contains(a)&&a.tagName==='INPUT'&&/^(text|password)$/.test(a.type))return;
   const before=shown,V=VIEWS[view]||vHome,body=V();
   shown=screenKey();
+  held=false;const h=document.getElementById('hold');if(h)h.remove();
   app.innerHTML=header()+body;
   // the group moved on (next question, the reveal, the next guess): start at the top
   if(view==='play'&&before.startsWith('play|')&&before!==shown)scrollTo(0,0);
@@ -841,7 +860,7 @@ app.addEventListener('click',async e=>{
     const it=S.finale[S.fin];if(busy||!it)return;
     const d=await call(`/api/g/${code}/judge`,{id:it.id,ok:b.dataset.v==='1'});if(d)adopt(d);render();
   }
-  else if(act==='gskip'){if(busy||!PR)return;const d=await call(`/api/g/${code}/guess`,{about:PR.about,k:PR.k,skip:true});if(d)adopt(d);render()}
+  else if(act==='gskip'){const f=b.closest('form');if(busy||!f)return;gdraft='';const d=await call(`/api/g/${code}/guess`,{about:f.dataset.about,k:f.dataset.k,skip:true});if(d)adopt(d);render()}
   else if(act==='revealnow'){if(!busy&&confirmBtn(b,'Tap again to reveal'))hostOp('reveal')}
   else if(act==='nextnow'){if(!busy&&confirmBtn(b,'Tap again to move on'))hostOp('next')}
   else if(act==='skipguess'){if(!busy)hostOp('skipguess',{id})}
@@ -889,10 +908,12 @@ app.addEventListener('submit',async e=>{
   if(kind==='dqadd'){const t=cleanQ(fm.n.value);if(t)draft.questions.push(t);render();return}
   if(kind==='q'){const t=cleanQ(fm.n.value);if(t)hostOp('addq',{text:t});return}
   if(kind==='guess'){
-    if(busy||!PR)return;
-    const a=fm.n.value.trim(),shout=!!(PROMPTS[PR.k]||{}).s;gdraft=fm.n.value;
+    // the prompt this form was showing, even if a newer state has moved on since
+    const about=fm.dataset.about,k=fm.dataset.k;
+    if(busy||!about)return;
+    const a=fm.n.value.trim(),shout=!!(PROMPTS[k]||{}).s;gdraft=fm.n.value;
     if(!a){toast('Type a guess first, or tap Skip.');return}
-    const d=await call(`/api/g/${code}/guess`,{about:PR.about,k:PR.k,a});
+    const d=await call(`/api/g/${code}/guess`,{about,k,a});
     if(d){adopt(d);gdraft='';toast(shout?'Saved! They read it at the end.':'Saved! Find out at the end.')}
     render();return;
   }

@@ -679,7 +679,8 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, reply(g, req));
       }
       if (action === 'guess') {
-        if (g.phase === 'finale' || g.phase === 'end') return send(res, 409, { error: 'too_late', ...reply(g, req) });
+        // a guess finished as the finale begins still counts: it joins the end of the show
+        if (g.phase === 'end') return send(res, 409, { error: 'too_late', ...reply(g, req) });
         const about = g.friends.find(f => f.id === b.about && f.tok && f.id !== me.id);
         if (!about || !PROMPTS[b.k]) return send(res, 400, { error: 'unknown_question_or_friend', ...reply(g, req) });
         // the same prompt sent twice (a double tap) counts once
@@ -692,7 +693,9 @@ const server = http.createServer(async (req, res) => {
         else {
           const a = str(b.a, 80);
           if (!a) return send(res, 400, { error: 'empty_guess', ...reply(g, req) });
-          g.guesses.push({ id: newId('g'), by: me.id, about: about.id, k: b.k, a, ok: null });
+          const x = { id: newId('g'), by: me.id, about: about.id, k: b.k, a, ok: null };
+          g.guesses.push(x);
+          if (g.phase === 'finale') g.order.push(x.id);
         }
         changed(g);
         return send(res, 200, reply(g, req));
