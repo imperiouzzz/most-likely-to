@@ -78,6 +78,14 @@ a.home{color:inherit;text-decoration:none}
 .pfrow{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
 .pfrow .f2{display:grid;gap:6px}.pfrow .lbl{margin:0}
 .wide{width:100%;margin-top:6px}
+/* waiting room: who is in */
+.crowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:16px 10px;margin-top:16px}
+.pp{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font:800 15px/1.2 "Outfit",sans-serif;overflow-wrap:anywhere}
+.pp .avatar{box-shadow:4px 4px 0 var(--k);transform:rotate(-3deg)}
+.pp:nth-child(even) .avatar{transform:rotate(3deg)}
+.pp .tag{padding:4px 8px;font-size:11px}
+.pp.new{animation:popin .5s cubic-bezier(.2,1.6,.4,1) both}
+.pp.away{opacity:.45}
 .notice{background:var(--c5);color:#fff;border:3px solid var(--k);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700}
 /* birds, bubbles and emotes */
 .bird{position:relative;display:inline-block;margin:0}
@@ -296,6 +304,7 @@ const ERR={
   name_required:'Type your name first.',
   not_member:'You are not a player in this game any more.',
   not_host:'Only the host can do that.',
+  not_started:'Hang on! The host has not started the game yet.',
   too_many_questions:'That is a lot of questions! Remove some first.',
   empty_question:'Type a question first.',
   unknown_question_or_friend:'That question or player is gone. Refreshed.',
@@ -355,8 +364,11 @@ function adopt(d){
   if(s.h&&!isHost)delete s.h;
   if(S)s.name=S.group;
   s.t=Date.now();saveGames();
-  if(!me&&(view==='play'||view==='me'))view='join';
-  if(!isHost&&view==='host')view=me?'play':'join';
+  if(!me&&(view==='play'||view==='me'||view==='wait'))view='join';
+  if(!isHost&&(view==='host'||view==='lobby'))view=!me?'join':S&&S.started?'play':'wait';
+  // the host pressed Start: everyone waiting moves on to the first question
+  if(S&&S.started&&(view==='wait'||view==='lobby')){view=me?'play':'host';toast('The game has started!')}
+  if(S&&!S.started&&view==='play')view=isHost?'lobby':'wait';
 }
 function gone(){toast('That game no longer exists.');if(code){delete games[code];saveGames()}code=null;S=null;go(null,'',true)}
 function fail(e){
@@ -414,10 +426,15 @@ async function route(){
     }
   }
   joinErr='';codeDraft='';
+  // before the start the host sits in the waiting room and players wait; afterwards everyone plays
   if(v==='host'&&isHost)view='host';
   else if(v==='invite')view='invite';
+  else if(v==='me'&&me)view='me';
+  else if(v==='join'&&!me)view='join';
+  else if(isHost&&!S.started)view='lobby';
+  else if(isHost&&!me)view='host';
   else if(!me)view='join';
-  else if(v==='me')view='me';
+  else if(!S.started)view='wait';
   else view='play';
   render();scrollTo(0,0);
 }
@@ -426,9 +443,11 @@ async function route(){
 function header(){
   const inG=!!(code&&S),m=inG&&fr(me);
   return `<div class="hdr"><div class="in"><div><a class="home" href="/" data-act="home"><h1 class="logo">Most <span>likely</span> to</h1></a>${inG?`<div class="grp">${S.group?esc(S.group)+' edition · ':''}code <span class="mono">${esc(code)}</span></div>`:''}</div>
-  ${m&&view==='play'?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}</div></div>
-  <div class="wrap stack">${inG&&view==='play'?`<nav class="chips" aria-label="Game menu"><button class="chip" data-act="nav" data-v="invite">Invite</button><button class="chip" data-act="nav" data-v="me">Edit me</button>${isHost?'<button class="chip hi" data-act="nav" data-v="host">Host panel</button>':''}<button class="chip" data-act="home">Home</button></nav>`:''}`;
+  ${m&&(view==='play'||view==='wait'||view==='lobby')?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}</div></div>
+  <div class="wrap stack">${inG&&['play','wait','lobby'].includes(view)?`<nav class="chips" aria-label="Game menu">${view!=='lobby'?'<button class="chip" data-act="nav" data-v="invite">Invite</button>':''}${m?'<button class="chip" data-act="nav" data-v="me">Edit me</button>':''}${isHost?'<button class="chip hi" data-act="nav" data-v="host">Host panel</button>':''}<button class="chip" data-act="home">Home</button></nav>`:''}`;
 }
+// where "back" goes from a side page, and what to call it
+const backLabel=()=>!me&&!isHost?'Next: make my player':!S.started?'Back to the waiting room':me?'Back to the game':'Back to the host panel';
 
 function vHome(){
   const mine=Object.entries(games).filter(([,s])=>s.m||s.h).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
@@ -471,7 +490,32 @@ function vInvite(){
   const fresh=isHost&&!me;
   return `${hero(fresh?'Game created!':'Invite friends',fresh?'Send this to your crew':'Bring your friends','They can type the code, open the link or scan the QR code.','purple','background:var(--c3)')}
   ${inviteCard()}</div>
-  ${bar(me?'<button class="btn go" data-act="nav" data-v="">Back to the game</button>':'<button class="btn go" data-act="nav" data-v="">Next: make my player</button>')}`;
+  ${bar(`<button class="btn go" data-act="nav" data-v="">${backLabel()}</button>`)}`;
+}
+
+// everyone in the game, newest arrivals pop in; players nobody has taken yet are shown faded
+const seenIds=new Set();
+function roster(){
+  const n=S.friends.filter(f=>f.claimed).length;
+  const people=S.friends.map(f=>{const fresh=!seenIds.has(f.id);seenIds.add(f.id);
+    return `<div class="pp${fresh?' new':''}${f.claimed?'':' away'}">${av(f,72)}<b>${esc(f.name)}</b>${f.id===me?'<span class="tag">You</span>':f.claimed?'':'<span class="small">Not here yet</span>'}</div>`}).join('');
+  return `<div class="card panel" aria-live="polite"><span class="tag" style="background:var(--c3)">In the room</span><h2>${n} ${n===1?'player':'players'} in</h2>${S.friends.length?`<div class="crowd">${people}</div>`:'<p class="small" style="margin:10px 0 0">Nobody yet. Send them the code!</p>'}</div>`;
+}
+// the host's waiting room: how to join, who has joined, and the Start button
+function vLobby(){
+  const n=S.friends.filter(f=>f.claimed).length;
+  return `${hero('Waiting room','Get your crew in','Share the code, link or QR code. Friends pop up below as they join. Start when everyone is in.','purple','background:var(--c4)')}
+  ${inviteCard()}
+  ${roster()}
+  ${me?'':`<div class="card panel"><span class="tag" style="background:var(--c6)">Just hosting?</span><h2>Playing too?</h2><p class="small">You have not made a player yet, so you can run the game but not vote.</p><button class="btn wide" data-act="nav" data-v="join">Make my player</button></div>`}
+  <div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div>
+  ${bar(`<button class="btn go" data-act="start" ${busy||!S.questions.length?'disabled':''}>${busy?'Starting…':!S.questions.length?'Add questions first':`Start the game${n?` (${n})`:''}`}</button>`)}`;
+}
+// a player waiting for the host to start
+function vWait(){
+  return `${hero('You\'re in!','Waiting for the host','The game starts as soon as the host is ready. You\'ll move to the first question by yourself.','blue','background:var(--c3)')}
+  ${roster()}
+  ${dropScene('wait')}</div>`;
 }
 
 // the player form, shared by joining and "Edit me"; its button sits in the bottom bar (form="pf")
@@ -486,12 +530,14 @@ function profileForm(title){
 }
 function vJoin(){
   if(!pdraft)pdraft={name:'',nick:'',mascot:freeBird(),photo:''};
-  const open=S.friends.filter(f=>!f.claimed),n=S.friends.length;
-  return `${hero('You\'re invited',`Join ${esc(S.group||'the game')}`,`${n?`${n} ${n===1?'player is':'players are'} in already.`:'You are the first one here!'} Make your player to start voting.`,'pink')}
+  const open=S.friends.filter(f=>!f.claimed),n=S.friends.filter(f=>f.claimed).length,hostNew=isHost&&!S.started;
+  const intro=hostNew?hero('Game created!','Make your player','You\'re hosting, and you can play too. Next comes the waiting room with the code for your friends.','pink','background:var(--c3)')
+    :hero('You\'re invited',`Join ${esc(S.group||'the game')}`,`${n?`${n} ${n===1?'player is':'players are'} in already.`:'You are the first one here!'} ${S.started?'Make your player to start voting.':'Make your player, then wait for the host to start.'}`,'pink');
+  return `${intro}
   ${open.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Already on the list?</span><h2>Tap your name</h2><p class="small" style="margin:0">Nobody has taken these players yet. If one of them is you, tap it.</p><div class="rows">${open.map(f=>`<button class="rs" data-act="claim" data-id="${esc(f.id)}">${av(f,56)}<span style="flex:1">${esc(f.name)}${nick(f)}</span>${claimPick===f.id?'<span class="tag">Tap again: that\'s me</span>':''}</button>`).join('')}</div></div>`:''}
-  ${profileForm(open.length?'Or make a new player':'Make your player')}
+  ${profileForm(open.length?'Or make a new player':hostNew?'Your player':'Make your player')}
   ${dropScene('join')}</div>
-  ${bar(`${isHost?'<button class="btn" data-act="nav" data-v="host">Host panel</button>':'<button class="btn" data-act="home">Not now</button>'}<button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Joining…':'Join the game'}</button>`)}`;
+  ${bar(`${isHost?'<button class="btn" data-act="nav" data-v="">Just host</button>':'<button class="btn" data-act="home">Not now</button>'}<button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Joining…':hostNew?'Next: waiting room':'Join the game'}</button>`)}`;
 }
 function vMe(){
   const f=fr(me);if(!f){view='join';return vJoin()}
@@ -518,7 +564,7 @@ function vHost(){
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Other devices</span><h2>Host from another phone</h2><p class="small">This link opens the host panel on any device${s.m?' and signs you in as your player':''}. Keep it private: whoever has it can change the game.</p><button class="btn wide" data-act="copy" data-v="${esc(hostLink)}">Copy host link</button></div>
   <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Reset</span><h2>Start fresh</h2><p class="small">Clear the votes for another round, or delete the game for everyone.</p><div class="danger"><button class="btn" data-act="reset" ${busy?'disabled':''}>Clear all votes</button><button class="btn" data-act="delgame" ${busy?'disabled':''}>Delete game</button></div></div>
   ${dropScene('setup')}</div>
-  ${bar(me?'<button class="btn go" data-act="nav" data-v="">Back to the game</button>':'<button class="btn go" data-act="nav" data-v="">Make my player</button>')}`;
+  ${bar(S.started&&!me?'<button class="btn go" data-act="nav" data-v="join">Make my player</button>':`<button class="btn go" data-act="nav" data-v="">${backLabel()}</button>`)}`;
 }
 
 function confetti(){
@@ -579,7 +625,7 @@ function tallies(q){const v=S.votes[q.id]||{},t={};for(const k in v){if(fr(k)&&f
 
 const vLoading=()=>`<p class="small">Loading…</p></div>`;
 const vError=()=>`${hero('Uh oh','Can\'t reach the game','Her-Frank checked twice. Check your connection and try again.','blue')}<button class="btn go wide" data-act="retry">Try again</button></div>`;
-const VIEWS={home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,play:vPlay,loading:vLoading,error:vError};
+const VIEWS={home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,lobby:vLobby,wait:vWait,play:vPlay,loading:vLoading,error:vError};
 
 function render(){
   // do not redraw under someone typing, unless the page is changing
@@ -607,7 +653,7 @@ async function createGame(){
   const d=await call('/api/groups',{group:draft.group.trim(),questions:qs,pin:draft.pin});
   if(!d){render();return}
   const s=sess(d.code);s.h=d.hostToken;s.name=draft.group.trim();s.t=Date.now();saveGames();
-  draft=null;go(d.code,'invite',true);
+  draft=null;go(d.code,'join',true);
 }
 async function claimPlayer(id){
   const d=await call(`/api/g/${code}/join`,{claim:id});
@@ -626,6 +672,12 @@ app.addEventListener('click',async e=>{
   else if(act==='copy')copyText(b.dataset.v);
   else if(act==='share')shareInvite();
   else if(act==='imode'){inviteMode=b.dataset.v;render()}
+  else if(act==='start'){
+    if(busy)return;
+    const n=S.friends.filter(f=>f.claimed).length;
+    if(n<2&&!confirmBtn(b,n?'Only 1 player. Tap again to start':'Nobody is in. Tap again to start'))return;
+    if(await hostOp('start'))go(code,'',true);
+  }
   else if(act==='dqdel'){draft.questions.splice(+b.dataset.i,1);render()}
   else if(act==='create')createGame();
   else if(act==='pmascot'){pdraft.mascot=b.dataset.v;pdraft.photo='';render()}
@@ -707,7 +759,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
   try{info=await api('/api/info')}catch(e){}
   if(!Array.isArray(info.starter))info.starter=[];
   route();
-  setInterval(poll,4000);
+  // check for changes every 4 seconds, every 2 in the waiting room so arrivals and the start show up quickly
+  let tick=0;
+  setInterval(()=>{tick++;if(view==='lobby'||view==='wait'||tick%2===0)poll()},2000);
 })();
 }
 </script>

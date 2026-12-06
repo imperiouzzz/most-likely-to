@@ -9,15 +9,17 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 **Hosting**
 1. Open the site and tap **Host a game**.
 2. Name the group and choose the questions. The list starts with the questions in `seed.json`, and you can change, remove or add to them.
-3. Tap **Create game**. You get a 6-character code (like `K7PX4M`), an invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link.
-4. Tap **Next: make my player** if you want to play too.
+3. Tap **Create game**, then make your own player. Tap **Just host** if you only want to run the game.
+4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
+5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
 The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, clear the votes or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
 
 **Joining**
 1. Type the code on the home page, open the invite link, or scan the QR code.
 2. Make your player: name, an optional nickname, and a bird or a photo.
-3. Vote. Results update live as more votes land.
+3. Wait in the waiting room until the host starts. Anyone who joins after the start goes straight to the questions.
+4. Vote. Results update live as more votes land.
 
 Players can change their name, nickname, bird or photo under **Edit me**. They can also copy a **rejoin link** there, to carry on as themselves on another phone or browser.
 

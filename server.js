@@ -171,10 +171,12 @@ function clean(s) {
   return {
     code: str(s.code, 6), rev: Number(s.rev) || 1, created: Number(s.created) || Date.now(),
     host: typeof s.host === 'string' && /^[a-f0-9]{64}$/.test(s.host) ? s.host : '',
-    group: str(s.group, 40), friends, questions, votes, seen: 0, used: Date.now()
+    group: str(s.group, 40), friends, questions, votes, seen: 0, used: Date.now(),
+    // a new game waits in its waiting room until the host starts it; games saved before there was one count as started
+    started: s.started !== false
   };
 }
-const serialize = g => JSON.stringify({ code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, friends: g.friends, questions: g.questions, votes: g.votes });
+const serialize = g => JSON.stringify({ code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, friends: g.friends, questions: g.questions, votes: g.votes });
 
 async function getGame(code) {
   code = String(code || '').toUpperCase();
@@ -282,7 +284,7 @@ function publicState(g) {
   return {
     group: g.group,
     friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, claimed: !!f.tok })),
-    questions: g.questions, votes: g.votes
+    questions: g.questions, votes: g.votes, started: g.started
   };
 }
 // the game plus who the caller is; the state is left out when the caller already has this revision
@@ -411,7 +413,7 @@ const server = http.createServer(async (req, res) => {
       if ((await store.count()) >= MAX_GAMES) return send(res, 503, { error: 'server_full' });
       const token = newToken();
       const g = clean({ group: str(b.group, 40) || 'Our crew', questions: (Array.isArray(b.questions) ? b.questions : []).map(t => ({ text: qtext(t) })) });
-      Object.assign(g, { code: await newCode(), rev: 1, host: hash(token), created: Date.now(), seen: Date.now() });
+      Object.assign(g, { code: await newCode(), rev: 1, host: hash(token), created: Date.now(), seen: Date.now(), started: false });
       games.set(g.code, g); persist(g);
       return send(res, 201, { code: g.code, hostToken: token, ...reply(g, req), host: true });
     }
@@ -465,6 +467,7 @@ const server = http.createServer(async (req, res) => {
           case 'delq': g.questions = g.questions.filter(x => x.id !== b.id); if (q) delete g.votes[q.id]; break;
           case 'kick': dropFriend(g, String(b.id)); break;
           case 'reset': g.votes = {}; break;
+          case 'start': if (g.started) return send(res, 200, reply(g, req)); g.started = true; break;
           case 'delete': removeGame(g); return send(res, 200, { deleted: true });
           default: return send(res, 400, { error: 'unknown_op' });
         }
@@ -476,6 +479,7 @@ const server = http.createServer(async (req, res) => {
       if (action === 'me') { applyProfile(me, b); changed(g); return send(res, 200, reply(g, req)); }
       if (action === 'leave') { dropFriend(g, me.id); changed(g); return send(res, 200, reply(g, req)); }
       if (action === 'vote') {
+        if (!g.started) return send(res, 409, { error: 'not_started', ...reply(g, req) });
         if (!g.questions.some(x => x.id === b.qid) || !g.friends.some(x => x.id === b.pick)) {
           return send(res, 400, { error: 'unknown_question_or_friend', ...reply(g, req) });
         }
