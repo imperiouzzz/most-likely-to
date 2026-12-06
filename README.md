@@ -8,7 +8,7 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 
 **Hosting**
 1. Open the site and tap **Host a game**.
-2. Name the group and choose the questions. The list starts with the questions in `seed.json`, and you can change, remove or add to them.
+2. Pick the kind of game: **Friends** for a crew that knows each other, or **Icebreaker** for people who just met (see below). Then name the group and choose the questions. The list starts with that kind's questions from `seed.json`, and you can change, remove or add to them.
 3. Tap **Create game**, then make your own player. Tap **Just host** if you only want to run the game.
 4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
@@ -33,6 +33,18 @@ A phone that hasn't checked in for about a minute (locked, or its owner wandered
 While you wait, you get a prompt about another player, such as "When is Kofi's birthday?" or "What's Ama's favourite colour?". Type a guess and tap **Save**, or tap **Skip**. The prompts take turns over everyone, so each player gets guessed about. About one in four is a shoutout instead, like "What's your favourite thing about Ama?". Nobody sees the guesses until the end.
 
 After the last question comes the **finale**. The guesses appear one at a time on every phone, such as "Mia says Kofi's birthday is 12 March". Only Kofi's phone gets **✓ Right** and **✗ Wrong**, and everyone sees the verdict. Shoutouts get a **❤️ Love it** button instead. The next one comes up a few seconds later. The game ends with a **Knows the group best** scoreboard, the shoutouts and every question's verdict. The host can skip a guess or **Jump to the scores**, and **Play again** takes everyone back to the waiting room with the votes and guesses cleared.
+
+**Icebreaker games**
+For people meeting for the first time, such as freshers or a new class. The questions are first impressions, going on how people look and come across, with a Ghanaian uni vibe and a bit of pidgin: SHS, campus life, food, outings and crushes, like "Who looks like they were the town kid in SHS?" or "Who looks like they say 'I dey come' and show up two hours later?". They are worded so anyone can be picked.
+
+The 104 Icebreaker questions come in 8 categories: 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, 16 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
+
+A question can be a whole question starting with "Who", like these, instead of the end of "Who is most likely to…". It is then shown as written, and the result reads "Yaw looks like they were the town kid in SHS". Icebreaker games also have **first impressions**:
+1. **Before we begin:** when the host starts, everyone gets one person (shuffled so everyone is covered) and writes their first impression of them: what vibe they give off. The questions start once everyone has locked one in. The host can also start them early.
+2. **After the last question:** everyone answers "What do you think of Yaw now? 🤣", with their first impression shown to remind them.
+3. **The finale opens with these before-and-afters:** "Esi's first impression of Yaw: quiet bookworm. What Esi thinks of Yaw now: the loudest person here." Yaw picks **👀 First impression** or **🤣 Now**, whichever is more them.
+
+The guessing prompts while waiting are first impressions too, instead of facts only friends would know: what someone studies, which SHS they went to, their go-to chop, what they're secretly good at, plus the shoutout "Why would you want Esi in your study group?". The scoreboard crowns whoever has the **best read on people**.
 
 Players can change their name, nickname, bird or photo under **Edit me**. They can also copy a **rejoin link** there, to carry on as themselves on another phone or browser.
 
@@ -147,7 +159,7 @@ most-likely-to/
 ├── online.js          npm run online: the game plus a public tunnel
 ├── upload-games.js    npm run upload: copies games from this computer into the Upstash database
 ├── render.yaml        Render Blueprint for the free online setup
-├── seed.json          the starter questions every new host begins with
+├── seed.json          the starter questions every new host begins with (Friends and Icebreaker)
 ├── public/
 │   ├── index.html     the whole site: styles, birds' lines and game logic
 │   ├── qr.js          makes the QR codes for invite links
@@ -161,7 +173,7 @@ most-likely-to/
 
 **Deleting a game:** use **Delete game** in the host panel, or stop the server and delete `data/groups/<CODE>.json`.
 
-**Changing the starter questions:** edit `seed.json` and restart. Games that already exist keep their own questions.
+**Changing the starter questions:** edit `seed.json` and restart: `questions` is the Friends list, `icebreaker` the Icebreaker list. Either can be a plain list of questions, or a list of categories, each `{"name", "emoji", "about", "questions": [...]}`. Categories get the pick-how-many-from-each setup. Games that already exist keep their own questions.
 
 **Upgrading from the single-game version:** if `data/state.json` exists when the server starts, it becomes a game with a new code. The server prints the code and a host link, then renames the file to `state.json.migrated`. Its players show up on the join page under **Already on the list?**, and each friend taps their own name once to take it over.
 

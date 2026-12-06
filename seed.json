@@ -12,5 +12,167 @@
     "become famous",
     "get lost with GPS on",
     "eat the last slice without asking"
+  ],
+  "icebreaker": [
+    {
+      "name": "SHS Throwbacks",
+      "emoji": "🏫",
+      "about": "Chop box, prep, kneeling outside class: who did what back in SHS.",
+      "questions": [
+        "Who looks like they jumped the school wall to go to town in SHS",
+        "Who looks like they were a prefect but still dey misbehave",
+        "Who looks like they spent more time kneeling outside than inside class",
+        "Who looks like they had the fullest chop box in SHS",
+        "Who looks like they were always in the headmaster's office",
+        "Who looks like they had a different bae every term",
+        "Who looks like they were always borrowing provisions",
+        "Who looks like they were the teacher's favourite but the students hated them",
+        "Who looks like they smuggled a phone into school",
+        "Who looks like they could sleep through an entire prep session",
+        "Who looks like they were always shouting \"Senior!\" at juniors",
+        "Who looks like they had connections to every dormitory",
+        "Who looks like they would sell their pocket money for extra food",
+        "Who looks like they were always escaping Saturday chores",
+        "Who looks like they were the class rep"
+      ]
+    },
+    {
+      "name": "University Wahala",
+      "emoji": "🎓",
+      "about": "Past questions, 7am lectures and group work where somebody does nothing.",
+      "questions": [
+        "Who looks like they have past questions for every course",
+        "Who looks like they sleep through every 7am lecture",
+        "Who looks like they will graduate without knowing where the library is",
+        "Who looks like they will beg for slides five minutes before an exam",
+        "Who looks like they know everybody on campus but nobody knows their name",
+        "Who looks like they will become a lecturer after graduation",
+        "Who looks like they have a lecturer's personal number",
+        "Who looks like they will say \"I understand\" when they understand absolutely nothing",
+        "Who looks like they will do group work but contribute absolutely nothing",
+        "Who looks like they will start studying when the invigilator enters",
+        "Who looks like they have a situationship in every department",
+        "Who looks like they will spend their entire allowance in three days",
+        "Who looks like they will borrow money and start avoiding your calls",
+        "Who looks like they are always looking for free food on campus",
+        "Who looks like they will become the richest person in their year group"
+      ]
+    },
+    {
+      "name": "Ghanaian Things",
+      "emoji": "🍲",
+      "about": "Jollof wars, waakye, shito and kelewele: the food questions.",
+      "questions": [
+        "Who looks like they cook the best jollof",
+        "Who looks like they chop fufu with a fork",
+        "Who looks like they can eat waakye every single day",
+        "Who looks like they will argue that Ghana jollof is better than Nigerian jollof",
+        "Who looks like they will finish your food and ask if you are done",
+        "Who looks like they put sugar in everything",
+        "Who looks like they cannot survive one week without shito",
+        "Who looks like they will spend GH₵100 on kelewele",
+        "Who looks like they will complain about food but still finish everything",
+        "Who looks like they can identify a good waakye seller from a distance"
+      ]
+    },
+    {
+      "name": "Love, Rizz & Relationship Wahala",
+      "emoji": "❤️",
+      "about": "Crushes, shooting shots and 2am texts. The spicy one.",
+      "questions": [
+        "Who looks like they have the most rizz",
+        "Who looks like they already have a crush in this room",
+        "Who looks like they would shoot their shot first",
+        "Who looks like they have three people waiting on their reply",
+        "Who looks like they will fall in love after one conversation",
+        "Who looks like they will text their ex at 2am",
+        "Who looks like they have a secret lover nobody knows about",
+        "Who looks like they will marry their SHS sweetheart",
+        "Who looks like they will catch feelings after saying \"I no want relationship\"",
+        "Who looks like they will get married first",
+        "Who looks like they will have the most dramatic breakup",
+        "Who looks like they can flirt their way out of trouble",
+        "Who looks like they have rejected someone in this room",
+        "Who looks like they will stalk their crush's entire family on Instagram",
+        "Who looks like they will have a wedding nobody saw coming"
+      ]
+    },
+    {
+      "name": "Outside, Vibes & Social Life",
+      "emoji": "🕺",
+      "about": "Parties, the aux, the dance floor and \"I dey come\".",
+      "questions": [
+        "Who looks like they control the aux at every outing",
+        "Who looks like they would be first on the dance floor",
+        "Who looks like they say \"I dey come\" and show up two hours later",
+        "Who looks like they will disappear at a party and return with new friends",
+        "Who looks like they will spend all their money on a night out",
+        "Who looks like they will turn a small hangout into a whole party",
+        "Who looks like they know every trending TikTok dance",
+        "Who looks like they will be the last person to leave the party",
+        "Who looks like they will start dancing before the DJ even plays the song",
+        "Who looks like they will take 100 pictures and post only one",
+        "Who looks like they will say they are not coming and still be the first to arrive"
+      ]
+    },
+    {
+      "name": "Personality & Pure Cruise",
+      "emoji": "🤣",
+      "about": "Main character energy, gossip and chaos. Pure cruise.",
+      "questions": [
+        "Who looks like they bring wahala everywhere they go",
+        "Who looks like they are secretly hilarious",
+        "Who gives off eldest child energy",
+        "Who gives off main character energy",
+        "Who looks like they can talk their way out of anything",
+        "Who looks like they know everybody's business",
+        "Who looks like they will accidentally expose someone's secret",
+        "Who looks like they will laugh during a serious situation",
+        "Who looks like they will argue with Google Maps",
+        "Who looks like they have a different personality depending on who they are with",
+        "Who looks like they will become famous for something embarrassing",
+        "Who looks like they will survive a zombie apocalypse",
+        "Who looks like they will lie even when the truth is obvious",
+        "Who looks like they will start an argument and then ask why everyone is angry",
+        "Who looks like they have the most screenshots on their phone",
+        "Who looks like they will be the first to say \"Guys, I have an announcement\""
+      ]
+    },
+    {
+      "name": "Money, Hustle & Adulting",
+      "emoji": "💸",
+      "about": "Side hustles, MoMo debts and future millionaires.",
+      "questions": [
+        "Who looks like they have a side hustle",
+        "Who looks like they will become a millionaire before 30",
+        "Who looks like they will ask you for MoMo and forget to pay you back",
+        "Who looks like they will start a business with GH₵50",
+        "Who looks like they will spend their last money on food",
+        "Who looks like they will make it big and start speaking British English",
+        "Who looks like they will own a house before everyone else",
+        "Who looks like they will become a politician",
+        "Who looks like they will invest in something they don't understand",
+        "Who looks like they will be rich but still beg you for your Netflix password"
+      ]
+    },
+    {
+      "name": "Extra Ghanaian Cruise",
+      "emoji": "🇬🇭",
+      "about": "\"Ɛyɛ fine\", \"I beg\", trotro drama and \"Ei! Aswear!\".",
+      "questions": [
+        "Who looks like they will say \"Ɛyɛ fine\" when they are clearly not fine",
+        "Who looks like they will use \"I beg\" to escape every responsibility",
+        "Who looks like they will hear gossip and say \"Tell me everything\"",
+        "Who looks like they will insult you and add \"I'm just joking\"",
+        "Who looks like they will enter a trotro and start directing the driver",
+        "Who looks like they will start speaking Twi when they get angry",
+        "Who looks like they will say \"I know someone\" for literally everything",
+        "Who looks like they will use their last GH₵20 to impress someone",
+        "Who looks like they will say \"God abeg\" at least five times a day",
+        "Who looks like they will become somebody's favourite in-laws",
+        "Who looks like they will be the first to shout \"Ei! Aswear!\" when gossip drops",
+        "Who looks like they will turn a simple story into a 30-minute explanation"
+      ]
+    }
   ]
 }

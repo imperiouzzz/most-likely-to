@@ -211,6 +211,20 @@ a.home{color:inherit;text-decoration:none}
 .mpick button img{width:100%;height:100%;object-fit:cover}
 .mpick button[aria-pressed=true]{outline:3px solid var(--c2);outline-offset:2px;transform:rotate(-4deg)}
 .qr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+/* question categories on the create page */
+.cat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:3px solid var(--k);border-radius:14px;background:#fff;box-shadow:3px 3px 0 var(--k)}
+.cat.off{background:transparent;box-shadow:none;border-style:dashed}.cat.off .ce,.cat.off b{opacity:.6}
+.cat .ce{font-size:30px;line-height:1}
+.cat b{display:block;font:800 16px "Outfit",sans-serif;overflow-wrap:anywhere}
+.cat small{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:2px}.cat small.of{font-weight:800;opacity:.55}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:42px;height:42px;border:3px solid var(--k);border-radius:12px;background:var(--c4);color:var(--k);font:900 22px/1 "Outfit",sans-serif;cursor:pointer;box-shadow:2px 2px 0 var(--k)}
+.step button:active{translate:2px 2px;box-shadow:none}
+.step button:disabled{opacity:.3;cursor:default;box-shadow:none}
+.step output{min-width:2.2ch;text-align:center;font:900 22px "Outfit",sans-serif}
+.cattot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:10px 12px;border:3px solid var(--k);border-radius:14px;background:var(--c4)}
+.cattot b{font:900 18px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.04em}.cattot .step button{background:#fff}
+@media(max-width:400px){.cat{grid-template-columns:auto minmax(0,1fr)}.cat .step{grid-column:1/-1;justify-content:flex-end}}
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
 @media(max-width:420px){.add{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.tiles[data-r3]>.tile{grid-column:span 2}.tiles[data-r2="1"]>.tile:last-child{grid-column:2/4}.tile .nm{font-size:15px}}
@@ -261,12 +275,12 @@ let games={};
 try{games=JSON.parse(ls.get('mlt-games')||'{}')||{}}catch(e){}
 function saveGames(){for(const c in games)if(!games[c].m&&!games[c].h)delete games[c];ls.set('mlt-games',JSON.stringify(games))}
 const sess=c=>games[c]||(games[c]={});
-let info={pinRequired:false,starter:[],lan:null,public:null};
+let info={pinRequired:false,starter:[],starterIce:[],lan:null,public:null};
 // the open game: its code, its state from the server, who this device plays as, and whether it hosts
 let code=null,S=null,rev=0,me=null,isHost=false;
 let view='loading',shown='',busy=false,sel=null,changing=false;
 // playing together: this player's pick on the open question, who has gone quiet, and their next guess prompt
-let myPick=null,away=[],PR=null,myG=0,gdraft='',gkey='';
+let myPick=null,away=[],PR=null,myG=0,gdraft='',gkey='',myPair=null,idraft='';
 const seenReveal=new Set(),seenVerdict=new Set();
 // drafts: the game being set up, the player form, the code box on the home page
 let draft=null,pdraft=null,codeDraft='',joinErr='',claimPick=null;
@@ -356,10 +370,54 @@ const PROMPTS={
   app:{ask:n=>`Which app does ${n} spend the most time on?`,say:(n,b)=>`${b} says ${n} spends the most time on`,ph:'e.g. TikTok'},
   best:{s:1,ask:n=>`What's your favourite thing about ${n}?`,say:(n,b)=>`${b}'s favourite thing about ${n}:`,ph:'e.g. their laugh'},
   words:{s:1,ask:n=>`Describe ${n} in three words`,say:(n,b)=>`${b} describes ${n} as`,ph:'e.g. loud, loyal, iconic'},
-  memory:{s:1,ask:n=>`What's your best memory with ${n}?`,say:(n,b)=>`${b}'s best memory with ${n}:`,ph:'e.g. that beach trip'}
+  memory:{s:1,ask:n=>`What's your best memory with ${n}?`,say:(n,b)=>`${b}'s best memory with ${n}:`,ph:'e.g. that beach trip'},
+  // icebreaker: first impressions of people you just met
+  course:{ask:n=>`What do you think ${n} is studying?`,say:(n,b)=>`${b} thinks ${n} is studying`,ph:'e.g. Computer Engineering'},
+  home:{ask:n=>`Which region do you think ${n} is from?`,say:(n,b)=>`${b} thinks ${n} is from`,ph:'e.g. Ashanti'},
+  shs:{ask:n=>`Which SHS do you think ${n} went to?`,say:(n,b)=>`${b} thinks ${n} went to`,ph:'e.g. Achimota'},
+  chop:{ask:n=>`What's ${n}'s go-to chop?`,say:(n,b)=>`${b} says ${n}'s go-to chop is`,ph:'e.g. waakye with everything'},
+  artiste:{ask:n=>`Who is ${n}'s favourite artiste?`,say:(n,b)=>`${b} says ${n}'s favourite artiste is`,ph:'e.g. Black Sherif'},
+  talent:{ask:n=>`What do you think ${n} is secretly good at?`,say:(n,b)=>`${b} thinks ${n} is secretly good at`,ph:'e.g. cooking'},
+  night:{ask:n=>`Is ${n} a morning person or a night owl?`,say:(n,b)=>`${b} says ${n} is a`,ph:'morning person or night owl'},
+  hall:{ask:n=>`Where do you think ${n} stays: hall, hostel or home?`,say:(n,b)=>`${b} thinks ${n} stays`,ph:'e.g. in an off-campus hostel'},
+  vibe:{ask:n=>`What vibe does ${n} give off?`,say:(n,b)=>`${b} says ${n} gives off`,ph:'e.g. calm but secretly funny'},
+  first:{s:1,ask:n=>`What's your first impression of ${n}?`,say:(n,b)=>`${b}'s first impression of ${n}:`,ph:'e.g. looks like they read ahead'},
+  study:{s:1,ask:n=>`Why would you want ${n} in your study group?`,say:(n,b)=>`${b} wants ${n} in their study group because`,ph:'e.g. they look like they have past questions'}
 };
+// the two kinds of game
+const MODES={friends:{label:'Friends',about:'For a crew that already knows each other: inside jokes and receipts.',ph:'e.g. The Flock'},
+  ice:{label:'Icebreaker',about:'For people who just met: first impressions, SHS memories, campus life and some pidgin. Questions work for anyone.',ph:"e.g. Freshers' Night"}};
+const newDraft=()=>({group:'',pin:'',mode:'friends',lists:{friends:startList('friends'),ice:startList('ice')}});
+// question categories (from seed.json): the host chooses how many from each, and a random mix is dealt into the list.
+// The counts are read off the list itself, so removing or rewording a question shows up in them; the host's own questions belong to no category.
+const catsOf=m=>info.cats&&Array.isArray(info.cats[m])?info.cats[m]:[];
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const qkey=q=>cleanQ(q).toLowerCase();
+function catOf(m,q){const k=qkey(q);return catsOf(m).findIndex(c=>c.questions.some(x=>x.toLowerCase()===k))}
+function catCounts(m,qs){const n=catsOf(m).map(()=>0);qs.forEach(q=>{const i=catOf(m,q);if(i>=0)n[i]++});return n}
+// a fresh random set: counts[i] from category i, plus the host's own questions, all mixed together
+function dealList(m,counts,own=[]){const out=own.slice();catsOf(m).forEach((c,i)=>out.push(...mix(c.questions.slice()).slice(0,counts[i]||0)));return mix(out)}
+const startList=m=>catsOf(m).length?dealList(m,catsOf(m).map(()=>2)):(m==='ice'?info.starterIce:info.starter).slice();
+// one more question from a category, at a random place in the list; false when it has none left
+function catAdd(d,i){const have=new Set(d.questions.map(qkey)),left=(catsOf(d.mode)[i]||{questions:[]}).questions.filter(q=>!have.has(q.toLowerCase()));
+  if(!left.length)return false;d.questions.splice(Math.floor(Math.random()*(d.questions.length+1)),0,left[Math.floor(Math.random()*left.length)]);return true}
+function catDrop(d,i){const at=d.questions.map((q,j)=>catOf(d.mode,q)===i?j:-1).filter(j=>j>=0);if(!at.length)return false;d.questions.splice(at[Math.floor(Math.random()*at.length)],1);return true}
+// a total: spread over the categories in use (all of them when none are), adding to the smallest and taking from the biggest
+function catTotal(d,want){
+  const cats=catsOf(d.mode);
+  for(let guard=0;guard<400&&d.questions.length!==want;guard++){
+    const n=catCounts(d.mode,d.questions),ids=cats.map((_,i)=>i);
+    if(d.questions.length<want){
+      const used=ids.filter(i=>n[i]>0&&n[i]<cats[i].questions.length),open=used.length?used:ids.filter(i=>n[i]<cats[i].questions.length);
+      if(!open.length)break;const lo=Math.min(...open.map(i=>n[i])),pool=open.filter(i=>n[i]===lo);
+      catAdd(d,pool[Math.floor(Math.random()*pool.length)]);
+    }else{
+      const hi=Math.max(...n);if(hi<1)break;const pool=ids.filter(i=>n[i]===hi);catDrop(d,pool[Math.floor(Math.random()*pool.length)]);
+    }
+  }
+}
 // what the birds say when a guess is judged
-const FIN={ok:['Nailed it!','They KNOW you.','Bestie behaviour.','Called it!'],no:['So wrong!','Do you even know them?','Embarrassing.','Not even close.'],love:['Aww!','I\'m not crying, you are.','Wholesome alert!','Group hug!']};
+const FIN={before:['Called it from day one!','First read was the right read.','Day one instincts!'],after:['Plot twist!','Character development!','Nobody saw that coming 🤣'],ok:['Nailed it!','They KNOW you.','Bestie behaviour.','Called it!'],no:['So wrong!','Do you even know them?','Embarrassing.','Not even close.'],love:['Aww!','I\'m not crying, you are.','Wholesome alert!','Group hug!']};
 const isLocal=h=>/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h);
 const isPrivate=h=>isLocal(h)||/\.local$/i.test(h)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 // the two ways in: "web" works from any network, "lan" only on the same Wi-Fi as the computer running the game
@@ -373,7 +431,19 @@ let inviteMode='';
 const inviteMode_=()=>{const l=links();return inviteMode==='lan'&&l.lan?'lan':l.web?'web':l.lan?'lan':'here'};
 const inviteURL=()=>{const l=links(),m=inviteMode_();return (m==='web'?l.web:m==='lan'?l.lan:location.origin)+'/?join='+code};
 const cleanQ=v=>String(v||'').trim().replace(/^who('s| is)? most likely to\s*/i,'').replace(/\?+$/,'').trim().slice(0,120);
-const normS=s=>{s=s||{};s.friends=s.friends||[];s.questions=s.questions||[];s.votes=s.votes||{};s.group=s.group||'';s.phase=s.phase||'vote';s.voted=s.voted||[];s.ready=s.ready||[];s.finale=s.finale||[];s.fin=s.fin||0;s.finTotal=s.finTotal||0;s.guessCount=s.guessCount||0;return s};
+// a question is usually the end of "Who is most likely to…", but it can also be a whole question starting with "Who",
+// like "Who looks like the class rep": then it is shown as written, and the result reads "Kofi looks like the class rep"
+const fullQ=t=>/^who('s)?\s/i.test(t);
+const qTag=t=>fullQ(t)?'Go with your gut…':'Who is most likely to…';
+const qShow=t=>fullQ(t)?t+'?':'Most likely to '+t;
+// what the winners did: "is most likely to nap", "looks like the class rep"; two or more winners: "are", "look"
+function qSays(t,many){
+  if(!fullQ(t))return (many?'are':'is')+' most likely to '+t;
+  const w=t.replace(/^who's\s+/i,'Who is ').replace(/^who\s+/i,'').split(' ');
+  if(many){const v=w[0].toLowerCase(),m={is:'are',was:'were',has:'have',does:'do'};w[0]=m[v]||(/[^s]s$/.test(v)?w[0].slice(0,-1):w[0])}
+  return w.join(' ');
+}
+const normS=s=>{s=s||{};s.friends=s.friends||[];s.questions=s.questions||[];s.votes=s.votes||{};s.group=s.group||'';s.phase=s.phase||'vote';s.voted=s.voted||[];s.ready=s.ready||[];s.finale=s.finale||[];s.fin=s.fin||0;s.finTotal=s.finTotal||0;s.guessCount=s.guessCount||0;s.pairDone=s.pairDone||[];s.firstCount=s.firstCount||0;return s};
 const bar=b=>`<div class="pad"></div><div class="bar"><div class="in">${b}</div></div>`;
 // title and text are HTML: escape anything that came from people
 const hero=(tag,title,text,k,tagStyle)=>`<div class="card hero"><div><span class="tag"${tagStyle?` style="${tagStyle}"`:''}>${tag}</span><h2>${title}</h2><p class="small" style="margin:0">${text}</p></div>${bird(k,'b')}</div>`;
@@ -417,6 +487,7 @@ function adopt(d){
   myPick=d.myPick||null;
   if(Array.isArray(d.away))away=d.away;
   if('prompt' in d)PR=d.prompt||null;
+  if('myPair' in d)myPair=d.myPair||null;
   if(typeof d.myGuesses==='number')myG=d.myGuesses;
   // a host without a player watches the game and keeps the controls
   if(!me&&(view==='me'||view==='wait'||(view==='play'&&!isHost)))view='join';
@@ -450,11 +521,11 @@ async function poll(){
 }
 
 // is this player in the middle of a guess? (typing in the box, or something typed and not saved yet)
-const guessBusy=()=>{const f=app.querySelector('form[data-form=guess]');return !!f&&(f.contains(document.activeElement)||!!gdraft.trim())};
+const guessBusy=()=>[...app.querySelectorAll('form[data-form=guess],form[data-keep]')].some(f=>f.contains(document.activeElement)||!!(f.n&&f.n.value.trim()));
 let held=false;
 function hold(){
   held=true;
-  const msg=shown.startsWith('wait|')?'The game has started!':!S.started?'Back to the waiting room!':S.phase==='reveal'?'The answer is in!':S.phase==='vote'?'Next question is up!':S.phase==='finale'?'The guesses are starting!':"That's a wrap!";
+  const msg=shown.startsWith('wait|')?'The game has started!':!S.started?'Back to the waiting room!':S.phase==='reveal'?'The answer is in!':S.phase==='now'?'One last thing before the reveal!':S.phase==='vote'?'Next question is up!':S.phase==='finale'?'The guesses are starting!':"That's a wrap!";
   let el=document.getElementById('hold');
   if(!el){el=document.createElement('div');el.id='hold';el.className='hold';el.setAttribute('role','status');document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target.closest('[data-hold]'))render()})}
   el.innerHTML=`<span><b>${msg}</b>Finish your guess, then take a look.</span><button type="button" class="btn btn-sm go" data-hold>Show me</button>`;
@@ -482,7 +553,7 @@ async function route(){
   sel=null;pdraft=null;claimPick=null;
   if(!c){
     code=null;S=null;me=null;isHost=false;
-    if(v==='new'){if(!draft)draft={group:'',pin:'',questions:info.starter.slice()};view='create'}else view='home';
+    if(v==='new'){if(!draft){draft=newDraft();draft.questions=draft.lists.friends}view='create'}else view='home';
     render();scrollTo(0,0);return;
   }
   if(c!==code||!S||fresh){
@@ -528,14 +599,31 @@ function vHome(){
   <div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div>`;
 }
 
+// pick how many questions from each category, or a total spread across them
+function catCard(d,step){
+  const cats=catsOf(d.mode);if(!cats.length)return '';
+  const n=catCounts(d.mode,d.questions),tot=d.questions.length,own=tot-n.reduce((a,b)=>a+b,0),most=cats.reduce((a,c)=>a+c.questions.length,0)+own;
+  const sizes=[10,15,20,30].filter(x=>x<most);
+  return `<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Step ${step}</span><h2>Pick the categories</h2><p class="small" style="margin:0">Choose how many questions you want from each, or pick a total and we spread it across the categories you're using. We deal a random set from each one.</p>
+  <div class="cattot"><b>Total</b><div class="step">${stepBtn('ctot','-',tot-1,tot<=own,'One question fewer')}<output aria-live="polite">${tot}</output>${stepBtn('ctot','+',tot+1,tot>=most,'One more question')}</div></div>
+  <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="ctot" data-v="${x}" aria-pressed="${tot===x}">${x}</button>`).join('')}<button type="button" data-act="ctot" data-v="${most}" aria-pressed="${tot===most}">All ${most}</button></div>
+  <div class="rows">${cats.map((c,i)=>`<div class="cat${n[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small>${esc(c.about)}</small><small class="of">${n[i]} of ${c.questions.length}</small></div>
+    <div class="step">${stepBtn('cdrop','-',i,!n[i],'One fewer from '+c.name)}<output>${n[i]}</output>${stepBtn('cadd','+',i,n[i]>=c.questions.length,'One more from '+c.name)}</div></div>`).join('')}</div>
+  <button type="button" class="btn" data-act="cdeal" style="width:100%" ${tot-own?'':'disabled'}>🎲 Shuffle: deal new questions</button></div>`;
+}
+const stepBtn=(act,sign,v,off,label)=>`<button type="button" data-act="${act}" data-v="${v}" aria-label="${esc(label)}" ${off?'disabled':''}>${sign==='-'?'−':'+'}</button>`;
+
 function vCreate(){
   const d=draft;
-  return `${hero('Host a game','Set up your game','Name your group and choose the questions. You get a code to share on the next screen.','pink')}
+  const modes=info.starterIce.length?['friends','ice']:['friends'];
+  return `${hero('Host a game','Set up your game','Pick the kind of game, name your group and choose the questions. You get a code to share on the next screen.','pink')}
   ${info.pinRequired?`<div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Locked</span><h2>Host PIN</h2><p class="small" style="margin:0">This server asks for a PIN before anyone can host.</p><input class="input" type="password" data-draft-c="pin" value="${esc(d.pin)}" placeholder="PIN" autocomplete="current-password" aria-label="Host PIN" style="margin-top:10px"></div>`:''}
-  <div class="card panel"><span class="tag" style="background:var(--c6)">Step 1</span><h2>Group name</h2><input class="input" type="text" data-draft-c="group" value="${esc(d.group)}" placeholder="e.g. The Flock" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
-  <div class="card panel"><span class="tag">Step 2</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…". We started you off: change them, remove some or add your own.</p>
+  ${modes.length>1?`<div class="card panel"><span class="tag" style="background:var(--c3)">Step 1</span><h2>Who's playing?</h2><div class="mode" role="group" aria-label="Kind of game">${modes.map(m=>`<button type="button" data-act="dmode" data-v="${m}" aria-pressed="${d.mode===m}">${MODES[m].label}</button>`).join('')}</div><p class="small" style="margin:12px 0 0">${esc(MODES[d.mode].about)}</p></div>`:''}
+  <div class="card panel"><span class="tag" style="background:var(--c6)">Step ${modes.length>1?2:1}</span><h2>Group name</h2><input class="input" type="text" data-draft-c="group" value="${esc(d.group)}" placeholder="${esc(MODES[d.mode].ph)}" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
+  ${catCard(d,modes.length>1?3:2)}
+  <div class="card panel"><span class="tag">Step ${(modes.length>1?3:2)+(catsOf(d.mode).length?1:0)}</span><h2>The questions${catsOf(d.mode).length?` (${d.questions.length})`:''}</h2><p class="small" style="margin:0">${catsOf(d.mode).length?'A random mix from your categories. Change any of them, remove some or add your own: your own stay when you shuffle. ':''}Each one finishes "Who is most likely to…", or write a whole question starting with "Who", like "Who looks like the class rep".${catsOf(d.mode).length?'':' We started you off: change them, remove some or add your own.'}</p>
   <div class="rows">${d.questions.map((q,i)=>`<div class="qr"><input class="input" type="text" data-draft-q="${i}" value="${esc(q)}" maxlength="120" aria-label="Question ${i+1}"><button class="btn btn-sm" type="button" data-act="dqdel" data-i="${i}">Remove</button></div>`).join('')}</div>
-  <form class="add" data-form="dqadd"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div></div>
+  <form class="add" data-form="dqadd"><input class="input" type="text" name="n" placeholder="${d.mode==='ice'?'e.g. bring a speaker to every outing':'e.g. eat the last slice of pizza'}" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div></div>
   ${bar(`<button class="btn" data-act="home">Cancel</button><button class="btn go" data-act="create" ${busy?'disabled':''}>${busy?'Creating…':'Create game'}</button>`)}`;
 }
 
@@ -573,7 +661,7 @@ function roster(){
 // the host's waiting room: how to join, who has joined, and the Start button
 function vLobby(){
   const n=S.friends.filter(f=>f.claimed).length;
-  return `${hero('Waiting room','Get your crew in','Share the code, link or QR code. Friends pop up below as they join. Start when everyone is in.','purple','background:var(--c4)')}
+  return `${hero(S.mode==='ice'?'Icebreaker':'Waiting room','Get your crew in','Share the code, link or QR code. Friends pop up below as they join. Start when everyone is in.','purple','background:var(--c4)')}
   ${inviteCard()}
   ${roster()}
   ${me?'':`<div class="card panel"><span class="tag" style="background:var(--c6)">Just hosting?</span><h2>Playing too?</h2><p class="small">You have not made a player yet, so you can run the game but not vote.</p><button class="btn wide" data-act="nav" data-v="join">Make my player</button></div>`}
@@ -628,7 +716,7 @@ function vHost(){
   ${inviteCard()}
   <div class="card panel"><span class="tag" style="background:var(--c3)">Players</span><h2>Who's in (${S.friends.length})</h2>${S.friends.length?`<div class="rows">${people}</div>`:'<p class="small">Nobody yet. Send them the code!</p>'}</div>
   <div class="card panel"><span class="tag" style="background:var(--c6)">Group</span><h2>Group name</h2><input class="input" type="text" value="${esc(S.group)}" data-act="group" placeholder="e.g. The Flock" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
-  <div class="card panel"><span class="tag">Questions</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…"</p>
+  <div class="card panel"><span class="tag">Questions</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…", or write a whole question starting with "Who".</p>
   <div class="rows">${S.questions.map(q=>`<div class="qr"><input class="input" type="text" value="${esc(q.text)}" data-act="reword" data-id="${esc(q.id)}" maxlength="120" aria-label="Question"><button class="btn btn-sm" data-act="delq" data-id="${esc(q.id)}">Remove</button></div>`).join('')}</div>
   <form class="add" data-form="q"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Other devices</span><h2>Host from another phone</h2><p class="small">This link opens the host panel on any device${s.m?' and signs you in as your player':''}. Keep it private: whoever has it can change the game.</p><button class="btn wide" data-act="copy" data-v="${esc(hostLink)}">Copy host link</button></div>
@@ -673,6 +761,8 @@ function guessCard(){
 }
 
 function vPlay(){
+  if(S.phase==='first')return vFirst();
+  if(S.phase==='now')return vNow();
   if(S.phase==='finale')return vFinale();
   if(S.phase==='end')return vDone();
   const qs=S.questions;
@@ -681,7 +771,7 @@ function vPlay(){
   if(!q)return `<p class="small">Getting the next question…</p></div>`;
   const qn=qs.indexOf(q);
   const dots=qs.map((x,i)=>`<i class="${i===qn?'on':i<qn?'done':''}"></i>`).join('');
-  const card=`<div class="card q"><span class="num">${qn+1} / ${qs.length}</span><span class="tag" style="background:#fff">Who is most likely to…</span><h2>${esc(q.text)}?</h2><div class="dots" aria-hidden="true">${dots}</div></div>`;
+  const card=`<div class="card q"><span class="num">${qn+1} / ${qs.length}</span><span class="tag" style="background:#fff">${esc(qTag(q.text))}</span><h2>${esc(q.text)}?</h2><div class="dots" aria-hidden="true">${dots}</div></div>`;
   if(S.phase==='reveal')return vReveal(q,qn,card);
   // voting: pick someone, then wait for the others
   if(me&&(!myPick||changing)){
@@ -714,10 +804,10 @@ function vReveal(q,qn,card){
   else if(lead.length>1&&lm.length>1&&lm[0]!==lm[1])scene=fightScene(lm[0],lm[1],LINES[lm[0]].fight,LINES[lm[1]].fight);
   else if(w&&MASC[w.mascot]){const others=MK.filter(k=>k!==w.mascot),tk=pick(others,qn);scene=`<div class="bicker" aria-hidden="true"><div class="side">${bird(w.mascot,'b',{line:pick(LINES[w.mascot].win,qn),side:'tr'})}</div><div class="side">${bird(tk,'a',{flip:true,line:pick(LINES[tk].tease,qn+1),side:'tl'})}</div></div>`}
   const fresh=!seenReveal.has(q.id);seenReveal.add(q.id);
-  const last=qn===S.questions.length-1,upNext=last?(S.guessCount?'the guesses':'the results'):'the next question';
+  const last=qn===S.questions.length-1,upNext=last?(S.firstCount?'one last thing':S.guessCount?'the guesses':'the results'):'the next question';
   const rd=S.ready,iReady=!!me&&rd.includes(me),pl=players(),wait=pl.filter(f=>!rd.includes(f.id)&&!isAway(f.id));
   return `${card}
-  <div class="card win">${fresh?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':lead.length?'The group has spoken':'No votes'}</span>${w?`<div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${lead.length>1?'are':'is'} most likely to ${esc(q.text)}</p>`:'<p>Nobody voted on this one.</p>'}</div>
+  <div class="card win">${fresh?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':lead.length?'The group has spoken':'No votes'}</span>${w?`<div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${esc(qSays(q.text,lead.length>1))}</p>`:'<p>Nobody voted on this one.</p>'}</div>
   ${scene}
   <div class="card res"><h3>The votes</h3>${rows}<div class="foot"><span class="mono">${total}/${pl.length}</span> players voted.</div></div>
   <div class="card panel" aria-live="polite"><span class="tag">Up next</span><h2>${rd.length?`${rd.length} of ${pl.length} ready`:'Ready when you are'}</h2>
@@ -734,10 +824,57 @@ function finScene(kind,n){
   if(!mimg(a,'b')||!mimg(b,'a'))return '';
   return `<div class="bicker" aria-hidden="true"><div class="side">${bird(a,'b',{line:pick(FIN[kind],n),side:'tr'})}</div><div class="side">${bird(b,'a',{flip:true,line:pick(FIN[kind],n+1),side:'tl'})}</div></div>`;
 }
+// icebreaker: before the questions, a first impression of one person; after them, what they think of that person now
+function vFirst(){
+  const ab=myPair&&fr(myPair.about),done=S.pairDone,left=players().filter(f=>!done.includes(f.id)&&!isAway(f.id));
+  const intro=`<div class="card hero"><div><span class="tag" style="background:var(--c3)">Before we begin</span><h2>First impressions</h2><p class="small" style="margin:0">Everyone writes a first impression of one person. They find out at the end, along with what you think of them by then.</p></div>${bird('purple','b')}</div>`;
+  const form=ab&&!myPair.a?`<form class="card panel" data-form="impression" data-keep novalidate><div class="gq">${av(ab,72)}<h2>What's your first impression of ${esc(ab.name)}?</h2></div>
+    <p class="small" style="margin:0 0 10px">What vibe do they give off? Go with your gut.</p>
+    <input class="input" type="text" name="n" data-idraft value="${esc(idraft)}" maxlength="80" autocomplete="off" placeholder="e.g. calm but secretly funny" aria-label="Your first impression">
+    <div class="acts" style="margin-top:12px"><button class="btn go" ${busy?'disabled':''}>Lock it in</button></div></form>`
+    :ab?`<div class="card panel"><span class="tag" style="background:var(--c3)">✓ Locked in</span><div class="gq">${av(ab,56)}<h2>Your first impression of ${esc(ab.name)}</h2></div><div class="ans" style="margin:0">${esc(myPair.a)}</div><p class="small" style="margin:12px 0 0">${esc(ab.name)} finds out at the end.</p></div>`:'';
+  return `${intro}${form}
+  <div class="card panel" aria-live="polite"><span class="tag">Writing</span><h2>${left.length?'Waiting on everyone…':'Here we go!'}</h2>${left.length?`<p class="small" style="margin:6px 0 0">Still writing: <b>${esc(names(left))}</b>.</p>`:''}
+  ${statusCrowd(id=>done.includes(id),'Writing…',56)}
+  ${hostRow(`<button class="btn btn-sm" data-act="nextnow" ${busy?'disabled':''}>Start the questions now</button>`)}</div>
+  ${ab&&myPair.a?guessCard():''}</div>`;
+}
+function vNow(){
+  const ab=myPair&&fr(myPair.about),done=S.pairDone,left=players().filter(f=>!done.includes(f.id)&&!isAway(f.id));
+  const form=ab&&myPair.a&&!myPair.b?`<form class="card panel" data-form="impression" data-keep novalidate><span class="tag" style="background:var(--c1);color:#fff">Plot twist 🤣</span><div class="gq">${av(ab,72)}<h2>What do you think of ${esc(ab.name)} now?</h2></div>
+    <p class="small" style="margin:0 0 6px">Your first impression was:</p><div class="ans" style="margin:0 0 14px;font-size:20px">${esc(myPair.a)}</div>
+    <input class="input" type="text" name="n" data-idraft value="${esc(idraft)}" maxlength="80" autocomplete="off" placeholder="e.g. the loudest person here" aria-label="What you think now">
+    <div class="acts" style="margin-top:12px"><button class="btn go" ${busy?'disabled':''}>Lock it in</button></div></form>`
+    :ab&&myPair.b?`<div class="card panel"><span class="tag" style="background:var(--c3)">✓ Locked in</span><h2>${esc(ab.name)} finds out in a moment</h2><p class="small" style="margin:6px 0 0">Before: <b>${esc(myPair.a)}</b><br>Now: <b>${esc(myPair.b)}</b></p></div>`:'';
+  return `<div class="card hero"><div><span class="tag" style="background:var(--c4)">One last thing</span><h2>Before the reveal…</h2><p class="small" style="margin:0">Remember those first impressions? Time to say what you think now.</p></div>${bird('orange','b')}</div>
+  ${form}
+  <div class="card panel" aria-live="polite"><span class="tag">Writing</span><h2>${left.length?'Waiting on everyone…':'Here we go!'}</h2>${left.length?`<p class="small" style="margin:6px 0 0">Still writing: <b>${esc(names(left))}</b>.</p>`:''}
+  ${statusCrowd(id=>done.includes(id),'Writing…',56)}
+  ${hostRow(`<button class="btn btn-sm" data-act="nextnow" ${busy?'disabled':''}>On to the reveal now</button>`)}</div></div>`;
+}
+// a before-and-after in the finale: the person it is about picks which one is more them
+function vPair(it){
+  const by=fr(it.by),ab=fr(it.about),mine=it.about===me,bn=by?by.name:'Someone',an=ab?ab.name:'someone',judged=it.ok!==null;
+  const fresh=judged&&!seenVerdict.has(it.id);if(judged)seenVerdict.add(it.id);
+  const kind=it.ok?'before':'after';
+  const verdict=!judged?`<p class="small" style="margin:6px 0 0">${mine?'This is about you. Which one is more you?':esc(`Waiting for ${an} to pick…`)}</p>`
+    :`<div class="stamp ${it.ok?'ok':'love'}">${esc(an)} says: ${it.ok?'first impression!':'now!'}</div><p class="small" style="margin:12px 0 0">Next one in a moment…</p>`;
+  return `<div class="card fin">${fresh?confetti():''}<span class="tag">Before & after · ${S.fin+1} of ${S.finTotal}</span>
+  <div class="duo">${av(by,72)}<span class="arrow" aria-hidden="true">→</span>${av(ab,72)}</div>
+  <p class="say">${esc(`${bn}'s first impression of ${an}:`)}</p>
+  <div class="ans">${esc(it.a)}</div>
+  <p class="say">${esc(`What ${bn} thinks of ${an} now:`)}</p>
+  <div class="ans">${esc(it.b)}</div>
+  ${verdict}
+  ${hostRow(`<button class="btn btn-sm" data-act="skipguess" data-id="${esc(it.id)}" ${busy?'disabled':''}>Skip this one</button><button class="btn btn-sm" data-act="scores" ${busy?'disabled':''}>Jump to the scores</button>`)}</div>
+  ${judged?finScene(kind,S.fin):dropScene('fin'+S.fin)}</div>
+  ${mine&&!judged?bar(`<button class="btn" data-act="judge" data-v="1" ${busy?'disabled':''}>👀 First impression</button><button class="btn yes" data-act="judge" data-v="0" ${busy?'disabled':''}>🤣 Now</button>`):''}`;
+}
 // the guesses, one at a time on every phone; only the friend it is about can judge it
 function vFinale(){
   const it=S.finale[S.fin];
   if(!it)return `<p class="small">Getting the guesses ready…</p></div>`;
+  if(it.k==='pair')return vPair(it);
   const by=fr(it.by),ab=fr(it.about),P=PROMPTS[it.k]||PROMPTS.best,shout=!!P.s,mine=it.about===me;
   const bn=by?by.name:'Someone',an=ab?ab.name:'someone',judged=it.ok!==null;
   const fresh=judged&&!seenVerdict.has(it.id);if(judged)seenVerdict.add(it.id);
@@ -756,8 +893,10 @@ function vFinale(){
 
 // the end: who knows the group best, the shoutouts, and every question's verdict
 function vDone(){
-  const items=S.finale,isShout=x=>!!(PROMPTS[x.k]||{}).s;
+  const pairs=S.finale.filter(x=>x.k==='pair'),items=S.finale.filter(x=>x.k!=='pair'),isShout=x=>!!(PROMPTS[x.k]||{}).s;
   const judged=items.filter(x=>!isShout(x)&&x.ok!==null),shouts=items.filter(isShout);
+  const ba=pairs.length?`<div class="card panel"><span class="tag" style="background:var(--c4)">Before & after</span><h2>First impressions vs now</h2><div class="rows" style="margin-bottom:0">${pairs.map(x=>{const b=fr(x.by),a=fr(x.about);
+    return `<div class="si">${av(a,48)}<div style="flex:1"><span class="small" style="display:block">${esc((b?b.name:'Someone')+' on '+(a?a.name:'someone'))}</span><b>${esc(x.a)}</b> → <b>${esc(x.b)}</b>${x.ok!==null?`<span class="small" style="display:block">${esc((a?a.name:'They')+' says: '+(x.ok?'first impression':'now'))}</span>`:''}</div></div>`}).join('')}</div></div>`:'';
   let board='';
   if(judged.length){
     const sc={},wrong={};
@@ -765,15 +904,15 @@ function vDone(){
     const rows=Object.entries(sc).map(([id,s])=>({f:fr(id),...s})).filter(x=>x.f).sort((a,b)=>b.r-a.r||b.r/b.n-a.r/a.n);
     const top=rows.length&&rows[0].r?rows[0].r:-1;
     const hard=Object.entries(wrong).map(([id,n])=>({f:fr(id),n})).filter(x=>x.f).sort((a,b)=>b.n-a.n)[0];
-    board=`<div class="card panel"><span class="tag" style="background:var(--c3)">Scores</span><h2>Knows the group best</h2><div class="rows">${rows.map(x=>`<div class="si">${av(x.f,52)}<div style="flex:1"><b>${esc(x.f.name)}</b><span class="small" style="display:block">${x.r} of ${x.n} right</span></div>${x.r===top?'<span class="tag" style="background:var(--c4)">👑 Bestie</span>':''}</div>`).join('')}</div>
-    ${hard?`<p class="small" style="margin:0">Hardest to guess: <b>${esc(hard.f.name)}</b> (${hard.n} wrong)</p>`:''}</div>`;
+    board=`<div class="card panel"><span class="tag" style="background:var(--c3)">Scores</span><h2>${S.mode==='ice'?'Best read on people':'Knows the group best'}</h2><div class="rows">${rows.map(x=>`<div class="si">${av(x.f,52)}<div style="flex:1"><b>${esc(x.f.name)}</b><span class="small" style="display:block">${x.r} of ${x.n} right</span></div>${x.r===top?`<span class="tag" style="background:var(--c4)">👑 ${S.mode==='ice'?'Mind reader':'Bestie'}</span>`:''}</div>`).join('')}</div>
+    ${hard?`<p class="small" style="margin:0">${S.mode==='ice'?'Most mysterious':'Hardest to guess'}: <b>${esc(hard.f.name)}</b> (${hard.n} wrong)</p>`:''}</div>`;
   }
   const love=shouts.length?`<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Shoutouts</span><h2>The nice stuff</h2><div class="rows" style="margin-bottom:0">${shouts.map(x=>{const b=fr(x.by),a=fr(x.about),P=PROMPTS[x.k];
     return `<div class="si">${av(a,48)}<div style="flex:1"><span class="small" style="display:block">${esc(P.say(a?a.name:'someone',b?b.name:'Someone'))}</span><b>${esc(x.a)}</b></div>${x.ok?'<span role="img" aria-label="loved">❤️</span>':''}</div>`}).join('')}</div></div>`:'';
   const verdicts=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t));const lead=S.friends.filter(f=>t[f.id]===max&&max>0);
-    return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">Most likely to ${esc(q.text)}</div><b>${lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes'}</b></div></div>`}).join('');
+    return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">${esc(qShow(q.text))}</div><b>${lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes'}</b></div></div>`}).join('');
   return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>That's a wrap!</h2><p class="small" style="margin:0">Maus Maus has the receipts.${isHost?' Tap Play again to go another round.':''}</p></div>${bird('orange','b')}</div>
-  ${board}${love}
+  ${ba}${board}${love}
   ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
   <div class="card panel"><span class="tag">The verdicts</span><div class="rows" style="margin-bottom:0">${verdicts}</div></div></div>
   ${isHost?bar(`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`):''}`;
@@ -812,7 +951,7 @@ async function createGame(){
   if(busy)return;
   const qs=draft.questions.map(cleanQ).filter(Boolean);
   if(!qs.length){toast('Add at least one question.');return}
-  const d=await call('/api/groups',{group:draft.group.trim(),questions:qs,pin:draft.pin});
+  const d=await call('/api/groups',{group:draft.group.trim(),questions:qs,pin:draft.pin,mode:draft.mode});
   if(!d){render();return}
   const s=sess(d.code);s.h=d.hostToken;s.name=draft.group.trim();s.t=Date.now();saveGames();
   draft=null;go(d.code,'join',true);
@@ -834,6 +973,8 @@ app.addEventListener('click',async e=>{
   else if(act==='copy')copyText(b.dataset.v);
   else if(act==='share')shareInvite();
   else if(act==='imode'){inviteMode=b.dataset.v;render()}
+  // switching the kind of game swaps in its starter questions; edits to each list are kept
+  else if(act==='dmode'&&draft&&MODES[b.dataset.v]){draft.lists[draft.mode]=draft.questions;draft.mode=b.dataset.v;draft.questions=draft.lists[draft.mode];render()}
   else if(act==='start'){
     if(busy)return;
     const n=S.friends.filter(f=>f.claimed).length;
@@ -841,6 +982,11 @@ app.addEventListener('click',async e=>{
     if(await hostOp('start'))go(code,'',true);
   }
   else if(act==='dqdel'){draft.questions.splice(+b.dataset.i,1);render()}
+  // categories: one more or fewer from a category, a total, or a fresh deal with the same counts
+  else if(act==='cadd'&&draft){catAdd(draft,+b.dataset.v);render()}
+  else if(act==='cdrop'&&draft){catDrop(draft,+b.dataset.v);render()}
+  else if(act==='ctot'&&draft){catTotal(draft,+b.dataset.v);render()}
+  else if(act==='cdeal'&&draft){const m=draft.mode;draft.questions=dealList(m,catCounts(m,draft.questions),draft.questions.filter(q=>catOf(m,q)<0));render();toast('Fresh questions dealt!')}
   else if(act==='create')createGame();
   else if(act==='pmascot'){pdraft.mascot=b.dataset.v;pdraft.photo='';render()}
   else if(act==='pnophoto'){pdraft.photo='';render()}
@@ -893,6 +1039,7 @@ app.addEventListener('input',e=>{
   else if(d.draftC&&draft)draft[d.draftC]=t.value;
   else if(d.draftQ!=null&&draft)draft.questions[+d.draftQ]=t.value;
   else if('gdraft' in d)gdraft=t.value;
+  else if('idraft' in d)idraft=t.value;
   else if(t.name==='n'&&t.closest('[data-form=code]'))codeDraft=t.value;
 });
 app.addEventListener('submit',async e=>{
@@ -907,6 +1054,14 @@ app.addEventListener('submit',async e=>{
   }
   if(kind==='dqadd'){const t=cleanQ(fm.n.value);if(t)draft.questions.push(t);render();return}
   if(kind==='q'){const t=cleanQ(fm.n.value);if(t)hostOp('addq',{text:t});return}
+  if(kind==='impression'){
+    if(busy)return;
+    const text=fm.n.value.trim();idraft=fm.n.value;
+    if(!text){toast('Type something first.');return}
+    const d=await call(`/api/g/${code}/impression`,{text});
+    if(d){adopt(d);idraft='';toast('Locked in!')}
+    render();return;
+  }
   if(kind==='guess'){
     // the prompt this form was showing, even if a newer state has moved on since
     const about=fm.dataset.about,k=fm.dataset.k;
@@ -938,6 +1093,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
   if(!/^https?:$/.test(location.protocol)){app.innerHTML=`<div class="wrap">${hero('Hold on','Start the server first','Open a terminal in the project folder, run <b>npm start</b>, then open http://localhost:3000.','blue')}</div>`;return}
   try{info=await api('/api/info')}catch(e){}
   if(!Array.isArray(info.starter))info.starter=[];
+  if(!Array.isArray(info.starterIce))info.starterIce=[];
+  if(!info.cats||typeof info.cats!=='object')info.cats={};
   route();
   // check for changes every 2 seconds while waiting or playing, so the group moves together; every 4 elsewhere
   let tick=0;
