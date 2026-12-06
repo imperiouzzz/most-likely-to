@@ -33,7 +33,18 @@ const MAX_GAMES = Number(process.env.MAX_GAMES) || 5000;
 const PUBLIC_URL = (u => (/^https?:\/\/[^/\s]+$/.test(u) ? u : ''))((process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, ''));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 1024 * 1024;
-const MAX_FRIENDS = 60, MAX_QUESTIONS = 300;
+const MAX_FRIENDS = 60, MAX_QUESTIONS = 300, MAX_GUESSES = 1500;
+// a player whose phone has not checked in for this long stops holding up the group
+const AWAY_MS = (Number(process.env.AWAY_SECONDS) || 60) * 1000; // AWAY_SECONDS: for testing
+// how long a verdict stays up in the finale before the next guess
+const VERDICT_MS = 5000;
+// the game moves through these together: everyone votes, sees the result, then the next question;
+// after the last one come the guesses about each other, then the scores
+const PHASES = ['vote', 'reveal', 'finale', 'end'];
+// what players guess about each other while they wait ("g": the friend says right or wrong),
+// and shoutouts ("s": nice things the friend just gets to read and heart); the page has the wording
+const PROMPTS = { bday: 'g', color: 'g', food: 'g', drink: 'g', snack: 'g', movie: 'g', song: 'g', trip: 'g', kid: 'g', fear: 'g', sign: 'g', app: 'g', best: 's', words: 's', memory: 's' };
+const PROMPT_KEYS = Object.keys(PROMPTS);
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -168,15 +179,44 @@ function clean(s) {
     if (!v || typeof v !== 'object') continue;
     for (const voter in v) if (ids.has(voter) && ids.has(v[voter])) (votes[q.id] = votes[q.id] || {})[voter] = v[voter];
   }
+  // guesses about each other; a skipped prompt is kept too, so it is not offered again
+  const gids = new Set();
+  const guesses = (Array.isArray(s.guesses) ? s.guesses : []).slice(0, MAX_GUESSES).map(x => {
+    x = x && typeof x === 'object' ? x : {};
+    const out = { id: str(x.id, 40) || newId('g'), by: str(x.by, 40), about: str(x.about, 40), k: str(x.k, 12) };
+    if (x.skip) out.skip = true;
+    else { out.a = str(x.a, 80); out.ok = typeof x.ok === 'boolean' ? x.ok : null; }
+    return out;
+  }).filter(x => ids.has(x.by) && ids.has(x.about) && x.by !== x.about && PROMPTS[x.k] && (x.skip || x.a) && !gids.has(x.id) && gids.add(x.id));
+  const showable = new Set(guesses.filter(x => !x.skip).map(x => x.id));
+  const order = (Array.isArray(s.order) ? s.order : []).filter(id => showable.delete(id));
+  let phase = PHASES.includes(s.phase) ? s.phase : 'vote';
+  let cur = questions.some(q => q.id === s.cur) ? s.cur : '';
+  if (!cur && (phase === 'vote' || phase === 'reveal')) {
+    // games from before everyone voted together: carry on from the first question not everyone has answered
+    const q = questions.find(q => Object.keys(votes[q.id] || {}).length < friends.length) || questions[0];
+    cur = q ? q.id : ''; phase = 'vote';
+  }
+  const ready = {};
+  if (s.ready && typeof s.ready === 'object') for (const id in s.ready) if (ids.has(id)) ready[id] = true;
   return {
     code: str(s.code, 6), rev: Number(s.rev) || 1, created: Number(s.created) || Date.now(),
     host: typeof s.host === 'string' && /^[a-f0-9]{64}$/.test(s.host) ? s.host : '',
     group: str(s.group, 40), friends, questions, votes, seen: 0, used: Date.now(),
     // a new game waits in its waiting room until the host starts it; games saved before there was one count as started
-    started: s.started !== false
+    started: s.started !== false,
+    phase, cur, ready, guesses, order,
+    fin: Math.min(Math.max(0, Math.floor(Number(s.fin) || 0)), order.length),
+    finAt: Number(s.finAt) || 0,
+    // when each player's phone last checked in (not saved); until then, count from when the game was loaded
+    live: new Map(), loadedAt: Date.now()
   };
 }
-const serialize = g => JSON.stringify({ code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, friends: g.friends, questions: g.questions, votes: g.votes });
+const serialize = g => JSON.stringify({
+  code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started,
+  friends: g.friends, questions: g.questions, votes: g.votes,
+  phase: g.phase, cur: g.cur, ready: g.ready, guesses: g.guesses, order: g.order, fin: g.fin, finAt: g.finAt
+});
 
 async function getGame(code) {
   code = String(code || '').toUpperCase();
@@ -279,25 +319,134 @@ function pinMatches(pin) {
   const b = crypto.createHash('sha256').update(HOST_PIN).digest();
   return crypto.timingSafeEqual(a, b);
 }
-// what everyone may see: tokens are left out, "claimed" says whether someone has taken that player
+// ---------- playing together ----------
+// a player counts as here while their phone keeps checking in; a locked phone stops doing so
+const isHere = (g, f, now = Date.now()) => !!f.tok && now - (g.live.get(f.id) || g.loadedAt) < AWAY_MS;
+const players = g => g.friends.filter(f => f.tok);
+const awayIds = g => { const now = Date.now(); return players(g).filter(f => !isHere(g, f, now)).map(f => f.id); };
+// everyone still here has done it (and at least one person has): the group may move on
+function allDone(g, did) {
+  const now = Date.now(), ps = players(g);
+  return ps.some(f => did(f)) && ps.every(f => did(f) || !isHere(g, f, now));
+}
+function finaleItem(g) { const id = g.order[g.fin]; return id ? g.guesses.find(x => x.id === id) : null; }
+// after the last question: the guesses not shown yet join the finale, shuffled so one friend is not judged twice in a row
+function toFinale(g) {
+  const fresh = g.guesses.filter(x => !x.skip && !g.order.includes(x.id));
+  for (let i = fresh.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [fresh[i], fresh[j]] = [fresh[j], fresh[i]]; }
+  let last = (g.guesses.find(x => x.id === g.order[g.order.length - 1]) || {}).about;
+  while (fresh.length) {
+    let i = fresh.findIndex(x => x.about !== last);
+    if (i < 0) i = 0;
+    const [x] = fresh.splice(i, 1);
+    g.order.push(x.id); last = x.about;
+  }
+  g.ready = {}; g.finAt = 0;
+  g.phase = g.fin < g.order.length ? 'finale' : 'end';
+}
+function nextQuestion(g) {
+  const i = g.questions.findIndex(q => q.id === g.cur), next = g.questions[i + 1];
+  g.ready = {};
+  if (next) { g.cur = next.id; g.phase = 'vote'; } else toFinale(g);
+}
+// move the game on when the group is ready; runs on every request, so a verdict's timer and players
+// who drift away are noticed by whoever checks in next
+function tick(g) {
+  if (!g.started) return;
+  let moved = false;
+  for (let guard = 0; guard < 50; guard++) {
+    const now = Date.now();
+    if (g.phase === 'vote') {
+      const v = g.votes[g.cur] || {};
+      if (!g.cur || !allDone(g, f => v[f.id])) break;
+      g.phase = 'reveal'; g.ready = {};
+    } else if (g.phase === 'reveal') {
+      if (!allDone(g, f => g.ready[f.id])) break;
+      nextQuestion(g);
+    } else if (g.phase === 'finale') {
+      const it = finaleItem(g);
+      if (!it) g.phase = 'end';
+      else if (it.ok !== null ? now - g.finAt >= VERDICT_MS : !g.friends.some(f => f.id === it.about && isHere(g, f, now))) { g.fin++; g.finAt = 0; }
+      else break;
+    } else break;
+    moved = true;
+  }
+  if (moved) changed(g);
+}
+// a tiny string hash, to mix up which prompt each player gets
+const mix = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+// the next thing this player is asked about a friend: friends they have guessed about least come first,
+// with about one shoutout in four; nothing once the guessing is over
+function promptFor(g, me) {
+  if (g.phase === 'finale' || g.phase === 'end') return null;
+  const mine = g.guesses.filter(x => x.by === me.id);
+  if (mine.length >= 80 || mine.filter(x => !x.skip).length >= 30 || g.guesses.length >= MAX_GUESSES) return null;
+  const wantShout = mine.length % 4 === 3;
+  let best = null, bestScore = Infinity;
+  for (const f of players(g)) {
+    if (f.id === me.id) continue;
+    const onF = mine.filter(x => x.about === f.id);
+    const aboutF = g.guesses.filter(x => x.about === f.id && !x.skip).length;
+    const shouted = onF.some(x => PROMPTS[x.k] === 's');
+    for (const k of PROMPT_KEYS) {
+      const shout = PROMPTS[k] === 's';
+      if (onF.some(x => x.k === k) || (shout && shouted)) continue;
+      const score = onF.length * 1000 + (shout !== wantShout ? 500 : 0) + aboutF * 10 + mix(me.id + f.id + k + mine.length) % 10;
+      if (score < bestScore) { bestScore = score; best = { about: f.id, k }; }
+    }
+  }
+  return best;
+}
+
+// what everyone may see: tokens are left out, "claimed" says whether someone has taken that player.
+// The picks on the open question stay hidden until the reveal, and the guesses until the finale shows them.
 function publicState(g) {
-  return {
+  const st = {
     group: g.group,
     friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, claimed: !!f.tok })),
-    questions: g.questions, votes: g.votes, started: g.started
+    questions: g.questions, votes: g.votes, started: g.started,
+    phase: g.phase, cur: g.cur, ready: Object.keys(g.ready),
+    guessCount: g.guesses.filter(x => !x.skip).length
   };
+  if (g.phase === 'vote') {
+    st.votes = { ...g.votes }; delete st.votes[g.cur];
+    st.voted = Object.keys(g.votes[g.cur] || {});
+  }
+  if (g.phase === 'finale' || g.phase === 'end') {
+    const upTo = g.phase === 'end' ? g.order.length : g.fin + 1;
+    st.finale = g.order.slice(0, upTo).map(id => g.guesses.find(x => x.id === id)).filter(Boolean)
+      .map(x => ({ id: x.id, by: x.by, about: x.about, k: x.k, a: x.a, ok: x.ok }));
+    st.fin = g.fin; st.finTotal = g.order.length;
+  }
+  return st;
 }
 // the game plus who the caller is; the state is left out when the caller already has this revision
-function reply(g, req, since) {
-  const m = memberOf(g, req);
-  const out = { rev: g.rev, me: m ? m.id : null, host: isHostOf(g, req) };
-  if (since !== g.rev) out.state = publicState(g);
+function reply(g, req, since, m = memberOf(g, req)) {
+  const out = { rev: g.rev, me: m ? m.id : null, host: isHostOf(g, req), away: awayIds(g) };
+  if (m && g.phase === 'vote') out.myPick = (g.votes[g.cur] || {})[m.id] || null;
+  if (since !== g.rev) {
+    out.state = publicState(g);
+    if (m) { out.prompt = promptFor(g, m); out.myGuesses = g.guesses.filter(x => x.by === m.id && !x.skip).length; }
+  }
   return out;
 }
 function changed(g) { g.rev++; persist(g); }
 function dropFriend(g, id) {
   g.friends = g.friends.filter(f => f.id !== id);
   for (const q in g.votes) { const v = g.votes[q]; delete v[id]; for (const k in v) if (v[k] === id) delete v[k]; }
+  delete g.ready[id]; g.live.delete(id);
+  // their guesses go too; the finale keeps its place
+  const gone = new Set(g.guesses.filter(x => x.by === id || x.about === id).map(x => x.id));
+  if (!gone.size) return;
+  const before = g.order.slice(0, g.fin).filter(x => !gone.has(x)).length;
+  if (gone.has(g.order[g.fin])) g.finAt = 0;
+  g.guesses = g.guesses.filter(x => !gone.has(x.id));
+  g.order = g.order.filter(x => !gone.has(x));
+  g.fin = before;
+}
+// back to the waiting room with a clean slate: same players and questions
+function resetGame(g) {
+  Object.assign(g, { votes: {}, guesses: [], order: [], fin: 0, finAt: 0, ready: {}, phase: 'vote', cur: (g.questions[0] || {}).id || '', started: false });
 }
 function applyProfile(f, b) {
   const name = str(b.name, 40);
@@ -395,7 +544,7 @@ function serveStatic(req, res) {
 }
 
 // ---------- routes ----------
-const GAME_ROUTE = /^\/api\/g\/([A-Za-z0-9]{6})(?:\/(join|me|leave|vote|host))?$/;
+const GAME_ROUTE = /^\/api\/g\/([A-Za-z0-9]{6})(?:\/(join|me|leave|vote|ready|guess|judge|host))?$/;
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -427,9 +576,11 @@ const server = http.createServer(async (req, res) => {
       if (tooMany(req, 'miss', 40, false)) return send(res, 429, { error: 'rate_limited' });
       const g = await getGame(m[1]);
       if (!g) { tooMany(req, 'miss', 40); return send(res, 404, { error: 'no_game' }); }
+      const me = memberOf(g, req);
+      if (me) g.live.set(me.id, Date.now());
+      tick(g);
       if (!action) return send(res, 200, reply(g, req, Number(url.searchParams.get('rev'))));
 
-      const me = memberOf(g, req);
       if (action === 'join') {
         if (me) return send(res, 200, reply(g, req)); // this device is already in
         if (tooMany(req, 'join', 30)) return send(res, 429, { error: 'rate_limited' });
@@ -447,8 +598,9 @@ const server = http.createServer(async (req, res) => {
         }
         const token = newToken();
         f.tok = hash(token);
+        g.live.set(f.id, Date.now());
         changed(g);
-        return send(res, 200, { memberToken: token, ...reply(g, req), me: f.id });
+        return send(res, 200, { memberToken: token, ...reply(g, req, undefined, f) });
       }
 
       if (action === 'host') {
@@ -460,30 +612,96 @@ const server = http.createServer(async (req, res) => {
             const t = qtext(b.text);
             if (!t) return send(res, 400, { error: 'empty_question' });
             if (g.questions.length >= MAX_QUESTIONS) return send(res, 409, { error: 'too_many_questions' });
-            g.questions.push({ id: newId('q'), text: t });
+            const nq = { id: newId('q'), text: t };
+            g.questions.push(nq);
+            // a game that ran out of questions, or finished, carries on with the new one
+            if (!g.cur || g.phase === 'end') { g.cur = nq.id; g.phase = 'vote'; g.ready = {}; }
             break;
           }
           case 'editq': { const t = qtext(b.text); if (q && t) q.text = t; break; }
-          case 'delq': g.questions = g.questions.filter(x => x.id !== b.id); if (q) delete g.votes[q.id]; break;
+          case 'delq': {
+            const i = g.questions.findIndex(x => x.id === b.id);
+            if (i < 0) break;
+            g.questions.splice(i, 1); delete g.votes[b.id];
+            // the question everyone is on was removed: move to the one after it
+            if (g.cur === b.id) {
+              const next = g.questions[i];
+              g.ready = {};
+              if (next) { g.cur = next.id; g.phase = 'vote'; }
+              else { g.cur = ''; if (g.started && (g.phase === 'vote' || g.phase === 'reveal')) toFinale(g); }
+            }
+            break;
+          }
           case 'kick': dropFriend(g, String(b.id)); break;
-          case 'reset': g.votes = {}; break;
-          case 'start': if (g.started) return send(res, 200, reply(g, req)); g.started = true; break;
+          case 'reset': resetGame(g); break;
+          case 'start':
+            if (g.started) return send(res, 200, reply(g, req));
+            Object.assign(g, { started: true, phase: 'vote', cur: (g.questions[0] || {}).id || '', ready: {} });
+            break;
+          // the host can move the group on without waiting for everyone
+          case 'reveal':
+            if (g.phase !== 'vote') return send(res, 200, reply(g, req));
+            if (!Object.keys(g.votes[g.cur] || {}).length) return send(res, 409, { error: 'no_votes', ...reply(g, req) });
+            g.phase = 'reveal'; g.ready = {};
+            break;
+          case 'next': if (g.phase !== 'reveal') return send(res, 200, reply(g, req)); nextQuestion(g); break;
+          case 'skipguess':
+            if (g.phase !== 'finale' || (b.id && b.id !== g.order[g.fin])) return send(res, 200, reply(g, req));
+            g.fin++; g.finAt = 0;
+            break;
+          // the guesses not shown yet are dropped from the show, so they do not come back later
+          case 'scores': if (g.phase !== 'finale') return send(res, 200, reply(g, req)); g.fin = g.order.length; g.finAt = 0; g.phase = 'end'; break;
           case 'delete': removeGame(g); return send(res, 200, { deleted: true });
           default: return send(res, 400, { error: 'unknown_op' });
         }
-        changed(g);
+        changed(g); tick(g);
         return send(res, 200, reply(g, req));
       }
 
       if (!me) return send(res, 401, { error: 'not_member', ...reply(g, req) });
       if (action === 'me') { applyProfile(me, b); changed(g); return send(res, 200, reply(g, req)); }
-      if (action === 'leave') { dropFriend(g, me.id); changed(g); return send(res, 200, reply(g, req)); }
+      if (action === 'leave') { dropFriend(g, me.id); changed(g); tick(g); return send(res, 200, reply(g, req)); }
       if (action === 'vote') {
         if (!g.started) return send(res, 409, { error: 'not_started', ...reply(g, req) });
         if (!g.questions.some(x => x.id === b.qid) || !g.friends.some(x => x.id === b.pick)) {
           return send(res, 400, { error: 'unknown_question_or_friend', ...reply(g, req) });
         }
+        // only the question everyone is on, and only until the reveal
+        if (g.phase !== 'vote' || b.qid !== g.cur) return send(res, 409, { error: 'too_late', ...reply(g, req) });
         (g.votes[b.qid] = g.votes[b.qid] || {})[me.id] = b.pick;
+        changed(g); tick(g);
+        return send(res, 200, reply(g, req));
+      }
+      if (action === 'ready') {
+        if (g.phase !== 'reveal' || b.qid !== g.cur) return send(res, 200, reply(g, req));
+        g.ready[me.id] = true;
+        changed(g); tick(g);
+        return send(res, 200, reply(g, req));
+      }
+      if (action === 'guess') {
+        if (g.phase === 'finale' || g.phase === 'end') return send(res, 409, { error: 'too_late', ...reply(g, req) });
+        const about = g.friends.find(f => f.id === b.about && f.tok && f.id !== me.id);
+        if (!about || !PROMPTS[b.k]) return send(res, 400, { error: 'unknown_question_or_friend', ...reply(g, req) });
+        // the same prompt sent twice (a double tap) counts once
+        if (g.guesses.some(x => x.by === me.id && x.about === about.id && x.k === b.k)) return send(res, 200, reply(g, req));
+        const mine = g.guesses.filter(x => x.by === me.id);
+        if (g.guesses.length >= MAX_GUESSES || mine.length >= 80 || (!b.skip && mine.filter(x => !x.skip).length >= 30)) {
+          return send(res, 409, { error: 'too_many_guesses', ...reply(g, req) });
+        }
+        if (b.skip) g.guesses.push({ id: newId('g'), by: me.id, about: about.id, k: b.k, skip: true });
+        else {
+          const a = str(b.a, 80);
+          if (!a) return send(res, 400, { error: 'empty_guess', ...reply(g, req) });
+          g.guesses.push({ id: newId('g'), by: me.id, about: about.id, k: b.k, a, ok: null });
+        }
+        changed(g);
+        return send(res, 200, reply(g, req));
+      }
+      if (action === 'judge') {
+        // only the friend a guess is about says whether it is right, once, while it is on screen
+        const it = g.phase === 'finale' ? finaleItem(g) : null;
+        if (!it || it.id !== b.id || it.about !== me.id || it.ok !== null) return send(res, 409, { error: 'too_late', ...reply(g, req) });
+        it.ok = !!b.ok; g.finAt = Date.now();
         changed(g);
         return send(res, 200, reply(g, req));
       }

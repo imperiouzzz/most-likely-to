@@ -2,7 +2,7 @@
 
 A "Who is most likely to…" voting game for a group of friends, in the Sunset Pop look and hosted by four bird mascots: Miss Kisser, Her-Frank, Maus Maus and Veri Berri.
 
-One person hosts a game and gets a code to send the group. Everyone joins on their own phone, makes their player and votes on each question. After voting, the winner's picture pops up with confetti, the birds start squabbling about it, and the vote bars fill in. The last screen lists every verdict.
+One person hosts a game and gets a code to send the group. Everyone joins on their own phone, makes their player, and the group votes on each question together. When everyone has voted, the winner's picture pops up on every phone with confetti, the birds start squabbling about it, and the vote bars fill in. While they wait for the others, players guess things about each other, and those guesses are revealed in a finale at the end.
 
 ## How a game works
 
@@ -13,13 +13,26 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
-The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, clear the votes or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
+The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, start the game over or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
 
 **Joining**
 1. Type the code on the home page, open the invite link, or scan the QR code.
 2. Make your player: name, an optional nickname, and a bird or a photo.
-3. Wait in the waiting room until the host starts. Anyone who joins after the start goes straight to the questions.
-4. Vote. Results update live as more votes land.
+3. Wait in the waiting room until the host starts. Anyone who joins after the start goes straight to the question the group is on.
+4. Play (see below).
+
+**Playing together**
+1. Everyone sees the same question. Tap your pick and **Lock it in**. You can change your pick until the answer is revealed.
+2. You then see **Waiting on everyone…**, with a tick next to each player who has voted. Nobody sees the picks yet.
+3. When the last vote lands, the answer appears on every phone at once.
+4. Everyone taps **I'm ready**, and the group moves on to the next question together.
+
+A phone that hasn't checked in for about a minute (locked, or its owner wandered off) stops counting, so it can't hold up the group. It counts again as soon as it's back. The host also gets **Reveal now** and **Move on now** buttons to skip waiting.
+
+**Guessing about each other**
+While you wait, you get a prompt about another player, such as "When is Kofi's birthday?" or "What's Ama's favourite colour?". Type a guess and tap **Save**, or tap **Skip**. The prompts take turns over everyone, so each player gets guessed about. About one in four is a shoutout instead, like "What's your favourite thing about Ama?". Nobody sees the guesses until the end.
+
+After the last question comes the **finale**. The guesses appear one at a time on every phone, such as "Mia says Kofi's birthday is 12 March". Only Kofi's phone gets **✓ Right** and **✗ Wrong**, and everyone sees the verdict. Shoutouts get a **❤️ Love it** button instead. The next one comes up a few seconds later. The game ends with a **Knows the group best** scoreboard, the shoutouts and every question's verdict. The host can skip a guess or **Jump to the scores**, and **Play again** takes everyone back to the waiting room with the votes and guesses cleared.
 
 Players can change their name, nickname, bird or photo under **Edit me**. They can also copy a **rejoin link** there, to carry on as themselves on another phone or browser.
 
@@ -164,4 +177,5 @@ most-likely-to/
 - Only the device that created a game (or someone with its host link) can change the questions or remove players.
 - The server stores only scrambled (hashed) versions of the tokens, and the tokens in rejoin and host links sit after the `#`, so they are never sent to the server or written to its logs.
 - Unknown questions or players are refused. An address that tries too many wrong codes is paused for 10 minutes, so codes can't be guessed. Creating and joining games are rate-limited too.
-- Phones check for changes every few seconds, so results, names and questions update live.
+- The picks on the question being voted on stay hidden until the reveal, and the guesses stay hidden until the finale. Only the player a guess is about can judge it.
+- Phones check for changes every 2 seconds, so the group moves together and names and questions update live.

@@ -215,6 +215,23 @@ a.home{color:inherit;text-decoration:none}
 .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
 @media(max-width:420px){.add{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.tiles[data-r3]>.tile{grid-column:span 2}.tiles[data-r2="1"]>.tile:last-child{grid-column:2/4}.tile .nm{font-size:15px}}
 .danger{display:flex;gap:10px;flex-wrap:wrap}
+/* playing together: who is done, host controls, guesses, finale */
+.pp.think .avatar{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.crowd.sm{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 8px}.crowd.sm .pp{font-size:13px}
+.hostrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:12px;border-top:3px dashed var(--k);position:relative;z-index:1}
+.gq{display:flex;gap:14px;align-items:center;margin:12px 0}
+.gq h2{font-size:clamp(20px,5.5vw,26px);margin:0}
+.fin{padding:22px 20px 24px;text-align:center;position:relative;overflow:hidden;background:var(--c5);color:#fff}
+.fin .small{opacity:.95;position:relative;z-index:1}
+.duo{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0 6px;position:relative;z-index:1}
+.duo .avatar{box-shadow:4px 4px 0 var(--k)}
+.duo .arrow{font:400 28px var(--fd)}
+.say{font:800 18px/1.3 "Outfit",sans-serif;margin:10px 0 0;position:relative;z-index:1;overflow-wrap:anywhere}
+.ans{font:800 clamp(24px,7vw,34px)/1.15 "Outfit",sans-serif;color:var(--k);background:#fff;border:3px solid var(--k);border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:5px 5px 0 var(--k);overflow-wrap:anywhere;transform:rotate(-1.5deg);position:relative;z-index:1}
+.stamp{display:inline-block;font:400 clamp(30px,9vw,44px)/1 var(--fd);padding:8px 20px;border:4px solid var(--k);border-radius:14px;box-shadow:5px 5px 0 var(--k);color:var(--k);margin-top:8px;position:relative;z-index:1;animation:slap .55s cubic-bezier(.2,1.6,.4,1) both}
+.stamp.ok{background:var(--c3)}.stamp.no{background:var(--c1);color:#fff}.stamp.love{background:var(--c4);font-size:clamp(20px,6vw,28px)}
+.btn.yes{background:var(--c3)}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) rotate(-1deg);background:var(--c4);color:var(--k);padding:12px 18px;font-weight:800;font-size:14px;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);z-index:30;max-width:90vw}
 </style>
 <div id="app"><div class="wrap"><p class="small">Loading…</p></div></div>
@@ -236,7 +253,7 @@ const LINES={
 const SPARE=[['--c3','#D2F7E3'],['--c4','#FFF1C2']];
 const app=document.getElementById('app');
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-// the games this device is in: code -> {m: player token, h: host token, qi: question it is on, name, t: last opened}
+// the games this device is in: code -> {m: player token, h: host token, name, t: last opened}
 let games={};
 try{games=JSON.parse(ls.get('mlt-games')||'{}')||{}}catch(e){}
 function saveGames(){for(const c in games)if(!games[c].m&&!games[c].h)delete games[c];ls.set('mlt-games',JSON.stringify(games))}
@@ -244,7 +261,10 @@ const sess=c=>games[c]||(games[c]={});
 let info={pinRequired:false,starter:[],lan:null,public:null};
 // the open game: its code, its state from the server, who this device plays as, and whether it hosts
 let code=null,S=null,rev=0,me=null,isHost=false;
-let view='loading',shown='',busy=false,sel=null,justVoted=false,qi=0;
+let view='loading',shown='',busy=false,sel=null,changing=false;
+// playing together: this player's pick on the open question, who has gone quiet, and their next guess prompt
+let myPick=null,away=[],PR=null,myG=0,gdraft='',gkey='';
+const seenReveal=new Set(),seenVerdict=new Set();
 // drafts: the game being set up, the player form, the code box on the home page
 let draft=null,pdraft=null,codeDraft='',joinErr='',claimPick=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -311,8 +331,32 @@ const ERR={
   too_large:'That picture is too big. Try a smaller one.',
   database_unreachable:'The game storage is not answering. Try again in a moment.',
   database_error:'The game could not be saved. Try again in a moment.',
-  server_error:'Something went wrong on the server. Try again.'
+  server_error:'Something went wrong on the server. Try again.',
+  too_late:'Too late, the game already moved on!',
+  no_votes:'Nobody has voted yet.',
+  empty_guess:'Type a guess first, or tap Skip.',
+  too_many_guesses:'That is plenty of guesses for one game!'
 };
+// what players guess about each other while they wait; s: a shoutout the friend just reads and hearts
+const PROMPTS={
+  bday:{ask:n=>`When is ${n}'s birthday?`,say:(n,b)=>`${b} says ${n}'s birthday is`,ph:'e.g. 12 March'},
+  color:{ask:n=>`What's ${n}'s favourite colour?`,say:(n,b)=>`${b} says ${n}'s favourite colour is`,ph:'e.g. green'},
+  food:{ask:n=>`What's ${n}'s favourite food?`,say:(n,b)=>`${b} says ${n}'s favourite food is`,ph:'e.g. pizza'},
+  drink:{ask:n=>`What's ${n}'s usual drink order?`,say:(n,b)=>`${b} says ${n}'s usual drink is`,ph:'e.g. iced coffee'},
+  snack:{ask:n=>`What's ${n}'s go-to snack?`,say:(n,b)=>`${b} says ${n}'s go-to snack is`,ph:'e.g. popcorn'},
+  movie:{ask:n=>`What's ${n}'s favourite movie or show?`,say:(n,b)=>`${b} says ${n}'s favourite movie or show is`,ph:'e.g. Shrek'},
+  song:{ask:n=>`What song would ${n} pick at karaoke?`,say:(n,b)=>`${b} says ${n}'s karaoke song is`,ph:'e.g. a song title'},
+  trip:{ask:n=>`Where would ${n} go on a dream holiday?`,say:(n,b)=>`${b} says ${n}'s dream holiday is`,ph:'e.g. Japan'},
+  kid:{ask:n=>`What did ${n} want to be as a kid?`,say:(n,b)=>`${b} says that as a kid, ${n} wanted to be`,ph:'e.g. an astronaut'},
+  fear:{ask:n=>`What is ${n} secretly scared of?`,say:(n,b)=>`${b} says ${n} is secretly scared of`,ph:'e.g. spiders'},
+  sign:{ask:n=>`What's ${n}'s star sign?`,say:(n,b)=>`${b} says ${n}'s star sign is`,ph:'e.g. Leo'},
+  app:{ask:n=>`Which app does ${n} spend the most time on?`,say:(n,b)=>`${b} says ${n} spends the most time on`,ph:'e.g. TikTok'},
+  best:{s:1,ask:n=>`What's your favourite thing about ${n}?`,say:(n,b)=>`${b}'s favourite thing about ${n}:`,ph:'e.g. their laugh'},
+  words:{s:1,ask:n=>`Describe ${n} in three words`,say:(n,b)=>`${b} describes ${n} as`,ph:'e.g. loud, loyal, iconic'},
+  memory:{s:1,ask:n=>`What's your best memory with ${n}?`,say:(n,b)=>`${b}'s best memory with ${n}:`,ph:'e.g. that beach trip'}
+};
+// what the birds say when a guess is judged
+const FIN={ok:['Nailed it!','They KNOW you.','Bestie behaviour.','Called it!'],no:['So wrong!','Do you even know them?','Embarrassing.','Not even close.'],love:['Aww!','I\'m not crying, you are.','Wholesome alert!','Group hug!']};
 const isLocal=h=>/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h);
 const isPrivate=h=>isLocal(h)||/\.local$/i.test(h)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 // the two ways in: "web" works from any network, "lan" only on the same Wi-Fi as the computer running the game
@@ -326,13 +370,14 @@ let inviteMode='';
 const inviteMode_=()=>{const l=links();return inviteMode==='lan'&&l.lan?'lan':l.web?'web':l.lan?'lan':'here'};
 const inviteURL=()=>{const l=links(),m=inviteMode_();return (m==='web'?l.web:m==='lan'?l.lan:location.origin)+'/?join='+code};
 const cleanQ=v=>String(v||'').trim().replace(/^who('s| is)? most likely to\s*/i,'').replace(/\?+$/,'').trim().slice(0,120);
-const normS=s=>{s=s||{};s.friends=s.friends||[];s.questions=s.questions||[];s.votes=s.votes||{};s.group=s.group||'';return s};
+const normS=s=>{s=s||{};s.friends=s.friends||[];s.questions=s.questions||[];s.votes=s.votes||{};s.group=s.group||'';s.phase=s.phase||'vote';s.voted=s.voted||[];s.ready=s.ready||[];s.finale=s.finale||[];s.fin=s.fin||0;s.finTotal=s.finTotal||0;s.guessCount=s.guessCount||0;return s};
 const bar=b=>`<div class="pad"></div><div class="bar"><div class="in">${b}</div></div>`;
 // title and text are HTML: escape anything that came from people
 const hero=(tag,title,text,k,tagStyle)=>`<div class="card hero"><div><span class="tag"${tagStyle?` style="${tagStyle}"`:''}>${tag}</span><h2>${title}</h2><p class="small" style="margin:0">${text}</p></div>${bird(k,'b')}</div>`;
 const freeBird=()=>{const used=S?S.friends.map(f=>f.mascot):[];return MK.find(k=>!used.includes(k))||MK[(S?S.friends.length:0)%4]};
-const answered=fid=>S.questions.filter(q=>(S.votes[q.id]||{})[fid]).length;
-const saveQi=()=>{if(code&&games[code]){games[code].qi=qi;saveGames()}};
+const players=()=>S.friends.filter(f=>f.claimed);
+const isAway=id=>away.includes(id);
+const names=list=>{const n=list.map(f=>f.name);return n.length<3?n.join(' & '):n.slice(0,-1).join(', ')+' & '+n[n.length-1]};
 function qrSVG(text){
   const q=window.makeQR?window.makeQR(text):null;if(!q)return '';
   const n=q.size+8;let d='';
@@ -364,11 +409,17 @@ function adopt(d){
   if(s.h&&!isHost)delete s.h;
   if(S)s.name=S.group;
   s.t=Date.now();saveGames();
-  if(!me&&(view==='play'||view==='me'||view==='wait'))view='join';
+  myPick=d.myPick||null;
+  if(Array.isArray(d.away))away=d.away;
+  if('prompt' in d)PR=d.prompt||null;
+  if(typeof d.myGuesses==='number')myG=d.myGuesses;
+  // a host without a player watches the game and keeps the controls
+  if(!me&&(view==='me'||view==='wait'||(view==='play'&&!isHost)))view='join';
   if(!isHost&&(view==='host'||view==='lobby'))view=!me?'join':S&&S.started?'play':'wait';
   // the host pressed Start: everyone waiting moves on to the first question
-  if(S&&S.started&&(view==='wait'||view==='lobby')){view=me?'play':'host';toast('The game has started!')}
-  if(S&&!S.started&&view==='play')view=isHost?'lobby':'wait';
+  if(S&&S.started&&(view==='wait'||view==='lobby')){view='play';toast('The game has started!')}
+  // the host started over: back to the waiting room
+  if(S&&!S.started&&view==='play'){view=isHost?'lobby':'wait';seenReveal.clear();seenVerdict.clear()}
 }
 function gone(){toast('That game no longer exists.');if(code){delete games[code];saveGames()}code=null;S=null;go(null,'',true)}
 function fail(e){
@@ -382,12 +433,12 @@ async function call(path,body){busy=true;render();try{return await api(path,body
 async function hostOp(op,extra){const d=await call(`/api/g/${code}/host`,{op,...extra});if(d)adopt(d);render();return !!d}
 async function poll(){
   if(!code||!S||busy||document.hidden)return;
-  const c=code,before=[rev,me,isHost].join();
+  const c=code,key=()=>[rev,me,isHost,away.join(),myPick].join('|'),before=key();
   try{
     const d=await api(`/api/g/${c}?rev=${rev}`);
     if(c!==code||busy||(typeof d.rev==='number'&&d.rev<rev))return;
     adopt(d);
-    if(d.state||before!==[rev,me,isHost].join())render();
+    if(d.state||before!==key())render();
   }catch(e){if(c===code&&e.data&&e.data.error==='no_game')gone()}
 }
 
@@ -417,7 +468,7 @@ async function route(){
     render();scrollTo(0,0);return;
   }
   if(c!==code||!S||fresh){
-    code=c;S=null;rev=0;me=null;isHost=false;qi=+(sess(c).qi||0)||0;view='loading';render();
+    code=c;S=null;rev=0;me=null;isHost=false;myPick=null;away=[];PR=null;myG=0;changing=false;view='loading';render();
     try{const d=await api('/api/g/'+c);if(n!==routing)return;adopt(d)}
     catch(e){
       if(n!==routing)return;
@@ -432,7 +483,7 @@ async function route(){
   else if(v==='me'&&me)view='me';
   else if(v==='join'&&!me)view='join';
   else if(isHost&&!S.started)view='lobby';
-  else if(isHost&&!me)view='host';
+  else if(isHost&&!me)view='play';
   else if(!me)view='join';
   else if(!S.started)view='wait';
   else view='play';
@@ -447,7 +498,7 @@ function header(){
   <div class="wrap stack">${inG&&['play','wait','lobby'].includes(view)?`<nav class="chips" aria-label="Game menu">${view!=='lobby'?'<button class="chip" data-act="nav" data-v="invite">Invite</button>':''}${m?'<button class="chip" data-act="nav" data-v="me">Edit me</button>':''}${isHost?'<button class="chip hi" data-act="nav" data-v="host">Host panel</button>':''}<button class="chip" data-act="home">Home</button></nav>`:''}`;
 }
 // where "back" goes from a side page, and what to call it
-const backLabel=()=>!me&&!isHost?'Next: make my player':!S.started?'Back to the waiting room':me?'Back to the game':'Back to the host panel';
+const backLabel=()=>!me&&!isHost?'Next: make my player':!S.started?'Back to the waiting room':'Back to the game';
 
 function vHome(){
   const mine=Object.entries(games).filter(([,s])=>s.m||s.h).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
@@ -515,6 +566,7 @@ function vLobby(){
 function vWait(){
   return `${hero('You\'re in!','Waiting for the host','The game starts as soon as the host is ready. You\'ll move to the first question by yourself.','blue','background:var(--c3)')}
   ${roster()}
+  ${guessCard()}
   ${dropScene('wait')}</div>`;
 }
 
@@ -553,7 +605,7 @@ function vMe(){
 function vHost(){
   const s=sess(code);
   const hostLink=`${base()}/?join=${code}#host=${encodeURIComponent(s.h||'')}${s.m?'&rejoin='+encodeURIComponent(s.m):''}`;
-  const people=S.friends.map(f=>`<div class="si">${av(f,48)}<div style="flex:1"><b>${esc(f.name)}</b><span class="small" style="display:block">${f.id===me?'You · ':''}${f.claimed?`${answered(f.id)} of ${S.questions.length} answered`:'Not taken yet'}</span></div>${f.id===me?'':`<button class="btn btn-sm" data-act="kick" data-id="${esc(f.id)}">Remove</button>`}</div>`).join('');
+  const people=S.friends.map(f=>`<div class="si">${av(f,48)}<div style="flex:1"><b>${esc(f.name)}</b><span class="small" style="display:block">${f.id===me?'You · ':''}${!f.claimed?'Not taken yet':isAway(f.id)?'Away: phone asleep':'Here'}</span></div>${f.id===me?'':`<button class="btn btn-sm" data-act="kick" data-id="${esc(f.id)}">Remove</button>`}</div>`).join('');
   return `${hero('Host panel','Run the game','Only you see this page. Changes reach everyone straight away.','pink')}
   ${inviteCard()}
   <div class="card panel"><span class="tag" style="background:var(--c3)">Players</span><h2>Who's in (${S.friends.length})</h2>${S.friends.length?`<div class="rows">${people}</div>`:'<p class="small">Nobody yet. Send them the code!</p>'}</div>
@@ -562,9 +614,9 @@ function vHost(){
   <div class="rows">${S.questions.map(q=>`<div class="qr"><input class="input" type="text" value="${esc(q.text)}" data-act="reword" data-id="${esc(q.id)}" maxlength="120" aria-label="Question"><button class="btn btn-sm" data-act="delq" data-id="${esc(q.id)}">Remove</button></div>`).join('')}</div>
   <form class="add" data-form="q"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Other devices</span><h2>Host from another phone</h2><p class="small">This link opens the host panel on any device${s.m?' and signs you in as your player':''}. Keep it private: whoever has it can change the game.</p><button class="btn wide" data-act="copy" data-v="${esc(hostLink)}">Copy host link</button></div>
-  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Reset</span><h2>Start fresh</h2><p class="small">Clear the votes for another round, or delete the game for everyone.</p><div class="danger"><button class="btn" data-act="reset" ${busy?'disabled':''}>Clear all votes</button><button class="btn" data-act="delgame" ${busy?'disabled':''}>Delete game</button></div></div>
+  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Reset</span><h2>Start fresh</h2><p class="small">Play again clears the votes and guesses and takes everyone back to the waiting room. Delete removes the game for everyone.</p><div class="danger"><button class="btn" data-act="reset" ${busy?'disabled':''}>Play again</button><button class="btn" data-act="delgame" ${busy?'disabled':''}>Delete game</button></div></div>
   ${dropScene('setup')}</div>
-  ${bar(S.started&&!me?'<button class="btn go" data-act="nav" data-v="join">Make my player</button>':`<button class="btn go" data-act="nav" data-v="">${backLabel()}</button>`)}`;
+  ${bar(`${S.started&&!me?'<button class="btn" data-act="nav" data-v="join">Make my player</button>':''}<button class="btn go" data-act="nav" data-v="">${backLabel()}</button>`)}`;
 }
 
 function confetti(){
@@ -580,46 +632,133 @@ function fightScene(a,b,la,lb){
   <span class="bub tl">${esc(la)}</span><span class="bub tr">${esc(lb)}</span></div>`;
 }
 
-function vPlay(){
-  const qs=S.questions;
-  if(!qs.length)return `<div class="card hero"><div><span class="tag">Empty</span><h2>No questions yet</h2><p class="small" style="margin:0 0 12px">Veri Berri is waiting for something to read.${isHost?'':' Ask your host to add some.'}</p>${isHost?'<button class="btn go" data-act="nav" data-v="host">Add some</button>':''}</div>${bird('purple','b')}</div></div>`;
-  if(qi>=qs.length)return vDone();
-  if(qi<0)qi=0;
-  const q=qs[qi],mine=(S.votes[q.id]||{})[me];
-  const dots=qs.map((x,i)=>`<i class="${i===qi?'on':(S.votes[x.id]||{})[me]?'done':''}"></i>`).join('');
-  let out=`<div class="card q"><span class="num">${qi+1} / ${qs.length}</span><span class="tag" style="background:#fff">Who is most likely to…</span><h2>${esc(q.text)}?</h2><div class="dots" aria-hidden="true">${dots}</div></div>`,btns;
-  if(!mine){
-    out+=`<div><div class="lbl">Tap your pick</div><div class="tiles" data-r3="${S.friends.length%3}" data-r2="${S.friends.length%2}" role="radiogroup" aria-label="Pick one">${S.friends.map(f=>`<button class="tile" role="radio" aria-checked="${sel===f.id}" data-act="sel" data-id="${esc(f.id)}"><div class="ph" style="background:${tint(f)}">${face(f)}</div><div class="nm">${esc(f.name)}${nick(f)}</div></button>`).join('')}</div>${dropScene('v'+q.id)}</div>`;
-    btns=`<button class="btn" data-act="next">Skip</button><button class="btn go" data-act="vote" ${!sel||busy?'disabled':''}>${busy?'Saving…':'Lock it in!'}</button>`;
-  }else{
-    const t=tallies(q),max=Math.max(0,...Object.values(t)),total=Object.values(t).reduce((a,b)=>a+b,0);
-    const lead=S.friends.filter(f=>t[f.id]===max&&max>0),w=lead[0];
-    const rows=S.friends.slice().sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map(f=>{const n=t[f.id]||0,l=n===max&&n>0;
-      return `<div class="rr"><div class="rh">${av(f,36)}<span class="n">${esc(f.name)}</span>${l?`<span class="tag" style="background:var(--c3)">${lead.length>1?'Tied':'Winner'}</span>`:''}${f.id===mine?'<span class="tag" style="background:var(--c5);color:#fff">Your pick</span>':''}</div>
-      <div class="tr"><div class="pt"><div class="pf ${n?'':'z'}" style="width:${max?Math.round(n/max*100):0}%;background:var(${colr(f)})"></div></div><span class="cnt mono">${n}</span></div></div>`}).join('');
-    const akas=lead.filter(f=>f.nick).map(f=>f.nick);
-    // the squabble: tied birds fight; otherwise the winner's bird protests and another bird teases
-    const lm=lead.map(f=>f.mascot).filter(k=>MASC[k]);
-    let scene=resultScene(lm,'r'+q.id);
-    if(scene){}
-    else if(lead.length>1&&lm.length>1&&lm[0]!==lm[1])scene=fightScene(lm[0],lm[1],LINES[lm[0]].fight,LINES[lm[1]].fight);
-    else if(w&&MASC[w.mascot]){const others=MK.filter(k=>k!==w.mascot),tk=pick(others,qi);scene=`<div class="bicker" aria-hidden="true"><div class="side">${bird(w.mascot,'b',{line:pick(LINES[w.mascot].win,qi),side:'tr'})}</div><div class="side">${bird(tk,'a',{flip:true,line:pick(LINES[tk].tease,qi+1),side:'tl'})}</div></div>`}
-    out+=`<div class="card win">${justVoted?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':'The group has spoken'}</span><div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${lead.length>1?'are':'is'} most likely to ${esc(q.text)}</p></div>
-    ${scene}
-    <div class="card res"><h3>The votes</h3>${rows}<div class="foot"><span class="mono">${total}/${S.friends.length}</span> friends have voted. This updates as more votes land.</div></div>`;
-    btns=`<button class="btn" data-act="prev" ${qi===0?'disabled':''}>Back</button><button class="btn go" data-act="next">${qi===qs.length-1?'See results':'Next one'}</button>`;
-  }
-  justVoted=false;
-  return out+`</div>${bar(btns)}`;
+// everyone playing and where they are: done, still going, or away (their phone went to sleep)
+function statusCrowd(isDone,doing,sz){
+  return `<div class="crowd${sz<60?' sm':''}">${players().map(f=>{const d=isDone(f.id),a=!d&&isAway(f.id);
+    return `<div class="pp${a?' away':d?'':' think'}">${av(f,sz)}<b>${esc(f.name)}${f.id===me?' (you)':''}</b><span class="tag" style="background:${d?'var(--c3)':a?'#fff':'var(--c4)'}">${d?'✓ Done':a?'Away':doing}</span></div>`}).join('')}</div>`;
+}
+// the host's buttons for moving the group on without waiting
+const hostRow=btns=>isHost?`<div class="hostrow"><span class="tag" style="background:var(--c1);color:#fff">Host</span>${btns}</div>`:'';
+
+// something to do while waiting: guess a fact about a friend, or write them a shoutout
+function guessCard(){
+  if(!me)return '';
+  const ab=PR&&fr(PR.about);
+  if(!ab)return myG?`<div class="card panel"><span class="tag" style="background:var(--c6)">While you wait</span><h2>All guessed out!</h2><p class="small" style="margin:0">You made ${myG} ${myG===1?'guess':'guesses'}. They come out at the end of the game.</p></div>`:'';
+  const P=PROMPTS[PR.k]||PROMPTS.best,key=PR.about+'|'+PR.k;
+  if(key!==gkey){gkey=key;gdraft=''}
+  return `<form class="card panel" data-form="guess" novalidate><span class="tag" style="background:var(--c6)">While you wait</span>
+  <div class="gq">${av(ab,60)}<h2>${esc(P.ask(ab.name))}</h2></div>
+  <input class="input" type="text" name="n" data-gdraft value="${esc(gdraft)}" maxlength="80" autocomplete="off" placeholder="${esc(P.ph)}" aria-label="Your answer">
+  <p class="small" style="margin:8px 0 0">${esc(P.s?`${ab.name} gets to read this at the end. Make it a nice one!`:`At the end of the game, ${ab.name} says if you got it right.`)}${myG?` ${myG} saved so far.`:''}</p>
+  <div class="acts" style="margin-top:12px"><button class="btn go" ${busy?'disabled':''}>Save</button><button type="button" class="btn" data-act="gskip" ${busy?'disabled':''}>Skip</button></div></form>`;
 }
 
+function vPlay(){
+  if(S.phase==='finale')return vFinale();
+  if(S.phase==='end')return vDone();
+  const qs=S.questions;
+  if(!qs.length)return `<div class="card hero"><div><span class="tag">Empty</span><h2>No questions yet</h2><p class="small" style="margin:0 0 12px">Veri Berri is waiting for something to read.${isHost?'':' Ask your host to add some.'}</p>${isHost?'<button class="btn go" data-act="nav" data-v="host">Add some</button>':''}</div>${bird('purple','b')}</div></div>`;
+  const q=qs.find(x=>x.id===S.cur);
+  if(!q)return `<p class="small">Getting the next question…</p></div>`;
+  const qn=qs.indexOf(q);
+  const dots=qs.map((x,i)=>`<i class="${i===qn?'on':i<qn?'done':''}"></i>`).join('');
+  const card=`<div class="card q"><span class="num">${qn+1} / ${qs.length}</span><span class="tag" style="background:#fff">Who is most likely to…</span><h2>${esc(q.text)}?</h2><div class="dots" aria-hidden="true">${dots}</div></div>`;
+  if(S.phase==='reveal')return vReveal(q,qn,card);
+  // voting: pick someone, then wait for the others
+  if(me&&(!myPick||changing)){
+    return `${card}<div><div class="lbl">Tap your pick</div><div class="tiles" data-r3="${S.friends.length%3}" data-r2="${S.friends.length%2}" role="radiogroup" aria-label="Pick one">${S.friends.map(f=>`<button class="tile" role="radio" aria-checked="${sel===f.id}" data-act="sel" data-id="${esc(f.id)}"><div class="ph" style="background:${tint(f)}">${face(f)}</div><div class="nm">${esc(f.name)}${nick(f)}</div></button>`).join('')}</div>${dropScene('v'+q.id)}</div></div>
+    ${bar(`${changing?'<button class="btn" data-act="keep">Keep my pick</button>':''}<button class="btn go" data-act="vote" ${!sel||busy?'disabled':''}>${busy?'Saving…':'Lock it in!'}</button>`)}`;
+  }
+  const voted=S.voted,left=players().filter(f=>!voted.includes(f.id)),here=left.filter(f=>!isAway(f.id)),mp=fr(myPick);
+  return `${card}
+  <div class="card panel" aria-live="polite"><span class="tag" style="background:var(--c3)">${me?'Vote locked in':'Votes coming in'}</span><h2>${here.length?'Waiting on everyone…':'Revealing…'}</h2>
+  ${mp?`<p class="small" style="margin:6px 0 0">Your pick: <b>${esc(mp.name)}</b></p>`:''}
+  <p class="small" style="margin:6px 0 0">${here.length?`Still deciding: <b>${esc(names(here))}</b>. `:''}Nobody sees the picks until everyone has voted.${left.length>here.length?' Phones asleep for a minute stop counting.':''}</p>
+  ${statusCrowd(id=>voted.includes(id),'Deciding…',64)}
+  ${hostRow(`<button class="btn btn-sm" data-act="revealnow" ${voted.length&&!busy?'':'disabled'}>Reveal now</button>`)}</div>
+  ${guessCard()}</div>
+  ${me?bar('<button class="btn" data-act="change">Change my pick</button>'):''}`;
+}
+
+// the answer, on every phone at once; then everyone taps Ready
+function vReveal(q,qn,card){
+  const t=tallies(q),max=Math.max(0,...Object.values(t)),total=Object.values(t).reduce((a,b)=>a+b,0),mine=(S.votes[q.id]||{})[me];
+  const lead=S.friends.filter(f=>t[f.id]===max&&max>0),w=lead[0];
+  const rows=S.friends.slice().sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map(f=>{const n=t[f.id]||0,l=n===max&&n>0;
+    return `<div class="rr"><div class="rh">${av(f,36)}<span class="n">${esc(f.name)}</span>${l?`<span class="tag" style="background:var(--c3)">${lead.length>1?'Tied':'Winner'}</span>`:''}${me&&f.id===mine?'<span class="tag" style="background:var(--c5);color:#fff">Your pick</span>':''}</div>
+    <div class="tr"><div class="pt"><div class="pf ${n?'':'z'}" style="width:${max?Math.round(n/max*100):0}%;background:var(${colr(f)})"></div></div><span class="cnt mono">${n}</span></div></div>`}).join('');
+  const akas=lead.filter(f=>f.nick).map(f=>f.nick);
+  // the squabble: tied birds fight; otherwise the winner's bird protests and another bird teases
+  const lm=lead.map(f=>f.mascot).filter(k=>MASC[k]);
+  let scene=resultScene(lm,'r'+q.id);
+  if(scene){}
+  else if(lead.length>1&&lm.length>1&&lm[0]!==lm[1])scene=fightScene(lm[0],lm[1],LINES[lm[0]].fight,LINES[lm[1]].fight);
+  else if(w&&MASC[w.mascot]){const others=MK.filter(k=>k!==w.mascot),tk=pick(others,qn);scene=`<div class="bicker" aria-hidden="true"><div class="side">${bird(w.mascot,'b',{line:pick(LINES[w.mascot].win,qn),side:'tr'})}</div><div class="side">${bird(tk,'a',{flip:true,line:pick(LINES[tk].tease,qn+1),side:'tl'})}</div></div>`}
+  const fresh=!seenReveal.has(q.id);seenReveal.add(q.id);
+  const last=qn===S.questions.length-1,upNext=last?(S.guessCount?'the guesses':'the results'):'the next question';
+  const rd=S.ready,iReady=!!me&&rd.includes(me),pl=players(),wait=pl.filter(f=>!rd.includes(f.id)&&!isAway(f.id));
+  return `${card}
+  <div class="card win">${fresh?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':lead.length?'The group has spoken':'No votes'}</span>${w?`<div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${lead.length>1?'are':'is'} most likely to ${esc(q.text)}</p>`:'<p>Nobody voted on this one.</p>'}</div>
+  ${scene}
+  <div class="card res"><h3>The votes</h3>${rows}<div class="foot"><span class="mono">${total}/${pl.length}</span> players voted.</div></div>
+  <div class="card panel" aria-live="polite"><span class="tag">Up next</span><h2>${rd.length?`${rd.length} of ${pl.length} ready`:'Ready when you are'}</h2>
+  <p class="small" style="margin:6px 0 0">On to ${upNext} once everyone taps Ready.${rd.length&&wait.length?` Waiting on <b>${esc(names(wait))}</b>.`:''}</p>
+  ${statusCrowd(id=>rd.includes(id),'Looking…',48)}
+  ${hostRow(`<button class="btn btn-sm" data-act="nextnow" ${busy?'disabled':''}>Move on now</button>`)}</div>
+  ${iReady?guessCard():''}</div>
+  ${me?bar(iReady?`<button class="btn" disabled>Waiting on ${wait.length} more…</button>`:`<button class="btn go" data-act="ready" data-id="${esc(q.id)}" ${busy?'disabled':''}>I'm ready!</button>`):''}`;
+}
+
+// two birds react to a verdict in the finale
+function finScene(kind,n){
+  const a=pick(MK,n),b=pick(MK.filter(k=>k!==a),n+1);
+  if(!mimg(a,'b')||!mimg(b,'a'))return '';
+  return `<div class="bicker" aria-hidden="true"><div class="side">${bird(a,'b',{line:pick(FIN[kind],n),side:'tr'})}</div><div class="side">${bird(b,'a',{flip:true,line:pick(FIN[kind],n+1),side:'tl'})}</div></div>`;
+}
+// the guesses, one at a time on every phone; only the friend it is about can judge it
+function vFinale(){
+  const it=S.finale[S.fin];
+  if(!it)return `<p class="small">Getting the guesses ready…</p></div>`;
+  const by=fr(it.by),ab=fr(it.about),P=PROMPTS[it.k]||PROMPTS.best,shout=!!P.s,mine=it.about===me;
+  const bn=by?by.name:'Someone',an=ab?ab.name:'someone',judged=it.ok!==null;
+  const fresh=judged&&!seenVerdict.has(it.id);if(judged)seenVerdict.add(it.id);
+  const kind=it.ok?(shout?'love':'ok'):'no';
+  const verdict=!judged?`<p class="small" style="margin:6px 0 0">${mine?(shout?'This one is about you! Send some love.':'This is about you. Is it right?'):esc(shout?`${an} is reading it…`:`Waiting for ${an} to say if it's right…`)}</p>`
+    :`<div class="stamp ${kind}">${kind==='love'?`❤️ ${esc(an)} loved it`:kind==='ok'?'Right!':'Wrong!'}</div><p class="small" style="margin:12px 0 0">Next one in a moment…</p>`;
+  return `<div class="card fin">${fresh&&it.ok?confetti():''}<span class="tag">${shout?'Shoutout':'Guess'} ${S.fin+1} of ${S.finTotal}</span>
+  <div class="duo">${av(by,72)}<span class="arrow" aria-hidden="true">→</span>${av(ab,72)}</div>
+  <p class="say">${esc(P.say(an,bn))}</p>
+  <div class="ans">${esc(it.a)}</div>
+  ${verdict}
+  ${hostRow(`<button class="btn btn-sm" data-act="skipguess" data-id="${esc(it.id)}" ${busy?'disabled':''}>Skip this one</button><button class="btn btn-sm" data-act="scores" ${busy?'disabled':''}>Jump to the scores</button>`)}</div>
+  ${judged?finScene(kind,S.fin):dropScene('fin'+S.fin)}</div>
+  ${mine&&!judged?bar(shout?`<button class="btn go" data-act="judge" data-v="1" ${busy?'disabled':''}>❤️ Love it</button>`:`<button class="btn" data-act="judge" data-v="0" ${busy?'disabled':''}>✗ Wrong</button><button class="btn yes" data-act="judge" data-v="1" ${busy?'disabled':''}>✓ Right</button>`):''}`;
+}
+
+// the end: who knows the group best, the shoutouts, and every question's verdict
 function vDone(){
-  const items=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t));const lead=S.friends.filter(f=>t[f.id]===max&&max>0);
-    return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">Most likely to ${esc(q.text)}</div><b>${lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes yet'}</b></div></div>`}).join('');
-  return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>The verdicts</h2><p class="small" style="margin:0">Maus Maus has the receipts. Check back as more friends vote.</p></div>${bird('orange','b')}</div>
+  const items=S.finale,isShout=x=>!!(PROMPTS[x.k]||{}).s;
+  const judged=items.filter(x=>!isShout(x)&&x.ok!==null),shouts=items.filter(isShout);
+  let board='';
+  if(judged.length){
+    const sc={},wrong={};
+    for(const x of judged){const s=sc[x.by]=sc[x.by]||{r:0,n:0};s.n++;if(x.ok)s.r++;else wrong[x.about]=(wrong[x.about]||0)+1}
+    const rows=Object.entries(sc).map(([id,s])=>({f:fr(id),...s})).filter(x=>x.f).sort((a,b)=>b.r-a.r||b.r/b.n-a.r/a.n);
+    const top=rows.length&&rows[0].r?rows[0].r:-1;
+    const hard=Object.entries(wrong).map(([id,n])=>({f:fr(id),n})).filter(x=>x.f).sort((a,b)=>b.n-a.n)[0];
+    board=`<div class="card panel"><span class="tag" style="background:var(--c3)">Scores</span><h2>Knows the group best</h2><div class="rows">${rows.map(x=>`<div class="si">${av(x.f,52)}<div style="flex:1"><b>${esc(x.f.name)}</b><span class="small" style="display:block">${x.r} of ${x.n} right</span></div>${x.r===top?'<span class="tag" style="background:var(--c4)">👑 Bestie</span>':''}</div>`).join('')}</div>
+    ${hard?`<p class="small" style="margin:0">Hardest to guess: <b>${esc(hard.f.name)}</b> (${hard.n} wrong)</p>`:''}</div>`;
+  }
+  const love=shouts.length?`<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Shoutouts</span><h2>The nice stuff</h2><div class="rows" style="margin-bottom:0">${shouts.map(x=>{const b=fr(x.by),a=fr(x.about),P=PROMPTS[x.k];
+    return `<div class="si">${av(a,48)}<div style="flex:1"><span class="small" style="display:block">${esc(P.say(a?a.name:'someone',b?b.name:'Someone'))}</span><b>${esc(x.a)}</b></div>${x.ok?'<span role="img" aria-label="loved">❤️</span>':''}</div>`}).join('')}</div></div>`:'';
+  const verdicts=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t));const lead=S.friends.filter(f=>t[f.id]===max&&max>0);
+    return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">Most likely to ${esc(q.text)}</div><b>${lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes'}</b></div></div>`}).join('');
+  return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>That's a wrap!</h2><p class="small" style="margin:0">Maus Maus has the receipts.${isHost?' Tap Play again to go another round.':''}</p></div>${bird('orange','b')}</div>
+  ${board}${love}
   ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
-  <div class="card panel"><div class="rows" style="margin:0">${items}</div></div></div>
-  ${bar('<button class="btn go" data-act="restart">Play again</button>')}`;
+  <div class="card panel"><span class="tag">The verdicts</span><div class="rows" style="margin-bottom:0">${verdicts}</div></div></div>
+  ${isHost?bar(`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`):''}`;
 }
 function tallies(q){const v=S.votes[q.id]||{},t={};for(const k in v){if(fr(k)&&fr(v[k]))t[v[k]]=(t[v[k]]||0)+1}return t}
 
@@ -627,13 +766,17 @@ const vLoading=()=>`<p class="small">Loading…</p></div>`;
 const vError=()=>`${hero('Uh oh','Can\'t reach the game','Her-Frank checked twice. Check your connection and try again.','blue')}<button class="btn go wide" data-act="retry">Try again</button></div>`;
 const VIEWS={home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,lobby:vLobby,wait:vWait,play:vPlay,loading:vLoading,error:vError};
 
+// which screen is up: the view, and in a game the step everyone is on
+const screenKey=()=>view+'|'+(S?[S.started,S.phase,S.cur,S.fin].join():'');
 function render(){
-  // do not redraw under someone typing, unless the page is changing
+  // do not redraw under someone typing, unless the screen is changing (the typed guess is kept in gdraft)
   const a=document.activeElement;
-  if(view===shown&&a&&app.contains(a)&&a.tagName==='INPUT'&&/^(text|password)$/.test(a.type))return;
-  const V=VIEWS[view]||vHome,body=V();
-  shown=view;
+  if(screenKey()===shown&&a&&app.contains(a)&&a.tagName==='INPUT'&&/^(text|password)$/.test(a.type))return;
+  const before=shown,V=VIEWS[view]||vHome,body=V();
+  shown=screenKey();
   app.innerHTML=header()+body;
+  // the group moved on (next question, the reveal, the next guess): start at the top
+  if(view==='play'&&before.startsWith('play|')&&before!==shown)scrollTo(0,0);
 }
 
 /* ---------- actions ---------- */
@@ -685,20 +828,27 @@ app.addEventListener('click',async e=>{
   else if(act==='claim'){if(busy)return;if(claimPick!==id){claimPick=id;render();return}claimPlayer(id)}
   else if(act==='sel'){sel=id;render()}
   else if(act==='vote'){
-    if(busy||!sel)return;
-    const q=S.questions[qi];if(!q)return;
-    const v=S.votes[q.id]=S.votes[q.id]||{},prev=v[me];v[me]=sel;
-    const d=await call(`/api/g/${code}/vote`,{qid:q.id,pick:sel});
-    if(d){adopt(d);justVoted=true}
-    else if(S&&S.votes[q.id]){if(prev)S.votes[q.id][me]=prev;else delete S.votes[q.id][me]}
-    sel=null;render();scrollTo(0,0);
+    if(busy||!sel||!S.cur)return;
+    const prev=myPick;myPick=sel;
+    const d=await call(`/api/g/${code}/vote`,{qid:S.cur,pick:sel});
+    if(d)adopt(d);else if(myPick===sel)myPick=prev;
+    changing=false;sel=null;render();scrollTo(0,0);
   }
-  else if(act==='next'){qi++;sel=null;saveQi();render();scrollTo(0,0)}
-  else if(act==='prev'){qi=Math.max(0,qi-1);sel=null;saveQi();render();scrollTo(0,0)}
-  else if(act==='restart'){qi=0;saveQi();render();scrollTo(0,0)}
+  else if(act==='change'){changing=true;sel=myPick;render();scrollTo(0,0)}
+  else if(act==='keep'){changing=false;sel=null;render()}
+  else if(act==='ready'){if(busy)return;const d=await call(`/api/g/${code}/ready`,{qid:id});if(d)adopt(d);render()}
+  else if(act==='judge'){
+    const it=S.finale[S.fin];if(busy||!it)return;
+    const d=await call(`/api/g/${code}/judge`,{id:it.id,ok:b.dataset.v==='1'});if(d)adopt(d);render();
+  }
+  else if(act==='gskip'){if(busy||!PR)return;const d=await call(`/api/g/${code}/guess`,{about:PR.about,k:PR.k,skip:true});if(d)adopt(d);render()}
+  else if(act==='revealnow'){if(!busy&&confirmBtn(b,'Tap again to reveal'))hostOp('reveal')}
+  else if(act==='nextnow'){if(!busy&&confirmBtn(b,'Tap again to move on'))hostOp('next')}
+  else if(act==='skipguess'){if(!busy)hostOp('skipguess',{id})}
+  else if(act==='scores'){if(!busy&&confirmBtn(b,'Tap again: skip the rest'))hostOp('scores')}
   else if(act==='delq')hostOp('delq',{id});
   else if(act==='kick'){if(confirmBtn(b,'Tap again'))hostOp('kick',{id})}
-  else if(act==='reset'){if(confirmBtn(b,'Tap again to confirm')&&await hostOp('reset'))toast('All votes cleared!')}
+  else if(act==='reset'||act==='again'){if(!busy&&confirmBtn(b,'Tap again: back to the waiting room')&&await hostOp('reset')){toast('Back to the waiting room!');go(code,'',true)}}
   else if(act==='delgame'){
     if(!confirmBtn(b,'Tap again: deletes it for everyone'))return;
     const d=await call(`/api/g/${code}/host`,{op:'delete'});
@@ -723,6 +873,7 @@ app.addEventListener('input',e=>{
   if(d.draft&&pdraft)pdraft[d.draft]=t.value;
   else if(d.draftC&&draft)draft[d.draftC]=t.value;
   else if(d.draftQ!=null&&draft)draft.questions[+d.draftQ]=t.value;
+  else if('gdraft' in d)gdraft=t.value;
   else if(t.name==='n'&&t.closest('[data-form=code]'))codeDraft=t.value;
 });
 app.addEventListener('submit',async e=>{
@@ -737,6 +888,14 @@ app.addEventListener('submit',async e=>{
   }
   if(kind==='dqadd'){const t=cleanQ(fm.n.value);if(t)draft.questions.push(t);render();return}
   if(kind==='q'){const t=cleanQ(fm.n.value);if(t)hostOp('addq',{text:t});return}
+  if(kind==='guess'){
+    if(busy||!PR)return;
+    const a=fm.n.value.trim(),shout=!!(PROMPTS[PR.k]||{}).s;gdraft=fm.n.value;
+    if(!a){toast('Type a guess first, or tap Skip.');return}
+    const d=await call(`/api/g/${code}/guess`,{about:PR.about,k:PR.k,a});
+    if(d){adopt(d);gdraft='';toast(shout?'Saved! They read it at the end.':'Saved! Find out at the end.')}
+    render();return;
+  }
   if(kind==='profile'){
     if(busy)return;
     const p=pdraft,name=(p.name||'').trim(),body={name,nick:(p.nick||'').trim(),mascot:p.mascot||'',photo:p.photo||''};
@@ -759,9 +918,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
   try{info=await api('/api/info')}catch(e){}
   if(!Array.isArray(info.starter))info.starter=[];
   route();
-  // check for changes every 4 seconds, every 2 in the waiting room so arrivals and the start show up quickly
+  // check for changes every 2 seconds while waiting or playing, so the group moves together; every 4 elsewhere
   let tick=0;
-  setInterval(()=>{tick++;if(view==='lobby'||view==='wait'||tick%2===0)poll()},2000);
+  setInterval(()=>{tick++;if(view==='lobby'||view==='wait'||view==='play'||tick%2===0)poll()},2000);
 })();
 }
 </script>
