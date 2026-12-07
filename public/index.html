@@ -7,11 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: loud, cheeky party game for a group of friends, hosted by four bird mascots who comment and bicker
+/* VOICE: loud, cheeky party game for a group of friends, hosted by four raccoon mascots who comment and bicker
    IDEA: a sticker sheet: every friend is a sticker card; the winner gets slapped on the board
-   PICTURE: the friend tiles (bird or photo); after a vote, the winner's bird huge with confetti and a squabble below
-   COLOUR/TYPE: Sunset Pop: striped orange ground, cream cards, pink/blue/orange/purple from the birds plus yellow and green; Bungee + Outfit
-   LAYOUT: one column, question card, 2-up tile grid, fixed bottom bar; real two-bird scenes drop in */
+   PICTURE: the friend tiles (raccoon or photo); after a vote, the winner's raccoon huge with confetti and a squabble below
+   COLOUR/TYPE: Sunset Pop: striped orange ground, cream cards, pink/blue/orange/purple from the raccoons plus yellow and green; Bungee + Outfit
+   LAYOUT: one column, question card, 2-up tile grid, fixed bottom bar; real two-raccoon scenes drop in */
 :root{color-scheme:light;--k:#170A22;--card:#FFF9F0;--c1:#FF4FA3;--c2:#9B5CFF;--c3:#2FD67B;--c4:#FFD23F;--c5:#3E8BFF;--c6:#FF7A1A;--fd:"Bungee",Impact,sans-serif;--r:16px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:repeating-linear-gradient(-45deg,#FF8A2B 0 22px,#FF7D1C 22px 44px) fixed;color:var(--k);font:600 16px/1.5 "Outfit",system-ui,sans-serif;min-height:100dvh;overflow-x:clip}
@@ -87,7 +87,7 @@ a.home{color:inherit;text-decoration:none}
 .pp.new{animation:popin .5s cubic-bezier(.2,1.6,.4,1) both}
 .pp.away{opacity:.45}
 .notice{background:var(--c5);color:#fff;border:3px solid var(--k);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700}
-/* birds, bubbles and emotes */
+/* mascots, bubbles and emotes */
 .bird{position:relative;display:inline-block;margin:0}
 .bird>img{display:block;width:100%;height:auto}
 .flip>img{transform:scaleX(-1)}
@@ -113,6 +113,7 @@ a.home{color:inherit;text-decoration:none}
 @media(max-width:380px){.hero{grid-template-columns:minmax(0,1fr) 92px}.hero .bird{width:92px}}
 .parade{display:flex;justify-content:center;align-items:flex-end;padding:20px 0 24px}
 .parade .bird{width:25%;max-width:120px}
+.crew{margin:8px auto 0;max-width:min(460px,92vw);animation:dropin .6s cubic-bezier(.2,1.5,.4,1) both}.crew img{display:block;width:100%;height:auto}
 /* question */
 .q{padding:22px 20px 20px;position:relative;transform:rotate(-1deg);background:var(--c4);margin-bottom:26px}
 .q h2{font-size:clamp(26px,7vw,38px);margin-top:12px;padding-right:4px}
@@ -171,7 +172,7 @@ a.home{color:inherit;text-decoration:none}
 @keyframes rumble{0%{rotate:-1deg}50%{rotate:1deg}100%{rotate:-1deg}}
 @keyframes jab-r{0%,100%{translate:0 -50%}50%{translate:10px -52%}}
 @keyframes jab-l{0%,100%{translate:0 -50%}50%{translate:-10px -52%}}
-/* two-bird scenes from the art */
+/* two-raccoon scenes from the art */
 .scene{position:relative;margin:0 auto;max-width:min(420px,88vw);padding-top:58px;animation:dropin .6s cubic-bezier(.2,1.5,.4,1) both}
 .scene img{display:block;width:100%;height:auto}
 .scene .bub{top:0;white-space:normal;width:max-content;max-width:52%}
@@ -252,7 +253,7 @@ a.home{color:inherit;text-decoration:none}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) rotate(-1deg);background:var(--c4);color:var(--k);padding:12px 18px;font-weight:800;font-size:14px;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);z-index:30;max-width:90vw}
 </style>
 <div id="app"><div class="wrap"><p class="small">Loading…</p></div></div>
-<script type="application/json" id="mascots">{"pink": {"a": "mascots/pink-a.webp", "b": "mascots/pink-b.webp", "h": "mascots/pink-h.webp"}, "blue": {"a": "mascots/blue-a.webp", "b": "mascots/blue-b.webp", "h": "mascots/blue-h.webp"}, "orange": {"a": "mascots/orange-a.webp", "b": "mascots/orange-b.webp", "h": "mascots/orange-h.webp"}, "purple": {"a": "mascots/purple-a.webp", "b": "mascots/purple-b.webp", "h": "mascots/purple-h.webp"}, "_scenes": {"bp": "scenes/bp.webp", "po": "scenes/po.webp", "bu": "scenes/bu.webp", "pu": "scenes/pu.webp", "po2": "scenes/po2.webp", "po3": "scenes/po3.webp", "ou": "scenes/ou.webp"}}</script>
+<script type="application/json" id="mascots">{"pink": {"a": "mascots/pink-a.webp", "b": "mascots/pink-b.webp", "h": "mascots/pink-h.webp"}, "blue": {"a": "mascots/blue-a.webp", "b": "mascots/blue-b.webp", "h": "mascots/blue-h.webp"}, "orange": {"a": "mascots/orange-a.webp", "b": "mascots/orange-b.webp", "h": "mascots/orange-h.webp"}, "purple": {"a": "mascots/purple-a.webp", "b": "mascots/purple-b.webp", "h": "mascots/purple-h.webp"}, "_scenes": {"pb": "scenes/pb.webp", "po": "scenes/po.webp", "bu": "scenes/bu.webp", "pu": "scenes/pu.webp", "bo": "scenes/bo.webp", "ou": "scenes/ou.webp", "all": "scenes/all.webp"}}</script>
 <script src="qr.js"></script>
 <script>
 {
@@ -260,11 +261,11 @@ let M={};
 try{M=JSON.parse(document.getElementById('mascots').textContent)}catch(e){}
 const MK=['pink','blue','orange','purple'];
 const MASC={pink:{label:'Miss Kisser',c:'--c1',t:'#FFD3E6'},blue:{label:'Her-Frank',c:'--c5',t:'#D3E3FF'},orange:{label:'Maus Maus',c:'--c6',t:'#FFE1C4'},purple:{label:'Veri Berri',c:'--c2',t:'#E7DBFF'}};
-// what each bird says, matched to its vibe
+// what each raccoon says, matched to its vibe
 const LINES={
   pink:{q:['Ooh, juicy one!','Be nice, besties!','I love this one!','Spill the tea!'],win:['Me?! I\'m a sweetheart!','Rude. But cute.','I\'m blushing. Stop.'],tease:['Aww, we love you anyway!','Mwah! Guilty!','Hehe, told you so!'],fight:'It\'s YOU, babe!'},
   blue:{q:['Obviously.','Don\'t look at me.','Here we go...','Seriously?'],win:['Unbelievable.','I want a recount.','Whatever.'],tease:['Saw that coming.','Called it. Yawn.','Not even close.'],fight:'No. YOU.'},
-  orange:{q:['Easy. Not me.','I already know.','Too easy.','Watch this.'],win:['Obviously. I\'m iconic.','Called it.','Haters will say it\'s fake.'],tease:['Can\'t relate.','Stay humble, champ.','L + ratio.'],fight:'Catch these wings!'},
+  orange:{q:['Easy. Not me.','I already know.','Too easy.','Watch this.'],win:['Obviously. I\'m iconic.','Called it.','Haters will say it\'s fake.'],tease:['Can\'t relate.','Stay humble, champ.','L + ratio.'],fight:'Catch these paws!'},
   purple:{q:['Hmm, thinking...','I have a theory.','Let me consult my notes.','Ooh, tricky!'],win:['That\'s... statistically fair.','Let me check the data.','I demand peer review!'],tease:['Fun fact: everyone agreed.','The research is clear.','Peer reviewed. It\'s you.'],fight:'Source?!'}
 };
 const SPARE=[['--c3','#D2F7E3'],['--c4','#FFF1C2']];
@@ -294,7 +295,7 @@ const tint=f=>f&&MASC[f.mascot]?MASC[f.mascot].t:SPARE[idx(f)%2][1];
 const ini=n=>esc((n||'?').trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?');
 const pick=(arr,n)=>arr[((n%arr.length)+arr.length)%arr.length];
 const isPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
-// picture: uploaded photo first, else the friend's bird, else initials
+// picture: uploaded photo first, else the friend's raccoon, else initials
 const face=(f,pose='a')=>{if(!f)return '?';if(isPhoto(f.photo))return `<img src="${f.photo}" alt="">`;const m=mimg(f.mascot,pose);return m?`<img class="m mv-${f.mascot}" src="${m}" alt="">`:ini(f.name)};
 const av=(f,sz,pose)=>`<div class="avatar${sz<80?' sm':''}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px;background:${f?tint(f):'#FFF1C2'}">${face(f,pose||(sz<80?'h':'a'))}</div>`;
 const EMO={
@@ -303,23 +304,22 @@ const EMO={
   orange:'<svg class="emo" viewBox="0 0 60 60"><path class="tw" d="M36 4l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#FFD23F" stroke="#170A22" stroke-width="2.5" stroke-linejoin="round"/><path class="tw" style="animation-delay:.6s" d="M14 34l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff" stroke="#170A22" stroke-width="2"/></svg>',
   purple:'<svg class="emo" viewBox="0 0 60 60"><g class="fk"><path d="M30 2v6M14 8l4 5M46 8l-4 5M8 22h6M46 22h6" stroke="#FFD23F" stroke-width="3.5" stroke-linecap="round"/></g><circle cx="30" cy="24" r="10" fill="#FFF3A8" stroke="#170A22" stroke-width="2.5"/><rect x="25" y="34" width="10" height="8" rx="2" fill="#B9B4C7" stroke="#170A22" stroke-width="2.5"/></svg>'
 };
-// a whole bird with idle motion, optional emote and speech bubble
+// a whole raccoon with idle motion, optional emote and speech bubble
 const bird=(k,pose,{flip=false,emo=true,line='',side='tl',cls=''}={})=>{const m=mimg(k,pose);if(!m)return '';return `<figure class="bird ${flip?'flip':''} ${cls}">${line?`<span class="bub ${side}">${esc(line)}</span>`:''}<img class="mv-${k}" src="${m}" alt="">${emo?EMO[k]:''}</figure>`};
 // the pair scenes: who stands on the left and right, the mood, and what they say
 const SC=[
-  {k:'bp',l:'blue',r:'pink',mood:'argue',say:['Don\'t even start.','I didn\'t say anything!']},
-  {k:'po',l:'pink',r:'orange',mood:'laugh',say:['Wait... ME?!','Yeah, YOU!']},
+  {k:'pb',l:'pink',r:'blue',mood:'calm',say:['Hug me back!','Absolutely not.']},
+  {k:'po',l:'pink',r:'orange',mood:'laugh',say:['Not funny.','HAHAHA it\'s a little funny.']},
   {k:'bu',l:'blue',r:'purple',mood:'argue',say:['This is rigged.','The data says otherwise.']},
   {k:'pu',l:'pink',r:'purple',mood:'calm',say:['Psst... did you vote for me?','Hehe... maybe!']},
-  {k:'po2',l:'pink',r:'orange',mood:'laugh',say:['Not funny.','It\'s a little funny.']},
-  {k:'po3',l:'pink',r:'orange',mood:'laugh',say:['Are you done?','HAHAHA no.']},
-  {k:'ou',l:'orange',r:'purple',mood:'argue',say:['Hold on, what did I do?!','You know what you did.']}
+  {k:'bo',l:'blue',r:'orange',mood:'laugh',say:['Get off me.','Admit it, you love me!']},
+  {k:'ou',l:'orange',r:'purple',mood:'calm',say:['I got you a flower!','Still no.']}
 ].filter(x=>mimg('_scenes',x.k));
 const RND={};const rnd=(key,n)=>{if(!(key in RND))RND[key]=Math.floor(Math.random()*n);return RND[key]%n};
 function sceneHTML(sc,ll,rl,cls=''){return `<figure class="scene ${sc.mood} ${cls}" aria-hidden="true"><span class="bub tr">${esc(ll)}</span><span class="bub tl">${esc(rl)}</span><img src="${mimg('_scenes',sc.k)}" alt=""></figure>`}
 // a random scene for a spot on the page, fixed for this visit so it does not jump around
 function dropScene(key){if(!SC.length)return '';const sc=SC[rnd(key,SC.length)];return sceneHTML(sc,sc.say[0],sc.say[1],'drop')}
-// a scene about the result: the winner's bird protests and its partner teases
+// a scene about the result: the winner's raccoon protests and its partner teases
 function resultScene(lm,qkey){
   if(!SC.length)return '';
   if(lm.length>1){const both=SC.filter(x=>lm.includes(x.l)&&lm.includes(x.r)&&x.l!==x.r);if(both.length){const sc=both[rnd(qkey,both.length)];return sceneHTML(sc,LINES[sc.l].fight,LINES[sc.r].fight)}return ''}
@@ -416,7 +416,7 @@ function catTotal(d,want){
     }
   }
 }
-// what the birds say when a guess is judged
+// what the raccoons say when a guess is judged
 const FIN={before:['Called it from day one!','First read was the right read.','Day one instincts!'],after:['Plot twist!','Character development!','Nobody saw that coming 🤣'],ok:['Nailed it!','They KNOW you.','Bestie behaviour.','Called it!'],no:['So wrong!','Do you even know them?','Embarrassing.','Not even close.'],love:['Aww!','I\'m not crying, you are.','Wholesome alert!','Group hug!']};
 const isLocal=h=>/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h);
 const isPrivate=h=>isLocal(h)||/\.local$/i.test(h)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
@@ -591,12 +591,12 @@ const backLabel=()=>!me&&!isHost?'Next: make my player':!S.started?'Back to the 
 
 function vHome(){
   const mine=Object.entries(games).filter(([,s])=>s.m||s.h).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
-  return `${hero('Party game','Who\'s most likely to…?','Your crew votes on who is most likely to do the thing. The birds have opinions.','orange')}
+  return `${hero('Party game','Who\'s most likely to…?','Your crew votes on who is most likely to do the thing. The raccoons have opinions.','orange')}
   <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Host</span><h2>Host a game</h2><p class="small">Pick the questions, then get a code, a link and a QR code to send your friends.</p><button class="btn go wide" data-act="newgame">Host a game</button></div>
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Join</span><h2>Join a game</h2><p class="small">Got a code from your host? Type it here.</p>
   <form class="add" data-form="code"><input class="input codein" type="text" name="n" value="${esc(codeDraft)}" placeholder="CODE" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button class="btn go">Join</button></form>${joinErr?`<p class="err" role="alert">${esc(joinErr)}</p>`:''}</div>
   ${mine.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Welcome back</span><h2>Your games</h2><div class="rows">${mine.map(([c,s])=>`<button class="rs" data-act="open" data-id="${esc(c)}"><span style="flex:1">${esc(s.name||'Game')}<small>${s.h?'Host':'Player'} · code <span class="mono">${esc(c)}</span></small></span><span aria-hidden="true">→</span></button>`).join('')}</div></div>`:''}
-  <div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div>`;
+  ${mimg('_scenes','all')?`<figure class="crew" aria-hidden="true"><img src="${mimg('_scenes','all')}" alt=""></figure>`:`<div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div>`}</div>`;
 }
 
 // pick how many questions from each category, or a total spread across them
@@ -682,8 +682,8 @@ function profileForm(title){
   return `<form id="pf" data-form="profile" class="card panel" novalidate><span class="tag" style="background:var(--c6)">${view==='me'?'Edit':'New player'}</span><h2>${title}</h2>
   <div class="pfrow">${av(f,88)}<div class="f2"><label class="lbl" for="pf-n">Your name</label><input id="pf-n" class="input" type="text" name="name" data-draft="name" value="${esc(p.name)}" maxlength="40" autocomplete="given-name" placeholder="e.g. Gloria">
   <label class="lbl" for="pf-k">Nickname <span style="opacity:.6">(optional)</span></label><input id="pf-k" class="input" type="text" name="nick" data-draft="nick" value="${esc(p.nick)}" maxlength="40" autocomplete="off" placeholder="e.g. Miss Kisser"></div></div>
-  <div class="lbl" style="margin-top:16px">Pick a bird, or add a photo</div>
-  <div class="acts"><div class="mpick" role="group" aria-label="Your bird">${MK.map(k=>`<button type="button" data-act="pmascot" data-v="${k}" aria-pressed="${!p.photo&&p.mascot===k}" title="${esc(MASC[k].label)}" style="background:${MASC[k].t}">${mimg(k,'h')?`<img src="${mimg(k,'h')}" alt="">`:''}</button>`).join('')}<button type="button" data-act="pmascot" data-v="" aria-pressed="${!p.photo&&!p.mascot}" title="Initials only" style="background:#fff">ABC</button></div>
+  <div class="lbl" style="margin-top:16px">Pick a raccoon, or add a photo</div>
+  <div class="acts"><div class="mpick" role="group" aria-label="Your raccoon">${MK.map(k=>`<button type="button" data-act="pmascot" data-v="${k}" aria-pressed="${!p.photo&&p.mascot===k}" title="${esc(MASC[k].label)}" style="background:${MASC[k].t}">${mimg(k,'h')?`<img src="${mimg(k,'h')}" alt="">`:''}</button>`).join('')}<button type="button" data-act="pmascot" data-v="" aria-pressed="${!p.photo&&!p.mascot}" title="Initials only" style="background:#fff">ABC</button></div>
   <label class="btn btn-sm file">${isPhoto(p.photo)?'Change photo':'Add photo'}<input type="file" accept="image/*" data-act="pphoto"></label>${isPhoto(p.photo)?'<button type="button" class="btn btn-sm" data-act="pnophoto">Remove photo</button>':''}</div></form>`;
 }
 function vJoin(){
@@ -701,7 +701,7 @@ function vMe(){
   const f=fr(me);if(!f){view='join';return vJoin()}
   if(!pdraft)pdraft={name:f.name,nick:f.nick||'',mascot:f.mascot||'',photo:f.photo||''};
   const s=sess(code),link=`${base()}/?join=${code}#rejoin=${encodeURIComponent(s.m||'')}`;
-  return `${hero('Your player','Edit me','Change your name, nickname, bird or photo. Everyone sees it straight away.','blue')}
+  return `${hero('Your player','Edit me','Change your name, nickname, raccoon or photo. Everyone sees it straight away.','blue')}
   ${profileForm('Your player')}
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">New phone?</span><h2>Your rejoin link</h2><p class="small">Open it on another phone or browser to carry on as ${esc(f.name)}. Keep it to yourself: anyone with it can vote as you.</p><button class="btn wide" data-act="copy" data-v="${esc(link)}">Copy my rejoin link</button></div>
   <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Leave</span><h2>Leave this game</h2><p class="small">Takes you and your votes out of ${esc(S.group||'this game')}.</p><button class="btn" data-act="leave" ${busy?'disabled':''}>Leave the game</button></div></div>
@@ -797,7 +797,7 @@ function vReveal(q,qn,card){
     return `<div class="rr"><div class="rh">${av(f,36)}<span class="n">${esc(f.name)}</span>${l?`<span class="tag" style="background:var(--c3)">${lead.length>1?'Tied':'Winner'}</span>`:''}${me&&f.id===mine?'<span class="tag" style="background:var(--c5);color:#fff">Your pick</span>':''}</div>
     <div class="tr"><div class="pt"><div class="pf ${n?'':'z'}" style="width:${max?Math.round(n/max*100):0}%;background:var(${colr(f)})"></div></div><span class="cnt mono">${n}</span></div></div>`}).join('');
   const akas=lead.filter(f=>f.nick).map(f=>f.nick);
-  // the squabble: tied birds fight; otherwise the winner's bird protests and another bird teases
+  // the squabble: tied raccoons fight; otherwise the winner's raccoon protests and another teases
   const lm=lead.map(f=>f.mascot).filter(k=>MASC[k]);
   let scene=resultScene(lm,'r'+q.id);
   if(scene){}
@@ -818,7 +818,7 @@ function vReveal(q,qn,card){
   ${me?bar(iReady?`<button class="btn" disabled>Waiting on ${wait.length} more…</button>`:`<button class="btn go" data-act="ready" data-id="${esc(q.id)}" ${busy?'disabled':''}>I'm ready!</button>`):''}`;
 }
 
-// two birds react to a verdict in the finale
+// two raccoons react to a verdict in the finale
 function finScene(kind,n){
   const a=pick(MK,n),b=pick(MK.filter(k=>k!==a),n+1);
   if(!mimg(a,'b')||!mimg(b,'a'))return '';

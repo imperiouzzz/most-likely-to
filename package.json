@@ -1,7 +1,7 @@
 {
   "name": "most-likely-to",
   "version": "1.0.0",
-  "description": "A Sunset Pop 'Who is most likely to' voting game for friends, hosted by four bird mascots.",
+  "description": "A Sunset Pop 'Who is most likely to' voting game for friends, hosted by four raccoon mascots.",
   "main": "server.js",
   "private": true,
   "scripts": {

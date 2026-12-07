@@ -1,8 +1,8 @@
 # Most Likely To
 
-A "Who is most likely to…" voting game for a group of friends, in the Sunset Pop look and hosted by four bird mascots: Miss Kisser, Her-Frank, Maus Maus and Veri Berri.
+A "Who is most likely to…" voting game for a group of friends, in the Sunset Pop look and hosted by four raccoon mascots: Miss Kisser, Her-Frank, Maus Maus and Veri Berri.
 
-One person hosts a game and gets a code to send the group. Everyone joins on their own phone, makes their player, and the group votes on each question together. When everyone has voted, the winner's picture pops up on every phone with confetti, the birds start squabbling about it, and the vote bars fill in. While they wait for the others, players guess things about each other, and those guesses are revealed in a finale at the end.
+One person hosts a game and gets a code to send the group. Everyone joins on their own phone, makes their player, and the group votes on each question together. When everyone has voted, the winner's picture pops up on every phone with confetti, the raccoons start squabbling about it, and the vote bars fill in. While they wait for the others, players guess things about each other, and those guesses are revealed in a finale at the end.
 
 ## How a game works
 
@@ -17,7 +17,7 @@ The phone that created the game is the host. It gets a **Host panel** button whe
 
 **Joining**
 1. Type the code on the home page, open the invite link, or scan the QR code.
-2. Make your player: name, an optional nickname, and a bird or a photo.
+2. Make your player: name, an optional nickname, and a raccoon or a photo.
 3. Wait in the waiting room until the host starts. Anyone who joins after the start goes straight to the question the group is on.
 4. Play (see below).
 
@@ -46,7 +46,7 @@ A question can be a whole question starting with "Who", like these, instead of t
 
 The guessing prompts while waiting are first impressions too, instead of facts only friends would know: what someone studies, which SHS they went to, their go-to chop, what they're secretly good at, plus the shoutout "Why would you want Esi in your study group?". The scoreboard crowns whoever has the **best read on people**.
 
-Players can change their name, nickname, bird or photo under **Edit me**. They can also copy a **rejoin link** there, to carry on as themselves on another phone or browser.
+Players can change their name, nickname, raccoon or photo under **Edit me**. They can also copy a **rejoin link** there, to carry on as themselves on another phone or browser.
 
 The home page lists every game this device is in, so you can go back to any of them.
 
@@ -161,10 +161,10 @@ most-likely-to/
 ├── render.yaml        Render Blueprint for the free online setup
 ├── seed.json          the starter questions every new host begins with (Friends and Icebreaker)
 ├── public/
-│   ├── index.html     the whole site: styles, birds' lines and game logic
+│   ├── index.html     the whole site: styles, the raccoons' lines and game logic
 │   ├── qr.js          makes the QR codes for invite links
-│   ├── mascots/       the bird pictures (a = standing, b = second pose, h = head)
-│   └── scenes/        the two-bird scenes that drop in around the page
+│   ├── mascots/       the raccoon pictures (a = main pose, b = second pose, h = head), 512 px, feet on one baseline
+│   └── scenes/        the two-raccoon scenes that drop in around the page, plus all.webp (the whole crew, on the home page)
 ├── data/              created on first run when there is no database (not committed)
 │   └── groups/        one file per game, named by its code, e.g. K7PX4M.json
 ├── Dockerfile
@@ -177,11 +177,11 @@ most-likely-to/
 
 **Upgrading from the single-game version:** if `data/state.json` exists when the server starts, it becomes a game with a new code. The server prints the code and a host link, then renames the file to `state.json.migrated`. Its players show up on the join page under **Already on the list?**, and each friend taps their own name once to take it over.
 
-**Changing what the birds say:** edit the `LINES` list near the top of the script in `public/index.html`.
+**Changing what the raccoons say:** edit the `LINES` list near the top of the script in `public/index.html`.
 
-**Adding new scenes:** drop a transparent image into `public/scenes/`, add it to `_scenes` in the `mascots` block, and add a line to the `SC` list (which bird is left and right, the mood, and what each says).
+**Adding new scenes:** drop a transparent image into `public/scenes/`, add it to `_scenes` in the `mascots` block, and add a line to the `SC` list (which raccoon is left and right, the mood, and what each says).
 
-**Adding new bird art:** drop images into `public/mascots/` named like `pink-a.webp`, and point to them in the `mascots` block in `public/index.html`.
+**Adding new mascot art:** drop images into `public/mascots/` named like `pink-a.webp`, and point to them in the `mascots` block in `public/index.html`.
 
 ## How it stays fair
 
