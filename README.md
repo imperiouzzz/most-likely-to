@@ -181,7 +181,7 @@ most-likely-to/
 
 **Adding new scenes:** drop a transparent image into `public/scenes/`, add it to `_scenes` in the `mascots` block, and add a line to the `SC` list (which raccoon is left and right, the mood, and what each says).
 
-**Adding new mascot art:** drop images into `public/mascots/` named like `pink-a.webp`, and point to them in the `mascots` block in `public/index.html`.
+**Adding new mascot art:** drop images into `public/mascots/` named like `pink-a.webp`, and point to them in the `mascots` block in `public/index.html`. When you replace existing art, bump `ART_V` next to `mimg` in `public/index.html` so browsers fetch the new pictures instead of cached ones.
 
 ## How it stays fair
 

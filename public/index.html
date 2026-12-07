@@ -287,7 +287,9 @@ const seenReveal=new Set(),seenVerdict=new Set();
 let draft=null,pdraft=null,codeDraft='',joinErr='',claimPick=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeImg=p=>typeof p==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)||/^mascots\/[a-z]+-[a-z]\.webp$/.test(p)||/^scenes\/[a-z0-9]+\.webp$/.test(p));
-const mimg=(k,pose)=>M[k]&&safeImg(M[k][pose])?M[k][pose]:'';
+// ART_V: bump when the mascot or scene images change, so browsers fetch the new art instead of a cached copy
+const ART_V='3';
+const mimg=(k,pose)=>M[k]&&safeImg(M[k][pose])?M[k][pose]+'?v='+ART_V:'';
 const fr=id=>S?S.friends.find(f=>f.id===id):undefined;
 const idx=f=>S?Math.max(0,S.friends.indexOf(f)):0;
 const colr=f=>f&&MASC[f.mascot]?MASC[f.mascot].c:SPARE[idx(f)%2][0];
