@@ -22,7 +22,7 @@ The phone that created the game is the host. It gets a **Host panel** button whe
 4. Play (see below).
 
 **Playing together**
-1. Everyone sees the same question. Tap your pick and **Lock it in**. You can change your pick until the answer is revealed.
+1. Everyone sees the same question. Tap your pick and **Lock it in**. Your own tile is marked **You**. If the question fits no one, pick **🤷 Nobody**: Nobody wins only with more votes than any player. You can change your pick until the answer is revealed. The result says who picked the winner ("Picked by Esi & Ama"), and **👀 Who picked who** shows the names under every bar. Once opened it stays open on that phone.
 2. You then see **Waiting on everyone…**, with a tick next to each player who has voted. Nobody sees the picks yet.
 3. When the last vote lands, the answer appears on every phone at once.
 4. Everyone taps **I'm ready**, and the group moves on to the next question together.
@@ -36,7 +36,7 @@ After the last question comes the **finale**. The guesses appear one at a time o
 - **Everyone's wrap**: a card for each player with the titles they won, how many votes they got and from whom, who they picked most, how often they went with the group, their guesses and shoutouts.
 - **By the numbers**: most titles, most picked, biggest fan, in sync with the group, lone wolf, who picked themselves, how many questions everyone agreed on and how many tied.
 - The **Knows the group best** scoreboard and the shoutouts.
-- **Who picked who**: every question's winner and exactly who voted for whom. The voting screen says this comes out at the end.
+- **Who picked who**: every question's winner and exactly who voted for whom.
 
 The host can skip a guess or **Jump to the scores**. **Play again** takes everyone back to the waiting room with the votes and guesses cleared and fresh questions: the same number from each category, none the game has played yet (a category starts over once it runs out). The host's own questions and the Throwback Faves stay, and the Throwback Faves move to new places.
 

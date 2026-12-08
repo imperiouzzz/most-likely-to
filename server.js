@@ -70,6 +70,8 @@ const MASCOTS = ['pink', 'blue', 'orange', 'purple', ''];
 const hash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const newToken = () => crypto.randomBytes(18).toString('base64url');
 const newId = p => p + crypto.randomBytes(4).toString('hex');
+// a vote for nobody: the question fits no one here (ids are a letter plus hex, so this cannot clash with a player)
+const NOBODY = 'none';
 // codes leave out 0, O, 1 and I so they are easy to read out loud
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -200,7 +202,7 @@ function clean(s) {
   for (const q of questions) {
     const v = s.votes && s.votes[q.id];
     if (!v || typeof v !== 'object') continue;
-    for (const voter in v) if (ids.has(voter) && ids.has(v[voter])) (votes[q.id] = votes[q.id] || {})[voter] = v[voter];
+    for (const voter in v) if (ids.has(voter) && (ids.has(v[voter]) || v[voter] === NOBODY)) (votes[q.id] = votes[q.id] || {})[voter] = v[voter];
   }
   // guesses about each other; a skipped prompt is kept too, so it is not offered again
   const gids = new Set();
@@ -797,7 +799,7 @@ const server = http.createServer(async (req, res) => {
       if (action === 'leave') { dropFriend(g, me.id); changed(g); tick(g); return send(res, 200, reply(g, req)); }
       if (action === 'vote') {
         if (!g.started) return send(res, 409, { error: 'not_started', ...reply(g, req) });
-        if (!g.questions.some(x => x.id === b.qid) || !g.friends.some(x => x.id === b.pick)) {
+        if (!g.questions.some(x => x.id === b.qid) || (b.pick !== NOBODY && !g.friends.some(x => x.id === b.pick))) {
           return send(res, 400, { error: 'unknown_question_or_friend', ...reply(g, req) });
         }
         // only the question everyone is on, and only until the reveal

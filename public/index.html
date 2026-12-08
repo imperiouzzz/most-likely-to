@@ -75,6 +75,7 @@ a.home{color:inherit;text-decoration:none}
 .err{margin:10px 0 0;font-weight:800;font-size:14px;color:#B3123E}
 /* player form */
 .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.invite{text-align:center}.invite .acts{justify-content:center}
 .pfrow{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
 .pfrow .f2{display:grid;gap:6px}.pfrow .lbl{margin:0}
 .wide{width:100%;margin-top:6px}
@@ -134,6 +135,9 @@ a.home{color:inherit;text-decoration:none}
 .tile .ph img{width:100%;height:100%;object-fit:cover}.tile .ph img.m{object-fit:contain;padding:6%}
 .tile .nm{padding:8px 12px 10px;font:800 17px/1.2 "Outfit";overflow-wrap:anywhere}
 .tile .nm small,.rs small{display:block;font-size:12px;font-weight:700;opacity:.65}
+.tile .metag{position:absolute;top:-12px;left:-8px;z-index:2;background:var(--c4);color:var(--k);border:3px solid var(--k);border-radius:999px;padding:3px 10px;font:800 12px "Outfit";letter-spacing:.05em;text-transform:uppercase;transform:rotate(-8deg)}
+.tile.none .ph{background:#fff;font-size:56px}
+.rr .nb{width:36px;height:36px;display:grid;place-items:center;font-size:24px;border:3px solid var(--k);border-radius:10px;background:#fff;flex:none}
 .tile[aria-checked=true]{transform:rotate(-3deg) scale(1.03);box-shadow:7px 7px 0 var(--k);outline:4px solid var(--c1);outline-offset:3px}
 .tile[aria-checked=true]::after{content:"PICKED";position:absolute;top:-12px;right:-8px;background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:999px;padding:3px 10px;font:800 12px "Outfit";letter-spacing:.05em;transform:rotate(8deg)}
 /* who are you */
@@ -186,6 +190,11 @@ a.home{color:inherit;text-decoration:none}
 .res{padding:20px}
 .res h3{font-size:22px;margin-bottom:14px}
 .rr+.rr{margin-top:12px}
+.res .rhd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}.res .rhd h3{margin:0}
+.vby{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}.res.open .vby{display:flex}
+.vby .vc{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border:2px solid var(--k);border-radius:999px;background:#fff;font:700 13px "Outfit",sans-serif}
+.vby .vc .avatar{border-width:2px;border-radius:999px}
+.win p.by{font-size:14px;font-weight:700;opacity:.9;margin-top:10px}
 .rh{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .rh .n{flex:1;font-weight:800;overflow-wrap:anywhere}
 .tr{display:flex;align-items:center;gap:10px}
@@ -300,6 +309,7 @@ let view='loading',shown='',busy=false,sel=null,changing=false;
 let myPick=null,away=[],PR=null,myG=0,gdraft='',gkey='',myPair=null,idraft='',rdraft='',rkey='';
 const seenReveal=new Set(),seenVerdict=new Set();
 // drafts: the game being set up, the player form, the code box on the home page
+let showPicks=ls.get('mlt-picks')==='1'; // "Who picked who" open on the results, remembered
 let draft=null,pdraft=null,codeDraft='',joinErr='',claimPick=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeImg=p=>typeof p==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)||/^mascots\/[a-z]+-[a-z]\.webp$/.test(p)||/^scenes\/[a-z0-9]+\.webp$/.test(p));
@@ -307,6 +317,8 @@ const safeImg=p=>typeof p==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Z
 const ART_V='3';
 const mimg=(k,pose)=>M[k]&&safeImg(M[k][pose])?M[k][pose]+'?v='+ART_V:'';
 const fr=id=>S?S.friends.find(f=>f.id===id):undefined;
+// a vote for nobody: the question fits no one here
+const NOBODY='none';
 const idx=f=>S?Math.max(0,S.friends.indexOf(f)):0;
 const colr=f=>f&&MASC[f.mascot]?MASC[f.mascot].c:SPARE[idx(f)%2][0];
 const tint=f=>f&&MASC[f.mascot]?MASC[f.mascot].t:SPARE[idx(f)%2][1];
@@ -337,6 +349,14 @@ const RND={};const rnd=(key,n)=>{if(!(key in RND))RND[key]=Math.floor(Math.rando
 function sceneHTML(sc,ll,rl,cls=''){return `<figure class="scene ${sc.mood} ${cls}" aria-hidden="true"><span class="bub tr">${esc(ll)}</span><span class="bub tl">${esc(rl)}</span><img src="${mimg('_scenes',sc.k)}" alt=""></figure>`}
 // a random scene for a spot on the page, fixed for this visit so it does not jump around
 function dropScene(key){if(!SC.length)return '';const sc=SC[rnd(key,SC.length)];return sceneHTML(sc,sc.say[0],sc.say[1],'drop')}
+// on the player screen: the raccoon you picked with one of its partners, a different one each time you tap a raccoon
+let pickSc=null;
+function pickScene(){
+  const k=pdraft&&!isPhoto(pdraft.photo)&&pdraft.mascot,mine=k?SC.filter(x=>x.l===k||x.r===k):[];
+  if(!mine.length)return dropScene('join');
+  if(!pickSc||pickSc.m!==k){const fresh=mine.filter(x=>!pickSc||x.k!==pickSc.sc.k),from=fresh.length?fresh:mine;pickSc={m:k,sc:from[Math.floor(Math.random()*from.length)]}}
+  return sceneHTML(pickSc.sc,pickSc.sc.say[0],pickSc.sc.say[1],'drop');
+}
 // a scene about the result: the winner's raccoon protests and its partner teases
 function resultScene(lm,qkey){
   if(!SC.length)return '';
@@ -668,7 +688,7 @@ function linkNote(){
 function inviteCard(){
   const url=inviteURL(),l=links(),m=inviteMode_();
   const pickMode=l.web&&l.lan?`<div class="mode" role="group" aria-label="Who can use the link"><button data-act="imode" data-v="web" aria-pressed="${m==='web'}">Anywhere</button><button data-act="imode" data-v="lan" aria-pressed="${m==='lan'}">Same Wi-Fi</button></div>`:'';
-  return `<div class="card panel"><span class="tag">Game code</span><div class="code" role="text" aria-label="Game code ${esc(code.split('').join(' '))}">${esc(code)}</div>
+  return `<div class="card panel invite"><span class="tag">Game code</span><div class="code" role="text" aria-label="Game code ${esc(code.split('').join(' '))}">${esc(code)}</div>
   ${pickMode}<div class="qrbox">${qrSVG(url)}</div>
   <input class="input ro" type="text" readonly value="${esc(url)}" aria-label="Invite link">
   <div class="acts" style="margin-top:12px"><button class="btn" data-act="copy" data-v="${esc(url)}">Copy link</button>${navigator.share?'<button class="btn go" data-act="share">Share</button>':''}</div>
@@ -727,7 +747,7 @@ function vJoin(){
   return `${intro}
   ${open.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Already on the list?</span><h2>Tap your name</h2><p class="small" style="margin:0">Nobody has taken these players yet. If one of them is you, tap it.</p><div class="rows">${open.map(f=>`<button class="rs" data-act="claim" data-id="${esc(f.id)}">${av(f,56)}<span style="flex:1">${esc(f.name)}${nick(f)}</span>${claimPick===f.id?'<span class="tag">Tap again: that\'s me</span>':''}</button>`).join('')}</div></div>`:''}
   ${profileForm(open.length?'Or make a new player':hostNew?'Your player':'Make your player')}
-  ${dropScene('join')}</div>
+  ${pickScene()}</div>
   ${bar(`${isHost?'<button class="btn" data-act="nav" data-v="">Just host</button>':'<button class="btn" data-act="home">Not now</button>'}<button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Joining…':hostNew?'Next: waiting room':'Join the game'}</button>`)}`;
 }
 function vMe(){
@@ -737,7 +757,8 @@ function vMe(){
   return `${hero('Your player','Edit me','Change your name, nickname, raccoon or photo. Everyone sees it straight away.','blue')}
   ${profileForm('Your player')}
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">New phone?</span><h2>Your rejoin link</h2><p class="small">Open it on another phone or browser to carry on as ${esc(f.name)}. Keep it to yourself: anyone with it can vote as you.</p><button class="btn wide" data-act="copy" data-v="${esc(link)}">Copy my rejoin link</button></div>
-  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Leave</span><h2>Leave this game</h2><p class="small">Takes you and your votes out of ${esc(S.group||'this game')}.</p><button class="btn" data-act="leave" ${busy?'disabled':''}>Leave the game</button></div></div>
+  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Leave</span><h2>Leave this game</h2><p class="small">Takes you and your votes out of ${esc(S.group||'this game')}.</p><button class="btn" data-act="leave" ${busy?'disabled':''}>Leave the game</button></div>
+  ${pickScene()}</div>
   ${bar(`<button class="btn" data-act="nav" data-v="">Back</button><button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Saving…':'Save'}</button>`)}`;
 }
 
@@ -809,14 +830,14 @@ function vPlay(){
   if(S.phase==='reveal')return vReveal(q,qn,card);
   // voting: pick someone, then wait for the others
   if(me&&(!myPick||changing)){
-    return `${card}<div><div class="lbl">Tap your pick</div><div class="tiles" data-r3="${S.friends.length%3}" data-r2="${S.friends.length%2}" role="radiogroup" aria-label="Pick one">${S.friends.map(f=>`<button class="tile" role="radio" aria-checked="${sel===f.id}" data-act="sel" data-id="${esc(f.id)}"><div class="ph" style="background:${tint(f)}">${face(f)}</div><div class="nm">${esc(f.name)}${nick(f)}</div></button>`).join('')}</div>${dropScene('v'+q.id)}</div></div>
+    return `${card}<div><div class="lbl">Tap your pick</div><div class="tiles" data-r3="${(S.friends.length+1)%3}" data-r2="${(S.friends.length+1)%2}" role="radiogroup" aria-label="Pick one">${S.friends.map(f=>`<button class="tile${f.id===me?' me':''}" role="radio" aria-checked="${sel===f.id}" data-act="sel" data-id="${esc(f.id)}"${f.id===me?' aria-label="'+esc(f.name)+' (you)"':''}>${f.id===me?'<span class="metag" aria-hidden="true">You</span>':''}<div class="ph" style="background:${tint(f)}">${face(f)}</div><div class="nm">${esc(f.name)}${f.id===me?' <span style="opacity:.6">(you)</span>':''}${nick(f)}</div></button>`).join('')}<button class="tile none" role="radio" aria-checked="${sel===NOBODY}" data-act="sel" data-id="${NOBODY}"><div class="ph" aria-hidden="true">🤷</div><div class="nm">Nobody<small>fits no one here</small></div></button></div>${dropScene('v'+q.id)}</div></div>
     ${bar(`${changing?'<button class="btn" data-act="keep">Keep my pick</button>':''}<button class="btn go" data-act="vote" ${!sel||busy?'disabled':''}>${busy?'Saving…':'Lock it in!'}</button>`)}`;
   }
   const voted=S.voted,left=players().filter(f=>!voted.includes(f.id)),here=left.filter(f=>!isAway(f.id)),mp=fr(myPick);
   return `${card}
   <div class="card panel" aria-live="polite"><span class="tag" style="background:var(--c3)">${me?'Vote locked in':'Votes coming in'}</span><h2>${here.length?'Waiting on everyone…':'Revealing…'}</h2>
-  ${mp?`<p class="small" style="margin:6px 0 0">Your pick: <b>${esc(mp.name)}</b></p>`:''}
-  <p class="small" style="margin:6px 0 0">${here.length?`Still deciding: <b>${esc(names(here))}</b>. `:''}Nobody sees the picks until everyone has voted, and who picked who comes out at the end.${left.length>here.length?' Phones asleep for a minute stop counting.':''}</p>
+  ${mp||myPick===NOBODY?`<p class="small" style="margin:6px 0 0">Your pick: <b>${esc(mp?mp.name:'Nobody')}</b></p>`:''}
+  <p class="small" style="margin:6px 0 0">${here.length?`Still deciding: <b>${esc(names(here))}</b>. `:''}Nobody sees the picks until everyone has voted. Then everyone can see who picked who.${left.length>here.length?' Phones asleep for a minute stop counting.':''}</p>
   ${statusCrowd(id=>voted.includes(id),'Deciding…',64)}
   ${hostRow(`<button class="btn btn-sm" data-act="revealnow" ${voted.length&&!busy?'':'disabled'}>Reveal now</button>`)}</div>
   ${guessCard()}</div>
@@ -825,11 +846,17 @@ function vPlay(){
 
 // the answer, on every phone at once; then everyone taps Ready
 function vReveal(q,qn,card){
-  const t=tallies(q),max=Math.max(0,...Object.values(t)),total=Object.values(t).reduce((a,b)=>a+b,0),mine=(S.votes[q.id]||{})[me];
-  const lead=S.friends.filter(f=>t[f.id]===max&&max>0),w=lead[0];
+  // "Nobody" wins only with more votes than anyone; level with a player, the player wins
+  const t=tallies(q),n0=nobodyN(q),pmax=Math.max(0,...Object.values(t)),noneWins=n0>pmax,max=Math.max(pmax,n0),total=Object.values(t).reduce((a,b)=>a+b,0)+n0,mine=(S.votes[q.id]||{})[me];
+  const lead=noneWins?[]:S.friends.filter(f=>t[f.id]===pmax&&pmax>0),w=lead[0];
   const rows=S.friends.slice().sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map(f=>{const n=t[f.id]||0,l=n===max&&n>0;
     return `<div class="rr"><div class="rh">${av(f,36)}<span class="n">${esc(f.name)}</span>${l?`<span class="tag" style="background:var(--c3)">${lead.length>1?'Tied':'Winner'}</span>`:''}${me&&f.id===mine?'<span class="tag" style="background:var(--c5);color:#fff">Your pick</span>':''}</div>
-    <div class="tr"><div class="pt"><div class="pf ${n?'':'z'}" style="width:${max?Math.round(n/max*100):0}%;background:var(${colr(f)})"></div></div><span class="cnt mono">${n}</span></div></div>`}).join('');
+    <div class="tr"><div class="pt"><div class="pf ${n?'':'z'}" style="width:${max?Math.round(n/max*100):0}%;background:var(${colr(f)})"></div></div><span class="cnt mono">${n}</span></div>${voterChips(q,f.id)}</div>`}).join('')
+    +(n0?`<div class="rr"><div class="rh"><span class="nb" aria-hidden="true">🤷</span><span class="n">Nobody</span>${noneWins?'<span class="tag" style="background:var(--c3)">Winner</span>':''}${me&&mine===NOBODY?'<span class="tag" style="background:var(--c5);color:#fff">Your pick</span>':''}</div>
+    <div class="tr"><div class="pt"><div class="pf" style="width:${Math.round(n0/max*100)}%;background:#9a9a9a"></div></div><span class="cnt mono">${n0}</span></div>${voterChips(q,NOBODY)}</div>`:'');
+  // on the result: who picked the winner, in one line
+  const byLine=noneWins?`Picked by ${names(pickedBy(q,NOBODY))}`:lead.length===1?`Picked by ${names(pickedBy(q,w.id).map(f=>f.id===w.id?{name:f.name+' (own vote)'}:f))}`
+    :lead.map(f=>{const by=pickedBy(q,f.id),self=by.some(x=>x.id===f.id),rest=by.filter(x=>x.id!==f.id);return [rest.length?`${names(rest)} picked ${f.name}`:'',self?`${f.name} picked themselves`:''].filter(Boolean).join(', ')}).join(' · ');
   const akas=lead.filter(f=>f.nick).map(f=>f.nick);
   // the squabble: tied raccoons fight; otherwise the winner's raccoon protests and another teases
   const lm=lead.map(f=>f.mascot).filter(k=>MASC[k]);
@@ -841,9 +868,9 @@ function vReveal(q,qn,card){
   const last=qn===S.questions.length-1,upNext=last?(S.firstCount?'one last thing':S.guessCount?'the guesses':'the results'):'the next question';
   const rd=S.ready,iReady=!!me&&rd.includes(me),pl=players(),wait=pl.filter(f=>!rd.includes(f.id)&&!isAway(f.id));
   return `${card}
-  <div class="card win">${fresh?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':lead.length?'The group has spoken':'No votes'}</span>${w?`<div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${esc(qSays(q.text,lead.length>1))}</p>`:'<p>Nobody voted on this one.</p>'}</div>
+  <div class="card win">${fresh?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':lead.length||noneWins?'The group has spoken':'No votes'}</span>${noneWins?`<div class="avatar" style="background:#fff;display:grid;place-items:center;font-size:72px" aria-hidden="true">🤷</div><h2>Nobody</h2><p>The group says this fits no one here.</p><p class="by">${esc(byLine)}</p>`:w?`<div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${esc(qSays(q.text,lead.length>1))}</p><p class="by">${esc(byLine)}</p>`:'<p>Nobody voted on this one.</p>'}</div>
   ${scene}
-  <div class="card res"><h3>The votes</h3>${rows}<div class="foot"><span class="mono">${total}/${pl.length}</span> players voted.</div></div>
+  <div class="card res${showPicks?' open':''}"><div class="rhd"><h3>The votes</h3>${total?`<button type="button" class="btn btn-sm" data-act="picks" aria-expanded="${showPicks}">${showPicks?'Hide names':'👀 Who picked who'}</button>`:''}</div>${rows}<div class="foot"><span class="mono">${total}/${pl.length}</span> players voted.</div></div>
   <div class="card panel" aria-live="polite"><span class="tag">Up next</span><h2>${rd.length?`${rd.length} of ${pl.length} ready`:'Ready when you are'}</h2>
   <p class="small" style="margin:6px 0 0">On to ${upNext} once everyone taps Ready.${rd.length&&wait.length?` Waiting on <b>${esc(names(wait))}</b>.`:''}</p>
   ${statusCrowd(id=>rd.includes(id),'Looking…',48)}
@@ -967,8 +994,8 @@ function vDone(){
   const socials=S.friends.filter(f=>f.claimed&&f.handle);
   const touch=socials.length?`<div class="card panel"><span class="tag" style="background:var(--c6)">Stay in touch</span><h2>Link up after</h2><div class="rows" style="margin-bottom:0">${socials.map(f=>`<div class="si">${av(f,48)}<div style="flex:1"><b>${esc(f.name)}</b><span class="small" style="display:block">${esc(f.handle)}</span></div></div>`).join('')}</div></div>`:'';
   const W=wrapUp(judged,shouts);
-  const verdicts=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t));const lead=S.friends.filter(f=>t[f.id]===max&&max>0);
-    return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">${esc(qShow(q.text))}</div><b>${lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes'}</b>${whoPicked(q)}</div></div>`}).join('');
+  const verdicts=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t)),none=nobodyN(q)>max;const lead=none?[]:S.friends.filter(f=>t[f.id]===max&&max>0);
+    return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">${esc(qShow(q.text))}</div><b>${none?'Nobody 🤷':lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes'}</b>${whoPicked(q)}</div></div>`}).join('');
   return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>That's a wrap!</h2><p class="small" style="margin:0">Maus Maus has the receipts.${isHost?' Tap Play again to go another round with new questions.':''}</p></div>${bird('orange','b')}</div>
   ${W.people}${W.stats}${touch}${ba}${board}${love}
   ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
@@ -976,12 +1003,19 @@ function vDone(){
   ${isHost?bar(`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`):''}`;
 }
 function tallies(q){const v=S.votes[q.id]||{},t={};for(const k in v){if(fr(k)&&fr(v[k]))t[v[k]]=(t[v[k]]||0)+1}return t}
+// who picked this player (or NOBODY) on a question
+const pickedBy=(q,id)=>{const v=S.votes[q.id]||{};return Object.keys(v).filter(k=>v[k]===id&&fr(k)).map(fr)};
+// small name chips under a vote bar; shown once someone taps "Who picked who"
+function voterChips(q,id){const by=pickedBy(q,id);return by.length?`<div class="vby">${by.map(f=>`<span class="vc">${av(f,22)}${esc(f.name)}${f.id===id?' (own vote)':''}</span>`).join('')}</div>`:''}
+// votes for "Nobody" on a question
+const nobodyN=q=>Object.entries(S.votes[q.id]||{}).filter(([k,p])=>p===NOBODY&&fr(k)).length;
 // under each verdict: "Esi & Ama picked Yaw · Yaw picked Ama", the most-picked first
 function whoPicked(q){
   const v=S.votes[q.id]||{},by={};
   for(const k in v){if(fr(k)&&fr(v[k]))(by[v[k]]=by[v[k]]||[]).push(fr(k))}
   const parts=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([id,vs])=>{const f=fr(id),self=vs.filter(x=>x.id===id),rest=vs.filter(x=>x.id!==id);
     return [rest.length?`${names(rest)} picked ${f.name}`:'',self.length?`${f.name} picked themselves`:''].filter(Boolean).join(', ')});
+  const nob=Object.keys(v).filter(k=>v[k]===NOBODY&&fr(k)).map(fr);if(nob.length)parts.push(`${names(nob)} picked nobody`);
   return parts.length?`<span class="picks">${esc(parts.join(' · '))}</span>`:'';
 }
 // the end of the game in numbers: a summary of each person, and the group's stats
@@ -992,8 +1026,10 @@ function wrapUp(judged,shouts){
   let agreed=0,ties=0;
   for(const q of qs){
     const v=S.votes[q.id]||{},t=tallies(q),max=Math.max(...Object.values(t)),lead=Object.keys(t).filter(id=>t[id]===max),n=Object.values(t).reduce((a,b)=>a+b,0);
-    if(lead.length>1)ties++;else if(n>=2&&max===n)agreed++;
-    lead.forEach(id=>P[id]&&P[id].wins.push({q,share:max/n,tie:lead.length>1}));
+    if(nobodyN(q)<=max){ // a question "Nobody" won has no winner
+      if(lead.length>1)ties++;else if(n>=2&&max===n&&!nobodyN(q))agreed++;
+      lead.forEach(id=>P[id]&&P[id].wins.push({q,share:max/n,tie:lead.length>1}));
+    }
     for(const k in v){const p=v[k];if(!P[k]||!P[p])continue;
       P[p].got++;P[p].from[k]=(P[p].from[k]||0)+1;P[k].gave[p]=(P[k].gave[p]||0)+1;P[k].cast++;
       if(t[p]===max)P[k].sync++;if(t[p]===1&&n>=4)P[k].alone++;if(p===k)P[k].self++}
@@ -1107,10 +1143,11 @@ app.addEventListener('click',async e=>{
   else if(act==='ctot'&&draft){catTotal(draft,+b.dataset.v);render()}
   else if(act==='cdeal'&&draft){const m=draft.mode,was=draft.questions.map(qkey);draft.questions=dealList(m,catCounts(m,draft.questions),draft.questions.filter(q=>catOf(m,q)<0));movePins(m,draft.questions,was);render();toast('Fresh questions dealt!')}
   else if(act==='create')createGame();
-  else if(act==='pmascot'){pdraft.mascot=b.dataset.v;pdraft.photo='';render()}
+  else if(act==='pmascot'){pdraft.mascot=b.dataset.v;pdraft.photo='';if(pickSc)pickSc.m='';render()}
   else if(act==='pnophoto'){pdraft.photo='';render()}
   else if(act==='claim'){if(busy)return;if(claimPick!==id){claimPick=id;render();return}claimPlayer(id)}
   else if(act==='sel'){sel=id;render()}
+  else if(act==='picks'){showPicks=!showPicks;ls.set('mlt-picks',showPicks?'1':'');render()}
   else if(act==='vote'){
     if(busy||!sel||!S.cur)return;
     const prev=myPick;myPick=sel;
