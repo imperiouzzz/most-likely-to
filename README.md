@@ -38,14 +38,14 @@ After the last question comes the **finale**. The guesses appear one at a time o
 - The **Knows the group best** scoreboard and the shoutouts.
 - **Who picked who**: every question's winner and exactly who voted for whom.
 
-The host can skip a guess or **Jump to the scores**. **Play again** takes everyone back to the waiting room with the votes and guesses cleared and fresh questions: the same number from each category, none the game has played yet (a category starts over once it runs out). The host's own questions and the Throwback Faves stay, and the Throwback Faves move to new places.
+The host can skip a guess or **Jump to the scores**. **Play again** opens a **Next round** screen for the host. Nothing played comes back: each category offers only the questions this game hasn't had, the Throwback Faves are for the first game only, and the host's own questions from last round stay out unless they tap **Bring back**. It starts with the same number of questions as last round, the freed places going to fresh ones from the same categories. The host can change how many come from each category (or the total) and add new questions, then taps **Start**. Everyone goes back to the waiting room with the votes and guesses cleared. When a category runs out, the others make up the number.
 
 **Icebreaker games**
 For people meeting for the first time, such as freshers or a new class. The questions are first impressions, going on how people look and come across, with a Ghanaian uni vibe and a bit of pidgin: SHS, campus life, food, outings and crushes, like "Who looks like they were the town kid in SHS?" or "Who looks like they say 'I dey come' and show up two hours later?". They are worded so anyone can be picked.
 
 The Friends questions come in 8 categories too: 🫂 Squad Roles, 🙈 Embarrassing Moments, ❤️ Love & Situationships, 💸 Money & Hustle, 🍲 Chop Life, 📱 Online Behaviour, 🎉 Outside & Vibes and 🔮 Future Predictions, 15 each.
 
-Both kinds also have ⭐ **Throwback Faves**, which are always in every game: who plays COD like a pro, who plays FIFA like a pro, who watched Kumkum Bhagya religiously, who woke up at 4am for Tinga Tinga Tales on Viasat 1. A shuffle never leaves one of them in the same place.
+Both kinds also have ⭐ **Throwback Faves**, which are always in the first game: who plays COD like a pro, who plays FIFA like a pro, who watched Kumkum Bhagya religiously, who woke up at 4am for Tinga Tinga Tales on Viasat 1. A shuffle never leaves one of them in the same place. Later rounds leave them out.
 
 The 104 Icebreaker questions come in 8 categories: 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, plus the 4 Throwback Faves: 20 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
 

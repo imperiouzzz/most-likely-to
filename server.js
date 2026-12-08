@@ -245,7 +245,7 @@ function clean(s) {
     phase, cur, ready, guesses, order, pairs, intros,
     introAt: Math.min(Math.max(0, Math.floor(Number(s.introAt) || 0)), intros.length),
     // starter questions this game has already played, so Play again deals new ones
-    played: (Array.isArray(s.played) ? s.played : []).map(t => str(t, 120)).filter(Boolean).slice(-MAX_QUESTIONS),
+    played: (Array.isArray(s.played) ? s.played : []).map(t => str(t, 120)).filter(Boolean).slice(-1000),
     fin: Math.min(Math.max(0, Math.floor(Number(s.fin) || 0)), order.length),
     finAt: Number(s.finAt) || 0,
     // when each player's phone last checked in (not saved); until then, count from when the game was loaded
@@ -491,6 +491,8 @@ function publicState(g) {
     st.votes = { ...g.votes }; delete st.votes[g.cur];
     st.voted = Object.keys(g.votes[g.cur] || {});
   }
+  // the starter questions already played, so the host's Next round screen can show what is left
+  if (g.phase === 'end') st.played = g.played || [];
   if (g.phase === 'finale' || g.phase === 'end') {
     const upTo = g.phase === 'end' ? g.order.length : g.fin + 1;
     st.finale = g.order.slice(0, upTo).map(id => itemOf(g, id)).filter(Boolean)
@@ -537,35 +539,41 @@ function resetGame(g) {
 // Play again: the same number from each category, but questions the game has not played yet (once a category
 // runs out it starts over). The host's own questions and the always-in ones stay, and an always-in one never
 // lands where it was last game.
-function redeal(g) {
+// The host can change the round first (opt, from the Play again screen): counts, a number per category;
+// keepOwn false drops their own questions (the always-in ones stay); add, new questions of their own.
+function redeal(g, opt = {}) {
   const pack = STARTER[g.mode === 'ice' ? 'ice' : 'friends'], key = t => String(t).toLowerCase();
-  if (!pack.cats.length) return false;
   const catOf = t => pack.cats.findIndex(c => c.questions.some(q => key(q) === key(t)));
-  const counts = pack.cats.map(() => 0), keep = [];
+  const pinKeys = new Set(pack.pins.flatMap(c => c.questions).map(key));
+  let counts = pack.cats.map(() => 0), keep = [];
   for (const q of g.questions) { const c = catOf(q.text); if (c >= 0) counts[c]++; else keep.push(q); }
-  if (!counts.some(Boolean)) return false;
+  const custom = Array.isArray(opt.counts) || opt.keepOwn === false || Array.isArray(opt.add);
+  // the always-in questions are for the first game only; without a plan from the host, their places go to fresh ones
+  const pinsOut = keep.filter(q => pinKeys.has(key(q.text))).length;
+  keep = keep.filter(q => !pinKeys.has(key(q.text)));
+  if (!custom && !counts.some(Boolean) && !pinsOut) return false;
+  if (Array.isArray(opt.counts) && opt.counts.length === pack.cats.length)
+    counts = opt.counts.map((n, i) => Math.min(Math.max(0, Math.floor(Number(n) || 0)), pack.cats[i].questions.length));
+  if (opt.keepOwn === false) keep = [];
+  if (Array.isArray(opt.add)) {
+    const have = new Set(keep.map(q => key(q.text)));
+    for (const t of opt.add.slice(0, MAX_QUESTIONS).map(qtext).filter(Boolean)) if (!have.has(key(t))) { have.add(key(t)); keep.push({ id: newId('q'), text: t }); }
+  }
   const was = g.questions.map(q => key(q.text));
-  let played = new Set((g.played || []).concat(was));
-  const fresh = [];
-  pack.cats.forEach((c, i) => {
-    if (!counts[i]) return;
-    let left = c.questions.filter(q => !played.has(key(q)));
-    if (left.length < counts[i]) { // this category is used up: start it over, still skipping the ones just played
-      for (const q of c.questions) if (!was.includes(key(q))) played.delete(key(q));
-      left = c.questions.filter(q => !played.has(key(q)));
-    }
-    const pick = shuffle(left).slice(0, counts[i]);
-    if (pick.length < counts[i]) pick.push(...shuffle(c.questions.filter(q => !pick.includes(q))).slice(0, counts[i] - pick.length));
-    fresh.push(...pick.map(text => ({ id: newId('q'), text })));
-  });
-  const out = shuffle(keep.concat(fresh)), pins = new Set(pack.pins.flatMap(c => c.questions).map(key));
-  out.forEach((q, i) => {
-    const k = key(q.text);
-    if (!pins.has(k) || was[i] !== k) return;
-    const js = out.map((_, j) => j).filter(j => j !== i && was[j] !== k && was[i] !== key(out[j].text));
-    if (js.length) { const j = js[crypto.randomInt(js.length)]; [out[i], out[j]] = [out[j], out[i]]; }
-  });
-  g.played = [...played].concat(fresh.map(q => key(q.text))).slice(-MAX_QUESTIONS);
+  // a starter question this game has played never comes back
+  const played = new Set((g.played || []).concat(was));
+  const left = pack.cats.map(c => shuffle(c.questions.filter(q => !played.has(key(q))))), picked = pack.cats.map(() => []);
+  let short = custom ? 0 : pinsOut;
+  pack.cats.forEach((c, i) => { picked[i] = left[i].splice(0, counts[i]); short += counts[i] - picked[i].length; });
+  // a category that ran out: make up the number from the others, the ones in use first, evenly
+  while (short > 0) {
+    const open = pack.cats.map((_, j) => j).filter(j => left[j].length); if (!open.length) break;
+    const used = open.filter(j => counts[j] > 0), pool = used.length ? used : open, lo = Math.min(...pool.map(j => picked[j].length));
+    const j = pool.find(k => picked[k].length === lo); picked[j].push(left[j].shift()); short--;
+  }
+  const fresh = picked.flat().map(text => ({ id: newId('q'), text }));
+  const out = shuffle(keep.concat(fresh)).slice(0, MAX_QUESTIONS);
+  g.played = [...played].concat(fresh.map(q => key(q.text))).slice(-1000);
   g.questions = out;
   return true;
 }
@@ -758,7 +766,12 @@ const server = http.createServer(async (req, res) => {
           }
           case 'kick': dropFriend(g, String(b.id)); break;
           case 'reset': resetGame(g); break;
-          case 'again': redeal(g); resetGame(g); break;
+          case 'again': {
+            const before = g.questions, played = g.played;
+            redeal(g, b.round && typeof b.round === 'object' ? b.round : {});
+            if (!g.questions.length) { g.questions = before; g.played = played; return send(res, 400, { error: 'no_questions', ...reply(g, req) }); }
+            resetGame(g); break;
+          }
           case 'start':
             if (g.started) return send(res, 200, reply(g, req));
             Object.assign(g, { started: true, phase: 'vote', cur: (g.questions[0] || {}).id || '', ready: {}, pairs: [], intros: [], introAt: 0 });

@@ -619,6 +619,7 @@ async function route(){
   // before the start the host sits in the waiting room and players wait; afterwards everyone plays
   if(v==='host'&&isHost)view='host';
   else if(v==='invite')view='invite';
+  else if(v==='again'&&isHost&&S.phase==='end')view='again';
   else if(v==='me'&&me)view='me';
   else if(v==='join'&&!me)view='join';
   else if(isHost&&!S.started)view='lobby';
@@ -891,7 +892,7 @@ function vIntro(){
   const ids=S.intros||[],i=S.introAt||0,f=fr(ids[i]);
   if(!f)return `<p class="small">Getting the introductions ready…</p></div>`;
   const mine=f.id===me,next=fr(ids[i+1]);
-  return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">Before we begin</span><h2>Introductions</h2><p class="small" style="margin:0">One at a time, say hi to the group: your name, what you do, anything you like. Your card is on everyone's phone.</p></div>${bird('pink','a')}</div>
+  return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">Introductions</span><h2>Say hi 👋</h2><p class="small" style="margin:0">One at a time, say hi to the group: your name, what you do, anything you like. Your card is on everyone's phone.</p></div>${bird('pink','a')}</div>
   <div class="card fin intro" aria-live="polite"><span class="tag">Say hi · ${i+1} of ${ids.length}</span>
   <div class="duo">${av(f,120)}</div>
   <h2 class="who">${esc(f.name)}</h2>${f.nick?`<p class="say">aka ${esc(f.nick)}</p>`:''}
@@ -1076,7 +1077,52 @@ function wrapUp(judged,shouts){
 
 const vLoading=()=>`<p class="small">Loading…</p></div>`;
 const vError=()=>`${hero('Uh oh','Can\'t reach the game','Her-Frank checked twice. Check your connection and try again.','blue')}<button class="btn go wide" data-act="retry">Try again</button></div>`;
-const VIEWS={home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,lobby:vLobby,wait:vWait,play:vPlay,loading:vLoading,error:vError};
+// Play again: the host sets up the next round. Last round's mix to start with; fresh questions are dealt on the server.
+let nr=null;
+// Nothing played comes back: each category offers only what is left, the Throwback Faves are first-game only,
+// and the host's own questions from last round stay out unless they bring them back.
+function nrInit(){
+  const m=S.mode,cats=catsOf(m),txt=S.questions.map(q=>q.text),pins=new Set(pinsOf(m).map(qkey));
+  const seen=new Set((S.played||[]).concat(txt.map(t=>t.toLowerCase())));
+  const left=cats.map(c=>c.questions.filter(q=>!seen.has(q.toLowerCase())).length),last=catCounts(m,txt);
+  nr={code,left,last,own:txt.filter(t=>catOf(m,t)<0&&!pins.has(qkey(t))),hadPins:txt.some(t=>pins.has(qkey(t))),add:[],counts:last.map((n,i)=>Math.min(n,left[i]))};
+  nr.keepOwn=!left.some(Boolean); // with nothing left to deal, last round's own questions are all there is
+  nrTopUp(txt.length); // the same number as last round: freed places go to fresh questions, from the categories used first
+  nr.first=nr.counts.slice();nr.firstOwn=nr.keepOwn;
+}
+function nrTopUp(want){
+  const ids=catsOf(S.mode).map((_,i)=>i);
+  while(nrTotal()<want){const open=ids.filter(i=>nr.counts[i]<nr.left[i]);if(!open.length)break;
+    const used=open.filter(i=>nr.last[i]>0),pool=used.length?used:open,lo=Math.min(...pool.map(i=>nr.counts[i])),lows=pool.filter(i=>nr.counts[i]===lo);
+    nr.counts[lows[Math.floor(Math.random()*lows.length)]]++}
+}
+const nrFixed=()=>(nr.keepOwn?nr.own.length:0)+nr.add.length;
+const nrTotal=()=>nrFixed()+nr.counts.reduce((a,b)=>a+b,0);
+// a total: spread over the categories in use (all of them when none are)
+function nrSpread(want){
+  const cats=catsOf(S.mode),n=cats.map(()=>0),use=cats.map((_,i)=>i).filter(i=>nr.counts[i]>0),ids=use.length?use:cats.map((_,i)=>i);
+  for(let left=Math.max(0,want-nrFixed());left>0;left--){const open=ids.filter(i=>n[i]<nr.left[i]);if(!open.length)break;const lo=Math.min(...open.map(i=>n[i])),pool=open.filter(i=>n[i]===lo);n[pool[Math.floor(Math.random()*pool.length)]]++}
+  nr.counts=n;
+}
+function vAgain(){
+  if(!nr||nr.code!==code)nrInit();
+  const cats=catsOf(S.mode),tot=nrTotal(),most=nrFixed()+nr.left.reduce((a,b)=>a+b,0),same=nr.counts.join()===nr.first.join()&&nr.keepOwn===nr.firstOwn&&!nr.add.length;
+  const sizes=[10,15,20,30].filter(x=>x<most&&x>=nrFixed());
+  const catsCard=cats.length?`<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Questions</span><h2>From each category</h2><p class="small" style="margin:0">${same?'Same number as last round. ':''}Change how many from each, or pick a total. Only questions you haven't played yet.${nr.hadPins?' ⭐ The Throwback Faves were for the first game, so they\'re out now.':''}${most>nrFixed()?'':' You\'ve played every question in the categories: add your own below.'}</p>
+    <div class="cattot"><b>Total</b><div class="step">${stepBtn('nrtot','-',tot-1,tot<=Math.max(1,nrFixed()),'One question fewer')}<output aria-live="polite">${tot}</output>${stepBtn('nrtot','+',tot+1,tot>=most,'One more question')}</div></div>
+    <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="nrtot" data-v="${x}" aria-pressed="${tot===x}">${x}</button>`).join('')}<button type="button" data-act="nrtot" data-v="${most}" aria-pressed="${tot===most}">All ${most}</button></div>
+    <div class="rows">${cats.map((c,i)=>`<div class="cat${nr.counts[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small class="of">${nr.left[i]?`${nr.counts[i]} of ${nr.left[i]} left${nr.counts[i]!==nr.first[i]?` (was ${nr.first[i]})`:''}`:'All played'}</small></div>
+    <div class="step">${stepBtn('nrdrop','-',i,!nr.counts[i],'One fewer from '+c.name)}<output>${nr.counts[i]}</output>${stepBtn('nradd','+',i,nr.counts[i]>=nr.left[i],'One more from '+c.name)}</div></div>`).join('')}</div>
+    ${same?'':'<button type="button" class="btn btn-sm" data-act="nrsame">Back to the same mix</button>'}</div>`:'';
+  const ownCard=`<div class="card panel"><span class="tag" style="background:var(--c6)">Your own</span><h2>Add your own questions</h2>
+    ${nr.own.length?`<div class="acts" style="margin:4px 0 12px"><button type="button" class="btn btn-sm" data-act="nrown" aria-pressed="${nr.keepOwn}">${nr.keepOwn?'✓ Bringing back':'Bring back'} your ${nr.own.length} from last round</button></div>`:''}
+    ${nr.add.length?`<div class="rows">${nr.add.map((q,i)=>`<div class="qr"><span class="input" style="display:block">${esc(q)}</span><button class="btn btn-sm" type="button" data-act="nrdel" data-i="${i}">Remove</button></div>`).join('')}</div>`:''}
+    <form class="add" data-form="nradd"><input class="input" type="text" name="n" placeholder="${S.mode==='ice'?'e.g. bring a speaker to every outing':'e.g. eat the last slice of pizza'}" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>`;
+  return `${hero('Play again','Next round','Same crew, fresh questions: nothing from earlier rounds comes back. Change the mix first if you like.','orange','background:var(--c3)')}
+  ${catsCard}${ownCard}</div>
+  ${bar(`<button class="btn" data-act="nav" data-v="">Back</button><button class="btn go" data-act="againgo" ${busy||!tot?'disabled':''}>${busy?'Dealing…':`Start (${tot})`}</button>`)}`;
+}
+const VIEWS={home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,lobby:vLobby,wait:vWait,play:vPlay,loading:vLoading,error:vError,again:vAgain};
 
 // which screen is up: the view, and in a game the step everyone is on
 const screenKey=()=>view+'|'+(S?[S.started,S.phase,S.cur,S.fin,S.introAt].join():'');
@@ -1174,7 +1220,18 @@ app.addEventListener('click',async e=>{
   else if(act==='delq')hostOp('delq',{id});
   else if(act==='kick'){if(confirmBtn(b,'Tap again'))hostOp('kick',{id})}
   else if(act==='reset'){if(!busy&&confirmBtn(b,'Tap again: back to the waiting room')&&await hostOp('reset')){toast('Back to the waiting room!');go(code,'',true)}}
-  else if(act==='again'){const was=S.questions.map(q=>q.text).join('\n');if(!busy&&confirmBtn(b,'Tap again: new round, new questions')&&await hostOp('again')){toast(S.questions.map(q=>q.text).join('\n')!==was?'New round, fresh questions!':'Back to the waiting room!');go(code,'',true)}}
+  else if(act==='again'){nr=null;go(code,'again')}
+  else if(act==='nrtot'){nrSpread(+b.dataset.v);render()}
+  else if(act==='nradd'){const i=+b.dataset.v;if(nr.counts[i]<nr.left[i])nr.counts[i]++;render()}
+  else if(act==='nrdrop'){const i=+b.dataset.v;if(nr.counts[i])nr.counts[i]--;render()}
+  else if(act==='nrsame'){nr.counts=nr.first.slice();nr.keepOwn=nr.firstOwn;nr.add=[];render()}
+  else if(act==='nrown'){nr.keepOwn=!nr.keepOwn;render()}
+  else if(act==='nrdel'){nr.add.splice(+b.dataset.i,1);render()}
+  else if(act==='againgo'){
+    if(busy||!nr)return;
+    const ok=await hostOp('again',{round:{counts:nr.counts,keepOwn:nr.keepOwn,add:nr.add}});
+    if(ok){nr=null;toast(`New round: ${S.questions.length} fresh questions!`);go(code,'',true)}
+  }
   else if(act==='delgame'){
     if(!confirmBtn(b,'Tap again: deletes it for everyone'))return;
     const d=await call(`/api/g/${code}/host`,{op:'delete'});
@@ -1223,6 +1280,11 @@ app.addEventListener('submit',async e=>{
     const d=await call(`/api/g/${code}/impression`,{text});
     if(d){adopt(d);idraft='';toast('Locked in!')}
     render();return;
+  }
+  if(kind==='nradd'){
+    const t=fm.n.value.trim();if(!t||!nr)return;
+    if(!nr.add.some(x=>x.toLowerCase()===t.toLowerCase()))nr.add.push(t);
+    fm.n.value='';render();return;
   }
   if(kind==='reply'){
     const it=S.finale[S.fin];if(busy||!it)return;
