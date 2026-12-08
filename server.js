@@ -40,11 +40,11 @@ const AWAY_MS = (Number(process.env.AWAY_SECONDS) || 60) * 1000; // AWAY_SECONDS
 const VERDICT_MS = 5000;
 // the game moves through these together: everyone votes, sees the result, then the next question;
 // after the last one come the guesses about each other, then the scores
-// icebreaker games add 'first' (everyone writes a first impression of one person) before the questions,
-// and 'now' (what they think of that person now) after them
-const PHASES = ['first', 'vote', 'reveal', 'now', 'finale', 'end'];
+// icebreaker games add 'intro' (each player in turn says hi to the group) and 'first' (everyone writes a first
+// impression of one person) before the questions, and 'now' (what they think of that person now) after them
+const PHASES = ['intro', 'first', 'vote', 'reveal', 'now', 'finale', 'end'];
 // what players guess about each other while they wait ("g": the friend says right or wrong),
-// and shoutouts ("s": nice things the friend just gets to read and heart); the page has the wording
+// and shoutouts ("s": nice things the friend reads and answers with a short reply); the page has the wording
 const PROMPTS = {
   bday: 'g', color: 'g', food: 'g', drink: 'g', snack: 'g', movie: 'g', song: 'g', trip: 'g', kid: 'g', fear: 'g', sign: 'g', app: 'g', best: 's', words: 's', memory: 's',
   course: 'g', home: 'g', shs: 'g', chop: 'g', artiste: 'g', talent: 'g', night: 'g', hall: 'g', vibe: 'g', first: 's', study: 's'
@@ -78,19 +78,23 @@ const qtext = v => str(v, 200).replace(/^who('s| is)? most likely to\s*/i, '').r
 
 // starter questions offered to every new host, from seed.json: "questions" for friends, "icebreaker" for people who just met.
 // Either list can be plain questions, or categories ({name, emoji, about, questions}) the host deals a random mix from.
+// A category with "always": true is not dealt from: its questions ("pins") go into every game, at random places.
 function readStarter() {
   const tidy = list => (Array.isArray(list) ? list : []).map(q => qtext(typeof q === 'string' ? q : q && q.text)).filter(Boolean).slice(0, MAX_QUESTIONS);
   const read = list => {
-    if (!Array.isArray(list) || !list.some(c => c && Array.isArray(c.questions))) return { list: tidy(list), cats: [] };
-    const cats = list.filter(c => c && Array.isArray(c.questions)).slice(0, 30)
-      .map(c => ({ name: str(c.name, 60) || 'Questions', emoji: str(c.emoji, 16), about: str(c.about, 160), questions: [...new Set(tidy(c.questions))] }))
-      .filter(c => c.questions.length);
-    return { list: [...new Set(cats.flatMap(c => c.questions))].slice(0, MAX_QUESTIONS), cats };
+    if (!Array.isArray(list) || !list.some(c => c && Array.isArray(c.questions))) return { list: tidy(list), cats: [], pins: [] };
+    const all = list.filter(c => c && Array.isArray(c.questions)).slice(0, 30)
+      .map(c => ({ name: str(c.name, 60) || 'Questions', emoji: str(c.emoji, 16), about: str(c.about, 160), always: c.always === true, questions: [...new Set(tidy(c.questions))] }));
+    const pinned = new Set();
+    const pins = all.filter(c => c.always).map(c => ({ ...c, questions: c.questions.filter(q => !pinned.has(q) && pinned.add(q)).slice(0, 20) })).filter(c => c.questions.length);
+    const cats = all.filter(c => !c.always).map(c => ({ ...c, questions: c.questions.filter(q => !pinned.has(q)) })).filter(c => c.questions.length);
+    for (const c of pins.concat(cats)) delete c.always;
+    return { list: [...new Set(pins.concat(cats).flatMap(c => c.questions))].slice(0, MAX_QUESTIONS), cats, pins };
   };
   try {
     const s = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8'));
     return { friends: read(s.questions || (s.state && s.state.questions)), ice: read(s.icebreaker) };
-  } catch (e) { console.error('Could not read seed.json:', e.message); return { friends: { list: [], cats: [] }, ice: { list: [], cats: [] } }; }
+  } catch (e) { console.error('Could not read seed.json:', e.message); return { friends: { list: [], cats: [], pins: [] }, ice: { list: [], cats: [], pins: [] } }; }
 }
 const STARTER = readStarter();
 
@@ -185,6 +189,7 @@ function clean(s) {
       nick: str(f.nick, 40),
       mascot: MASCOTS.includes(f.mascot) ? f.mascot : '',
       photo: okPhoto(f.photo) ? f.photo : '',
+      handle: str(f.handle, 40), // icebreaker: an @handle or two, so people can link up after
       tok: typeof f.tok === 'string' && /^[a-f0-9]{64}$/.test(f.tok) ? f.tok : ''
     };
   }).filter(f => !ids.has(f.id) && ids.add(f.id));
@@ -203,7 +208,10 @@ function clean(s) {
     x = x && typeof x === 'object' ? x : {};
     const out = { id: str(x.id, 40) || newId('g'), by: str(x.by, 40), about: str(x.about, 40), k: str(x.k, 12) };
     if (x.skip) out.skip = true;
-    else { out.a = str(x.a, 80); out.ok = typeof x.ok === 'boolean' ? x.ok : null; }
+    else {
+      out.a = str(x.a, 80); out.ok = typeof x.ok === 'boolean' ? x.ok : null;
+      const r = str(x.r, 120); if (r) out.r = r; // the friend's reply to a shoutout
+    }
     return out;
   }).filter(x => ids.has(x.by) && ids.has(x.about) && x.by !== x.about && PROMPTS[x.k] && (x.skip || x.a) && !gids.has(x.id) && gids.add(x.id));
   // first impressions in icebreaker games: by writes about about, before (a) and after (b) the questions
@@ -220,6 +228,9 @@ function clean(s) {
     const q = questions.find(q => Object.keys(votes[q.id] || {}).length < friends.length) || questions[0];
     cur = q ? q.id : ''; phase = 'vote';
   }
+  // icebreaker introductions: the players in the order they say hi, and whose turn it is
+  const intros = (Array.isArray(s.intros) ? s.intros : []).filter(id => ids.has(id)).slice(0, MAX_FRIENDS);
+  if (phase === 'intro' && !intros.length) phase = 'vote';
   const ready = {};
   if (s.ready && typeof s.ready === 'object') for (const id in s.ready) if (ids.has(id)) ready[id] = true;
   return {
@@ -229,7 +240,10 @@ function clean(s) {
     // a new game waits in its waiting room until the host starts it; games saved before there was one count as started
     started: s.started !== false,
     mode: modeOf(s.mode),
-    phase, cur, ready, guesses, order, pairs,
+    phase, cur, ready, guesses, order, pairs, intros,
+    introAt: Math.min(Math.max(0, Math.floor(Number(s.introAt) || 0)), intros.length),
+    // starter questions this game has already played, so Play again deals new ones
+    played: (Array.isArray(s.played) ? s.played : []).map(t => str(t, 120)).filter(Boolean).slice(-MAX_QUESTIONS),
     fin: Math.min(Math.max(0, Math.floor(Number(s.fin) || 0)), order.length),
     finAt: Number(s.finAt) || 0,
     // when each player's phone last checked in (not saved); until then, count from when the game was loaded
@@ -239,7 +253,8 @@ function clean(s) {
 const serialize = g => JSON.stringify({
   code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, mode: g.mode,
   friends: g.friends, questions: g.questions, votes: g.votes,
-  phase: g.phase, cur: g.cur, ready: g.ready, guesses: g.guesses, pairs: g.pairs, order: g.order, fin: g.fin, finAt: g.finAt
+  phase: g.phase, cur: g.cur, ready: g.ready, guesses: g.guesses, pairs: g.pairs, order: g.order, fin: g.fin, finAt: g.finAt,
+  intros: g.intros, introAt: g.introAt, played: g.played
 });
 
 async function getGame(code) {
@@ -378,6 +393,14 @@ function startFirsts(g) {
   g.pairs = ps.length < 2 ? [] : ps.map((f, i) => ({ id: newId('p'), by: f.id, about: ps[(i + 1) % ps.length].id, a: '', b: '', ok: null }));
   if (g.pairs.length) g.phase = 'first';
 }
+// icebreaker: before anything else, each player in turn says hi to the group (in the order they joined)
+function startIntros(g) {
+  const ps = players(g);
+  g.intros = ps.length < 2 ? [] : ps.map(f => f.id); g.introAt = 0;
+  if (g.intros.length) g.phase = 'intro';
+}
+// after the introductions: first impressions if there are any to write, else straight to the questions
+function endIntros(g) { g.introAt = g.intros.length; g.phase = g.pairs.length ? 'first' : 'vote'; }
 function nextQuestion(g) {
   const i = g.questions.findIndex(q => q.id === g.cur), next = g.questions[i + 1];
   g.ready = {};
@@ -393,7 +416,13 @@ function tick(g) {
   let moved = false;
   for (let guard = 0; guard < 50; guard++) {
     const now = Date.now();
-    if (g.phase === 'first') {
+    if (g.phase === 'intro') {
+      // whoever is up has left the game: on to the next person. A phone that locks while its owner talks
+      // (or listens) does not count: the person taps Done, or the host taps Next person
+      if (g.introAt >= g.intros.length) endIntros(g);
+      else if (!g.friends.some(x => x.id === g.intros[g.introAt] && x.tok)) g.introAt++;
+      else break;
+    } else if (g.phase === 'first') {
       if (!allDone(g, f => { const p = pairBy(g, f.id); return !p || !!p.a; })) break;
       g.phase = 'vote';
     } else if (g.phase === 'now') {
@@ -446,12 +475,13 @@ function promptFor(g, me) {
 function publicState(g) {
   const st = {
     group: g.group,
-    friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, claimed: !!f.tok })),
+    friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, handle: f.handle, claimed: !!f.tok })),
     questions: g.questions, votes: g.votes, started: g.started, mode: g.mode,
     phase: g.phase, cur: g.cur, ready: Object.keys(g.ready),
     guessCount: g.guesses.filter(x => !x.skip).length,
     firstCount: g.pairs.filter(x => x.a).length
   };
+  if (g.phase === 'intro') { st.intros = g.intros; st.introAt = g.introAt; }
   // who has written their first impression (or what they think now); players without one count as done
   if (g.phase === 'first') st.pairDone = players(g).filter(f => { const p = pairBy(g, f.id); return !p || p.a; }).map(f => f.id);
   if (g.phase === 'now') st.pairDone = players(g).filter(f => { const p = pairBy(g, f.id); return !p || !p.a || p.b; }).map(f => f.id);
@@ -462,7 +492,7 @@ function publicState(g) {
   if (g.phase === 'finale' || g.phase === 'end') {
     const upTo = g.phase === 'end' ? g.order.length : g.fin + 1;
     st.finale = g.order.slice(0, upTo).map(id => itemOf(g, id)).filter(Boolean)
-      .map(x => (x.k ? { id: x.id, by: x.by, about: x.about, k: x.k, a: x.a, ok: x.ok } : { id: x.id, by: x.by, about: x.about, k: 'pair', a: x.a, b: x.b, ok: x.ok }));
+      .map(x => (x.k ? { id: x.id, by: x.by, about: x.about, k: x.k, a: x.a, ok: x.ok, r: x.r || '' } : { id: x.id, by: x.by, about: x.about, k: 'pair', a: x.a, b: x.b, ok: x.ok }));
     st.fin = g.fin; st.finTotal = g.order.length;
   }
   return st;
@@ -486,6 +516,8 @@ function dropFriend(g, id) {
   g.friends = g.friends.filter(f => f.id !== id);
   for (const q in g.votes) { const v = g.votes[q]; delete v[id]; for (const k in v) if (v[k] === id) delete v[k]; }
   delete g.ready[id]; g.live.delete(id);
+  const at = g.intros.indexOf(id);
+  if (at >= 0) { g.intros.splice(at, 1); if (at < g.introAt) g.introAt--; }
   // their guesses go too; the finale keeps its place
   const gone = new Set(g.guesses.concat(g.pairs).filter(x => x.by === id || x.about === id).map(x => x.id));
   if (!gone.size) return;
@@ -498,13 +530,49 @@ function dropFriend(g, id) {
 }
 // back to the waiting room with a clean slate: same players and questions
 function resetGame(g) {
-  Object.assign(g, { votes: {}, guesses: [], pairs: [], order: [], fin: 0, finAt: 0, ready: {}, phase: 'vote', cur: (g.questions[0] || {}).id || '', started: false });
+  Object.assign(g, { votes: {}, guesses: [], pairs: [], order: [], fin: 0, finAt: 0, ready: {}, intros: [], introAt: 0, phase: 'vote', cur: (g.questions[0] || {}).id || '', started: false });
+}
+// Play again: the same number from each category, but questions the game has not played yet (once a category
+// runs out it starts over). The host's own questions and the always-in ones stay, and an always-in one never
+// lands where it was last game.
+function redeal(g) {
+  const pack = STARTER[g.mode === 'ice' ? 'ice' : 'friends'], key = t => String(t).toLowerCase();
+  if (!pack.cats.length) return false;
+  const catOf = t => pack.cats.findIndex(c => c.questions.some(q => key(q) === key(t)));
+  const counts = pack.cats.map(() => 0), keep = [];
+  for (const q of g.questions) { const c = catOf(q.text); if (c >= 0) counts[c]++; else keep.push(q); }
+  if (!counts.some(Boolean)) return false;
+  const was = g.questions.map(q => key(q.text));
+  let played = new Set((g.played || []).concat(was));
+  const fresh = [];
+  pack.cats.forEach((c, i) => {
+    if (!counts[i]) return;
+    let left = c.questions.filter(q => !played.has(key(q)));
+    if (left.length < counts[i]) { // this category is used up: start it over, still skipping the ones just played
+      for (const q of c.questions) if (!was.includes(key(q))) played.delete(key(q));
+      left = c.questions.filter(q => !played.has(key(q)));
+    }
+    const pick = shuffle(left).slice(0, counts[i]);
+    if (pick.length < counts[i]) pick.push(...shuffle(c.questions.filter(q => !pick.includes(q))).slice(0, counts[i] - pick.length));
+    fresh.push(...pick.map(text => ({ id: newId('q'), text })));
+  });
+  const out = shuffle(keep.concat(fresh)), pins = new Set(pack.pins.flatMap(c => c.questions).map(key));
+  out.forEach((q, i) => {
+    const k = key(q.text);
+    if (!pins.has(k) || was[i] !== k) return;
+    const js = out.map((_, j) => j).filter(j => j !== i && was[j] !== k && was[i] !== key(out[j].text));
+    if (js.length) { const j = js[crypto.randomInt(js.length)]; [out[i], out[j]] = [out[j], out[i]]; }
+  });
+  g.played = [...played].concat(fresh.map(q => key(q.text))).slice(-MAX_QUESTIONS);
+  g.questions = out;
+  return true;
 }
 function applyProfile(f, b) {
   const name = str(b.name, 40);
   if (name) f.name = name;
   if (typeof b.nick === 'string') f.nick = str(b.nick, 40);
   if (MASCOTS.includes(b.mascot)) f.mascot = b.mascot;
+  if (typeof b.handle === 'string') f.handle = str(b.handle, 40);
   if (b.photo === '') f.photo = '';
   else if (okPhoto(b.photo)) f.photo = b.photo;
 }
@@ -596,14 +664,14 @@ function serveStatic(req, res) {
 }
 
 // ---------- routes ----------
-const GAME_ROUTE = /^\/api\/g\/([A-Za-z0-9]{6})(?:\/(join|me|leave|vote|ready|guess|impression|judge|host))?$/;
+const GAME_ROUTE = /^\/api\/g\/([A-Za-z0-9]{6})(?:\/(join|me|leave|vote|ready|guess|impression|judge|intro|host))?$/;
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
     if (p === '/api/info' && req.method === 'GET') {
-      return send(res, 200, { pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null });
+      return send(res, 200, { pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null });
     }
 
     // host a new game
@@ -644,9 +712,11 @@ const server = http.createServer(async (req, res) => {
         } else {
           if (g.friends.length >= MAX_FRIENDS) return send(res, 409, { error: 'game_full' });
           if (!str(b.name, 40)) return send(res, 400, { error: 'name_required' });
-          f = { id: newId('f'), name: '', nick: '', mascot: '', photo: '', tok: '' };
+          f = { id: newId('f'), name: '', nick: '', mascot: '', photo: '', handle: '', tok: '' };
           applyProfile(f, b);
           g.friends.push(f);
+          // joined during the introductions: they get a turn at the end
+          if (g.phase === 'intro') g.intros.push(f.id);
         }
         const token = newToken();
         f.tok = hash(token);
@@ -686,10 +756,11 @@ const server = http.createServer(async (req, res) => {
           }
           case 'kick': dropFriend(g, String(b.id)); break;
           case 'reset': resetGame(g); break;
+          case 'again': redeal(g); resetGame(g); break;
           case 'start':
             if (g.started) return send(res, 200, reply(g, req));
-            Object.assign(g, { started: true, phase: 'vote', cur: (g.questions[0] || {}).id || '', ready: {}, pairs: [] });
-            if (g.mode === 'ice') startFirsts(g);
+            Object.assign(g, { started: true, phase: 'vote', cur: (g.questions[0] || {}).id || '', ready: {}, pairs: [], intros: [], introAt: 0 });
+            if (g.mode === 'ice') { startFirsts(g); startIntros(g); }
             break;
           // the host can move the group on without waiting for everyone
           case 'reveal':
@@ -699,9 +770,14 @@ const server = http.createServer(async (req, res) => {
             break;
           case 'next':
             if (g.phase === 'reveal') nextQuestion(g);
+            else if (g.phase === 'intro') g.introAt++;
             else if (g.phase === 'first') g.phase = 'vote';
             else if (g.phase === 'now') toFinale(g);
             else return send(res, 200, reply(g, req));
+            break;
+          case 'skipintros':
+            if (g.phase !== 'intro') return send(res, 200, reply(g, req));
+            endIntros(g);
             break;
           case 'skipguess':
             if (g.phase !== 'finale' || (b.id && b.id !== g.order[g.fin])) return send(res, 200, reply(g, req));
@@ -769,11 +845,20 @@ const server = http.createServer(async (req, res) => {
         changed(g); tick(g);
         return send(res, 200, reply(g, req));
       }
+      if (action === 'intro') {
+        // the person saying hi is done: on to the next one (at says whose turn they were on, so a double tap counts once)
+        if (g.phase !== 'intro' || g.intros[g.introAt] !== me.id || Number(b.at) !== g.introAt) return send(res, 200, reply(g, req));
+        g.introAt++;
+        changed(g); tick(g);
+        return send(res, 200, reply(g, req));
+      }
       if (action === 'judge') {
-        // only the friend a guess is about says whether it is right, once, while it is on screen
+        // only the friend a guess is about says whether it is right, once, while it is on screen;
+        // a shoutout is answered with a short reply instead
         const it = g.phase === 'finale' ? finaleItem(g) : null;
         if (!it || it.id !== b.id || it.about !== me.id || it.ok !== null) return send(res, 409, { error: 'too_late', ...reply(g, req) });
         it.ok = !!b.ok; g.finAt = Date.now();
+        if (it.k && PROMPTS[it.k] === 's') { it.ok = true; const r = str(b.reply, 120); if (r) it.r = r; }
         changed(g);
         return send(res, 200, reply(g, req));
       }

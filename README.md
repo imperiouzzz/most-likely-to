@@ -9,7 +9,7 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 **Hosting**
 1. Open the site and tap **Host a game**.
 2. Pick the kind of game: **Friends** for a crew that knows each other, or **Icebreaker** for people who just met (see below). Then name the group and choose the questions. The list starts with that kind's questions from `seed.json`, and you can change, remove or add to them.
-3. Tap **Create game**, then make your own player. Tap **Just host** if you only want to run the game.
+3. Tap **Create game**, then make your own player. Tap **Just host** if you only want to run the game (in Friends and Icebreaker games alike).
 4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
@@ -32,15 +32,27 @@ A phone that hasn't checked in for about a minute (locked, or its owner wandered
 **Guessing about each other**
 While you wait, you get a prompt about another player, such as "When is Kofi's birthday?" or "What's Ama's favourite colour?". Type a guess and tap **Save**, or tap **Skip**. The prompts take turns over everyone, so each player gets guessed about. About one in four is a shoutout instead, like "What's your favourite thing about Ama?". Nobody sees the guesses until the end.
 
-After the last question comes the **finale**. The guesses appear one at a time on every phone, such as "Mia says Kofi's birthday is 12 March". Only Kofi's phone gets **✓ Right** and **✗ Wrong**, and everyone sees the verdict. Shoutouts get a **❤️ Love it** button instead. The next one comes up a few seconds later. The game ends with a **Knows the group best** scoreboard, the shoutouts and every question's verdict. The host can skip a guess or **Jump to the scores**, and **Play again** takes everyone back to the waiting room with the votes and guesses cleared.
+After the last question comes the **finale**. The guesses appear one at a time on every phone, such as "Mia says Kofi's birthday is 12 March". Only Kofi's phone gets **✓ Right** and **✗ Wrong**, and everyone sees the verdict. Shoutouts get a reply box instead, filled in with "Love it ❤️": keep it or type your own, and everyone sees the reply. The next one comes up a few seconds later. Each guess shows the question that was asked, then the answer. The game ends with:
+- **Everyone's wrap**: a card for each player with the titles they won, how many votes they got and from whom, who they picked most, how often they went with the group, their guesses and shoutouts.
+- **By the numbers**: most titles, most picked, biggest fan, in sync with the group, lone wolf, who picked themselves, how many questions everyone agreed on and how many tied.
+- The **Knows the group best** scoreboard and the shoutouts.
+- **Who picked who**: every question's winner and exactly who voted for whom. The voting screen says this comes out at the end.
+
+The host can skip a guess or **Jump to the scores**. **Play again** takes everyone back to the waiting room with the votes and guesses cleared and fresh questions: the same number from each category, none the game has played yet (a category starts over once it runs out). The host's own questions and the Throwback Faves stay, and the Throwback Faves move to new places.
 
 **Icebreaker games**
 For people meeting for the first time, such as freshers or a new class. The questions are first impressions, going on how people look and come across, with a Ghanaian uni vibe and a bit of pidgin: SHS, campus life, food, outings and crushes, like "Who looks like they were the town kid in SHS?" or "Who looks like they say 'I dey come' and show up two hours later?". They are worded so anyone can be picked.
 
-The 104 Icebreaker questions come in 8 categories: 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, 16 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
+The Friends questions come in 8 categories too: 🫂 Squad Roles, 🙈 Embarrassing Moments, ❤️ Love & Situationships, 💸 Money & Hustle, 🍲 Chop Life, 📱 Online Behaviour, 🎉 Outside & Vibes and 🔮 Future Predictions, 15 each.
 
-A question can be a whole question starting with "Who", like these, instead of the end of "Who is most likely to…". It is then shown as written, and the result reads "Yaw looks like they were the town kid in SHS". Icebreaker games also have **first impressions**:
-1. **Before we begin:** when the host starts, everyone gets one person (shuffled so everyone is covered) and writes their first impression of them: what vibe they give off. The questions start once everyone has locked one in. The host can also start them early.
+Both kinds also have ⭐ **Throwback Faves**, which are always in every game: who plays COD like a pro, who plays FIFA like a pro, who watched Kumkum Bhagya religiously, who woke up at 4am for Tinga Tinga Tales on Viasat 1. A shuffle never leaves one of them in the same place.
+
+The 104 Icebreaker questions come in 8 categories: 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, plus the 4 Throwback Faves: 20 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
+
+A question can be a whole question starting with "Who", like these, instead of the end of "Who is most likely to…". It is then shown as written, and the result reads "Yaw looks like they were the town kid in SHS". Icebreaker games start with **introductions**: once the host starts, every phone shows one player at a time, with their character, name and socials (an optional handle they add when they make their character). That person says hi out loud and taps **Done, next person**. The host can move on or skip the introductions. The final screen lists everyone's socials under **Link up after**.
+
+Icebreaker games also have **first impressions**:
+1. **Before we begin:** after the introductions, when the host starts, everyone gets one person (shuffled so everyone is covered) and writes their first impression of them: what vibe they give off. The questions start once everyone has locked one in. The host can also start them early.
 2. **After the last question:** everyone answers "What do you think of Yaw now? 🤣", with their first impression shown to remind them.
 3. **The finale opens with these before-and-afters:** "Esi's first impression of Yaw: quiet bookworm. What Esi thinks of Yaw now: the loudest person here." Yaw picks **👀 First impression** or **🤣 Now**, whichever is more them.
 
@@ -173,7 +185,7 @@ most-likely-to/
 
 **Deleting a game:** use **Delete game** in the host panel, or stop the server and delete `data/groups/<CODE>.json`.
 
-**Changing the starter questions:** edit `seed.json` and restart: `questions` is the Friends list, `icebreaker` the Icebreaker list. Either can be a plain list of questions, or a list of categories, each `{"name", "emoji", "about", "questions": [...]}`. Categories get the pick-how-many-from-each setup. Games that already exist keep their own questions.
+**Changing the starter questions:** edit `seed.json` and restart: `questions` is the Friends list, `icebreaker` the Icebreaker list. Either can be a plain list of questions, or a list of categories, each `{"name", "emoji", "about", "questions": [...]}`. Categories get the pick-how-many-from-each setup. Add `"always": true` to a category to put all its questions in every game. Games that already exist keep their own questions.
 
 **Upgrading from the single-game version:** if `data/state.json` exists when the server starts, it becomes a game with a new code. The server prints the code and a host link, then renames the file to `state.json.migrated`. Its players show up on the join page under **Already on the list?**, and each friend taps their own name once to take it over.
 
