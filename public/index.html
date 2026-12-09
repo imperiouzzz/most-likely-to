@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Most Likely To</title>
+<meta name="description" content="The free party game where your friends vote on who's most likely to… Play on your phones: no app, just a link.">
+<meta name="theme-color" content="#FF7D1C">
+<!-- link previews on WhatsApp, X, Instagram and the rest; the server puts the site's address in place of %ORIGIN% -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Most Likely To">
+<meta property="og:title" content="Most Likely To: who's most likely to…?">
+<meta property="og:description" content="Your friends vote. Everyone finds out. A free party game on your phones: no app, just a link.">
+<meta property="og:url" content="%ORIGIN%/">
+<meta property="og:image" content="%ORIGIN%/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Four cartoon raccoons next to the words Most Likely To">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +34,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.05;margin:0;text-wr
 .wrap{max-width:36rem;margin:0 auto;padding:16px}
 .stack>*+*{margin-top:18px}
 .card{background:var(--card);color:var(--k);border:3px solid var(--k);border-radius:var(--r);box-shadow:6px 6px 0 var(--k)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 15px/1.2 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.04em;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);padding:12px 22px;min-height:50px;cursor:pointer;background:var(--card);color:var(--k);transition:transform 90ms,box-shadow 90ms}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 15px/1.2 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.04em;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);padding:12px 22px;min-height:50px;cursor:pointer;background:var(--card);color:var(--k);transition:transform 90ms,box-shadow 90ms;text-decoration:none}
 .btn:hover:not(:disabled){transform:translate(-2px,-2px) rotate(-1deg);box-shadow:6px 6px 0 var(--k)}
 .btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--k)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
@@ -994,14 +1007,15 @@ function vDone(){
   // icebreaker: everyone's @handle, so the group can link up after
   const socials=S.friends.filter(f=>f.claimed&&f.handle);
   const touch=socials.length?`<div class="card panel"><span class="tag" style="background:var(--c6)">Stay in touch</span><h2>Link up after</h2><div class="rows" style="margin-bottom:0">${socials.map(f=>`<div class="si">${av(f,48)}<div style="flex:1"><b>${esc(f.name)}</b><span class="small" style="display:block">${esc(f.handle)}</span></div></div>`).join('')}</div></div>`:'';
-  const W=wrapUp(judged,shouts);
+  const W=wrapUp(judged,shouts),follow=info.follow&&info.follow.url&&info.follow.name?info.follow:null;
   const verdicts=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t)),none=nobodyN(q)>max;const lead=none?[]:S.friends.filter(f=>t[f.id]===max&&max>0);
     return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">${esc(qShow(q.text))}</div><b>${none?'Nobody 🤷':lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes'}</b>${whoPicked(q)}</div></div>`}).join('');
-  return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>That's a wrap!</h2><p class="small" style="margin:0">Maus Maus has the receipts.${isHost?' Tap Play again to go another round with new questions.':''}</p></div>${bird('orange','b')}</div>
+  return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>That's a wrap!</h2><p class="small" style="margin:0">Maus Maus has the receipts.${isHost?' Tap Play again to go another round with new questions.':' Got another crew? Host your own game: it takes a minute.'}</p></div>${bird('orange','b')}</div>
   ${W.people}${W.stats}${touch}${ba}${board}${love}
   ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
-  <div class="card panel"><span class="tag">The verdicts</span><h2>Who picked who</h2><div class="rows" style="margin-bottom:0">${verdicts}</div></div></div>
-  ${isHost?bar(`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`):''}`;
+  <div class="card panel"><span class="tag">The verdicts</span><h2>Who picked who</h2><div class="rows" style="margin-bottom:0">${verdicts}</div></div>
+  ${follow?`<div class="card panel follow"><span class="tag" style="background:var(--c2);color:#fff">Follow</span><h2>Liked it?</h2><p class="small" style="margin:0 0 12px">Follow <b>${esc(follow.name)}</b> for new question packs and game nights.</p><a class="btn wide" href="${esc(follow.url)}" target="_blank" rel="noopener">Follow ${esc(follow.name)}</a></div>`:''}</div>
+  ${bar(isHost?`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`:'<button class="btn go" data-act="newgame">Host your own game 🎉</button>')}`;
 }
 function tallies(q){const v=S.votes[q.id]||{},t={};for(const k in v){if(fr(k)&&fr(v[k]))t[v[k]]=(t[v[k]]||0)+1}return t}
 // who picked this player (or NOBODY) on a question

@@ -10,6 +10,8 @@
 //   DATA_DIR     folder for saved games when there is no database (default ./data)
 //   EXPIRE_DAYS  a game nobody has opened for this many days is deleted (default 30)
 //   MAX_GAMES    most games the server keeps at once (default 5000)
+//   FOLLOW_NAME, FOLLOW_URL
+//                the game's social account for the end screen, e.g. @mostlikely.gh and https://instagram.com/mostlikely.gh
 //   PUBLIC_URL   the address friends anywhere can use, e.g. https://abc.trycloudflare.com
 //                (npm run online sets it for you); invite links offer it next to the Wi-Fi address
 //
@@ -31,6 +33,8 @@ const EXPIRE_MS = (Number(process.env.EXPIRE_DAYS) || 30) * 864e5;
 const MAX_GAMES = Number(process.env.MAX_GAMES) || 5000;
 // Render tells the app its own address in RENDER_EXTERNAL_URL
 const PUBLIC_URL = (u => (/^https?:\/\/[^/\s]+$/.test(u) ? u : ''))((process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, ''));
+// FOLLOW_NAME / FOLLOW_URL: the game's own social account, shown on the end screen, e.g. @mostlikely.gh and https://instagram.com/mostlikely.gh
+const FOLLOW = (n => (n && /^https:\/\/[^\s"'<>]+$/.test(process.env.FOLLOW_URL || '') ? { name: n, url: process.env.FOLLOW_URL } : null))(String(process.env.FOLLOW_NAME || '').trim().slice(0, 40));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 1024 * 1024;
 const MAX_FRIENDS = 60, MAX_QUESTIONS = 300, MAX_GUESSES = 1500;
@@ -654,6 +658,10 @@ function readJSON(req) {
     req.on('error', reject);
   });
 }
+function originOf(req) {
+  const host = String(req.headers.host || '').replace(/[^A-Za-z0-9.:\-\[\]]/g, '') || 'localhost';
+  return (req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http') + '://' + host;
+}
 function serveStatic(req, res) {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400); return res.end(); }
@@ -663,6 +671,8 @@ function serveStatic(req, res) {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const ext = path.extname(file).toLowerCase();
+    // link previews need full addresses: the public one when known, else the one this request came in on
+    if (ext === '.html') data = Buffer.from(data.toString('utf8').replace(/%ORIGIN%/g, PUBLIC_URL || originOf(req)));
     res.writeHead(200, {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
       'Cache-Control': ext === '.html' || ext === '.js' ? 'no-cache' : 'public, max-age=86400',
@@ -680,8 +690,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
+    // for uptime pingers (e.g. cron-job.org every 14 minutes) that keep a free Render server awake
+    if (p === '/ping') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('ok'); }
     if (p === '/api/info' && req.method === 'GET') {
-      return send(res, 200, { pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null });
+      return send(res, 200, { pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW });
     }
 
     // host a new game

@@ -37,17 +37,18 @@ After the last question comes the **finale**. The guesses appear one at a time o
 - **By the numbers**: most titles, most picked, biggest fan, in sync with the group, lone wolf, who picked themselves, how many questions everyone agreed on and how many tied.
 - The **Knows the group best** scoreboard and the shoutouts.
 - **Who picked who**: every question's winner and exactly who voted for whom.
+- For players, a **Host your own game 🎉** button to start a game with another crew. If `FOLLOW_NAME` and `FOLLOW_URL` are set, a **Follow** card for the game's social account.
 
 The host can skip a guess or **Jump to the scores**. **Play again** opens a **Next round** screen for the host. Nothing played comes back: each category offers only the questions this game hasn't had, the Throwback Faves are for the first game only, and the host's own questions from last round stay out unless they tap **Bring back**. It starts with the same number of questions as last round, the freed places going to fresh ones from the same categories. The host can change how many come from each category (or the total) and add new questions, then taps **Start**. Everyone goes back to the waiting room with the votes and guesses cleared. When a category runs out, the others make up the number.
 
 **Icebreaker games**
 For people meeting for the first time, such as freshers or a new class. The questions are first impressions, going on how people look and come across, with a Ghanaian uni vibe and a bit of pidgin: SHS, campus life, food, outings and crushes, like "Who looks like they were the town kid in SHS?" or "Who looks like they say 'I dey come' and show up two hours later?". They are worded so anyone can be picked.
 
-The Friends questions come in 8 categories too: 🫂 Squad Roles, 🙈 Embarrassing Moments, ❤️ Love & Situationships, 💸 Money & Hustle, 🍲 Chop Life, 📱 Online Behaviour, 🎉 Outside & Vibes and 🔮 Future Predictions, 15 each.
+The Friends questions come in 9 categories too: 🎄 Detty December (30, for the season), 🫂 Squad Roles, 🙈 Embarrassing Moments, ❤️ Love & Situationships, 💸 Money & Hustle, 🍲 Chop Life, 📱 Online Behaviour, 🎉 Outside & Vibes and 🔮 Future Predictions, 15 each.
 
 Both kinds also have ⭐ **Throwback Faves**, which are always in the first game: who plays COD like a pro, who plays FIFA like a pro, who watched Kumkum Bhagya religiously, who woke up at 4am for Tinga Tinga Tales on Viasat 1. A shuffle never leaves one of them in the same place. Later rounds leave them out.
 
-The 104 Icebreaker questions come in 8 categories: 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, plus the 4 Throwback Faves: 20 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
+The 119 Icebreaker questions come in 9 categories: 🎄 December Vibes (for the season), 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, plus the 4 Throwback Faves: 22 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
 
 A question can be a whole question starting with "Who", like these, instead of the end of "Who is most likely to…". It is then shown as written, and the result reads "Yaw looks like they were the town kid in SHS". Icebreaker games start with **introductions**: once the host starts, every phone shows one player at a time, with their character, name and socials (an optional handle they add when they make their character). That person says hi out loud and taps **Done, next person**. The host can move on or skip the introductions. The final screen lists everyone's socials under **Link up after**.
 
@@ -108,7 +109,8 @@ Good to know:
 | `DATA_DIR`    | Folder where games are saved when there is no database               | `./data` |
 | `EXPIRE_DAYS` | A game nobody has opened for this many days is deleted               | `30`     |
 | `MAX_GAMES`   | Most games the server keeps at once                                  | `5000`   |
-| `PUBLIC_URL`  | The address friends anywhere can use. Invite links offer it next to the Wi-Fi address. `npm run online` sets it for you | not set  |
+| `PUBLIC_URL`  | The address friends anywhere can use. Invite links offer it next to the Wi-Fi address, and link previews use it. `npm run online` sets it for you, and on Render the server knows its address without it | not set  |
+| `FOLLOW_NAME`, `FOLLOW_URL` | The game's own social account, shown on the end screen as "Follow …", e.g. `@mostlikely.gh` and `https://instagram.com/mostlikely.gh`. Both are needed; the address must start with `https://` | not set |
 
 Set `HOST_PIN` if the site is public and you don't want strangers creating games on it.
 
@@ -142,7 +144,7 @@ $env:UPSTASH_REDIS_REST_URL="https://…"; $env:UPSTASH_REDIS_REST_TOKEN="…"; 
 The code, players and votes stay the same. To be the host online, open your host link with the `onrender.com` address in place of `localhost:…`.
 
 Good to know about the free plans:
-- **Sleep:** the server sleeps after 15 minutes with nobody playing. The first person to open it then waits up to a minute while it wakes up. While anyone has the game open, it stays awake.
+- **Sleep:** the server sleeps after 15 minutes with nobody playing. The first person to open it then waits up to a minute while it wakes up. While anyone has the game open, it stays awake. To keep it awake during the hours people play, set up a free job on [cron-job.org](https://cron-job.org) that opens `https://….onrender.com/ping` every 14 minutes, only between, say, 10:00 and 02:00. Keep it to those hours: Render gives 750 free hours a month for all your free services together, and when they run out it stops them all until the next month. A paid plan doesn't sleep, so the job isn't needed there.
 - **Expiry:** games expire 30 days after they were last opened, the same as at home. Upstash also deletes a free database that gets no requests at all for about 30 days.
 - **Limits:** Upstash's free plan allows 500,000 commands a month. The game batches changes into about one save a second, so a party uses a few hundred.
 - **Updates:** pushing to the repository redeploys the game automatically.
@@ -175,6 +177,7 @@ most-likely-to/
 ├── public/
 │   ├── index.html     the whole site: styles, the raccoons' lines and game logic
 │   ├── qr.js          makes the QR codes for invite links
+│   ├── preview.jpg    the picture shown when the link is shared (WhatsApp, X, Instagram…)
 │   ├── mascots/       the raccoon pictures (a = main pose, b = second pose, h = head), 512 px, feet on one baseline
 │   └── scenes/        the two-raccoon scenes that drop in around the page, plus all.webp (the whole crew, on the home page)
 ├── data/              created on first run when there is no database (not committed)
@@ -184,6 +187,10 @@ most-likely-to/
 ```
 
 **Deleting a game:** use **Delete game** in the host panel, or stop the server and delete `data/groups/<CODE>.json`.
+
+**Link previews:** shared links show a card with the raccoons on WhatsApp, X, Instagram and the like. The picture is `public/preview.jpg` (1200×630, keep it under 300 KB for WhatsApp); the title and text are the `og:` tags at the top of `public/index.html`. The server fills in the site's address where they say `%ORIGIN%`.
+
+**Seasonal questions:** 🎄 Detty December and 🎄 December Vibes are for the festive season. In January, delete those two categories from `seed.json` (or set them aside for next year).
 
 **Changing the starter questions:** edit `seed.json` and restart: `questions` is the Friends list, `icebreaker` the Icebreaker list. Either can be a plain list of questions, or a list of categories, each `{"name", "emoji", "about", "questions": [...]}`. Categories get the pick-how-many-from-each setup. Add `"always": true` to a category to put all its questions in every game. Games that already exist keep their own questions.
 
@@ -203,3 +210,7 @@ most-likely-to/
 - Unknown questions or players are refused. An address that tries too many wrong codes is paused for 10 minutes, so codes can't be guessed. Creating and joining games are rate-limited too.
 - The picks on the question being voted on stay hidden until the reveal, and the guesses stay hidden until the finale. Only the player a guess is about can judge it.
 - Phones check for changes every 2 seconds, so the group moves together and names and questions update live.
+
+## Copyright
+
+© 2026 Maurus. All rights reserved. The code, questions, raccoon artwork and videos are shared here to be viewed only. Please do not copy, reuse, modify or redistribute any of it without written permission.
