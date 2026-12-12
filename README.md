@@ -111,6 +111,8 @@ Good to know:
 | `MAX_GAMES`   | Most games the server keeps at once                                  | `5000`   |
 | `PUBLIC_URL`  | The address friends anywhere can use. Invite links offer it next to the Wi-Fi address, and link previews use it. `npm run online` sets it for you, and on Render the server knows its address without it | not set  |
 | `FOLLOW_NAME`, `FOLLOW_URL` | The game's own social account, shown on the end screen as "Follow …", e.g. `@mostlikely.gh` and `https://instagram.com/mostlikely.gh`. Both are needed; the address must start with `https://` | not set |
+| `STATS_KEY` | Turns on the private stats page at `/stats?key=…`. Pick a long random phrase (at least 8 characters) | not set |
+| `GOATCOUNTER` | Your GoatCounter site code (the `mostlikely` in `mostlikely.goatcounter.com`), to count page views, devices and countries | not set |
 
 Set `HOST_PIN` if the site is public and you don't want strangers creating games on it.
 
@@ -146,8 +148,24 @@ The code, players and votes stay the same. To be the host online, open your host
 Good to know about the free plans:
 - **Sleep:** the server sleeps after 15 minutes with nobody playing. The first person to open it then waits up to a minute while it wakes up. While anyone has the game open, it stays awake. To keep it awake during the hours people play, set up a free job on [cron-job.org](https://cron-job.org) that opens `https://….onrender.com/ping` every 14 minutes, only between, say, 10:00 and 02:00. Keep it to those hours: Render gives 750 free hours a month for all your free services together, and when they run out it stops them all until the next month. A paid plan doesn't sleep, so the job isn't needed there.
 - **Expiry:** games expire 30 days after they were last opened, the same as at home. Upstash also deletes a free database that gets no requests at all for about 30 days.
-- **Limits:** Upstash's free plan allows 500,000 commands a month. The game batches changes into about one save a second, so a party uses a few hundred.
+- **Limits:** Upstash's free plan allows 500,000 commands a month. The game batches changes into about one save a second, so a party uses a few hundred. The stats counters add a handful every 5 minutes while people play.
 - **Updates:** pushing to the repository redeploys the game automatically.
+
+## Seeing how it's doing
+
+Two light ways to see who plays, neither with cookies, names or personal data. See [Settings](#settings) for both.
+
+**Stats page.** Set `STATS_KEY` (on Render: **Environment**), then open `https://….onrender.com/stats?key=<your key>`. Keep that link private; without the right key the page doesn't exist. It shows:
+- games being played right now
+- totals for today, 7 days, 30 days and all time: home-page visits, invite links opened by new phones, games created (and how many were Icebreakers), started, played to the end, Play again, players joined, players who went on to host their own game, and share cards made and sent
+- how games go: players per game, how many get started and finished, and how many hosts first played in someone else's game
+- the same numbers by link tag, and day by day for the last 14 days
+
+The server keeps only counts per day: no names, game codes or addresses. It saves them every 5 minutes and when it shuts down, in the Upstash database (one key, `mlt:stats`) or in `data/stats.json`.
+
+**Link tags.** Add `?ref=` and a short tag to every link you put out, so you can see which ones bring people: `https://….onrender.com/?ref=poster-hall`, `?ref=tiktok1`, `?ref=ig-bio`. Tags use letters, numbers, `-` and `_`, up to 32. The phone remembers the last tag it came in on for 30 days, and a game it hosts in that time counts under that tag, along with its players. Share-card QR codes carry `?ref=card` by themselves.
+
+**GoatCounter (optional).** For page views, devices, countries and referring sites, make a free account at [goatcounter.com](https://www.goatcounter.com) and set `GOATCOUNTER` to your site code. It uses no cookies, so no consent banner is needed. Visits count as `/` (the home page) or `/game` (a game link). Tags show up as referrers. GoatCounter ignores `localhost`, so only the live site is counted.
 
 ## Other ways to put it online
 
@@ -181,7 +199,8 @@ most-likely-to/
 │   ├── mascots/       the raccoon pictures (a = main pose, b = second pose, h = head), 512 px, feet on one baseline
 │   └── scenes/        the two-raccoon scenes that drop in around the page, plus all.webp (the whole crew, on the home page)
 ├── data/              created on first run when there is no database (not committed)
-│   └── groups/        one file per game, named by its code, e.g. K7PX4M.json
+│   ├── groups/        one file per game, named by its code, e.g. K7PX4M.json
+│   └── stats.json     the counters behind the stats page
 ├── Dockerfile
 └── package.json
 ```

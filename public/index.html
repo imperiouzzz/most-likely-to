@@ -320,6 +320,12 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 // the games this device is in: code -> {m: player token, h: host token, name, t: last opened}
 let games={};
 try{games=JSON.parse(ls.get('mlt-games')||'{}')||{}}catch(e){}
+// light tracking: a ?ref= tag on the link this phone opened (a poster, a video) is kept 30 days and goes with the games it hosts
+const REF_RE=/^[a-z0-9][a-z0-9_-]{0,31}$/;
+const bootRef=(()=>{const p=new URLSearchParams(location.search);if(!p.has('ref'))return '';const r=(p.get('ref')||'').trim().toLowerCase();p.delete('ref');const q=p.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash);if(!REF_RE.test(r))return '';ls.set('mlt-ref',JSON.stringify({r,t:Date.now()}));return r})();
+const myRef=()=>{try{const o=JSON.parse(ls.get('mlt-ref')||'null');return o&&REF_RE.test(o.r)&&Date.now()-o.t<30*864e5?o.r:''}catch(e){return ''}};
+// counts for the stats page: share cards made and sent
+const hit=e=>{try{fetch('/api/hit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({e}),keepalive:true}).catch(()=>{})}catch(x){}};
 function saveGames(){for(const c in games)if(!games[c].m&&!games[c].h)delete games[c];ls.set('mlt-games',JSON.stringify(games))}
 const sess=c=>games[c]||(games[c]={});
 let info={pinRequired:false,starter:[],starterIce:[],lan:null,public:null};
@@ -875,7 +881,7 @@ async function drawCard(q){
   // the bottom panel: a QR code to the site and the link
   const ph=290;boxed(x,K,80,py,W-160,ph,36,CARD,8,14);
   // the QR code on white, with a clear margin so phones can scan it
-  const url=siteURL(),qr=window.makeQR?makeQR(url):null,qs=190,qx=128,qy=py+(ph-qs)/2;
+  const url=siteURL(),qr=window.makeQR?makeQR(url+'/?ref=card'):null,qs=190,qx=128,qy=py+(ph-qs)/2;
   if(qr){x.fillStyle='#fff';x.lineWidth=4;x.strokeStyle=K;rrect(x,qx-20,qy-20,qs+40,qs+40,16);x.fill();x.stroke();const m=qs/qr.size;x.fillStyle=K;
     for(let yy=0;yy<qr.size;yy++)for(let xx=0;xx<qr.size;xx++)if(qr.mod[yy][xx])x.fillRect(qx+xx*m,qy+yy*m,Math.ceil(m),Math.ceil(m))}
   const fol=info.follow&&info.follow.name,tx=qr?qx+qs+56:120,tW=W-80-40-tx,ty=py+(fol?78:96);x.textAlign='left';x.fillStyle=K;
@@ -898,7 +904,7 @@ async function openCard(q,from){
   if(!cardSheet||cardSheet.el!==el)return;
   if(!blob){closeCard();toast('Could not make the card');return}
   const file=new File([blob],'most-likely-to.png',{type:'image/png'}),url=URL.createObjectURL(blob);
-  Object.assign(cardSheet,{url,file});
+  Object.assign(cardSheet,{url,file});hit('card');
   let files=false;try{files=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
   const t=tallies(q),pmax=Math.max(0,...Object.values(t)),lead=S.friends.filter(f=>t[f.id]===pmax&&pmax>0);
   el.innerHTML=`<div class="in"><h2>Share this</h2><img src="${url}" alt="${esc(lead.map(f=>f.name).join(' & ')+' '+qSays(q.text,lead.length>1))}"><p class="small">For your story or status. Photos show only for players who said yes to it. Ask before you post a friend.</p><div class="acts">${files?'<button class="btn go" data-card="share">Share</button>':''}<a class="btn${files?'':' go'}" href="${url}" download="most-likely-to.png" data-card="save">Save image</a><button class="btn" data-card="close">Close</button></div></div>`;
@@ -909,7 +915,8 @@ document.addEventListener('click',e=>{
   if(e.target===cardSheet.el){closeCard();return}
   const b=e.target.closest('[data-card]');if(!b)return;
   if(b.dataset.card==='close')closeCard();
-  else if(b.dataset.card==='share'&&cardSheet.file)navigator.share({files:[cardSheet.file],title:'Most Likely To',text:"Who's most likely to…? Play free on your phones: "+siteURL()}).catch(()=>{});
+  else if(b.dataset.card==='share'&&cardSheet.file)navigator.share({files:[cardSheet.file],title:'Most Likely To',text:"Who's most likely to…? Play free on your phones: "+siteURL()+'/?ref=card'}).then(()=>hit('card_out'),()=>{});
+  else if(b.dataset.card==='save')hit('card_out');
 });
 document.addEventListener('keydown',e=>{
   if(!cardSheet)return;
@@ -1310,7 +1317,8 @@ async function createGame(){
   if(busy)return;
   const qs=draft.questions.map(cleanQ).filter(Boolean);
   if(!qs.length){toast('Add at least one question.');return}
-  const d=await call('/api/groups',{group:draft.group.trim(),questions:qs,pin:draft.pin,mode:draft.mode});
+  const wasPlayer=ls.get('mlt-played')==='1'||Object.values(games).some(x=>x.m&&!x.h);
+  const d=await call('/api/groups',{group:draft.group.trim(),questions:qs,pin:draft.pin,mode:draft.mode,ref:myRef(),wasPlayer});
   if(!d){render();return}
   const s=sess(d.code);s.h=d.hostToken;s.name=draft.group.trim();s.t=Date.now();saveGames();
   draft=null;go(d.code,'join',true);
@@ -1469,7 +1477,7 @@ app.addEventListener('submit',async e=>{
     if(!name){toast('Type your name first.');return}
     if(view==='join'){
       const d=await call(`/api/g/${code}/join`,body);
-      if(d){const s=sess(code);if(d.memberToken)s.m=d.memberToken;saveGames();adopt(d);pdraft=null;toast(`Welcome, ${name}!`);go(code,'',true);return}
+      if(d){const s=sess(code);if(d.memberToken)s.m=d.memberToken;if(!s.h)ls.set('mlt-played','1');saveGames();adopt(d);pdraft=null;toast(`Welcome, ${name}!`);go(code,'',true);return}
     }else if(view==='me'){
       const d=await call(`/api/g/${code}/me`,body);
       if(d){adopt(d);pdraft=null;toast('Saved!');go(code,'',true);return}
@@ -1482,7 +1490,13 @@ addEventListener('popstate',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 (async()=>{
   if(!/^https?:$/.test(location.protocol)){app.innerHTML=`<div class="wrap">${hero('Hold on','Start the server first','Open a terminal in the project folder, run <b>npm start</b>, then open http://localhost:3000.','blue')}</div>`;return}
-  try{info=await api('/api/info')}catch(e){}
+  // tell the server once per tab whether this is a visit to the home page or a new phone opening an invite
+  const lc=parseLoc().c,at=lc?(games[lc]?'':'invite'):'home';let seen=false;try{seen=sessionStorage.getItem('mlt-seen')==='1';sessionStorage.setItem('mlt-seen','1')}catch(e){}
+  const iq=at&&!seen?'?at='+at+(bootRef?'&ref='+encodeURIComponent(bootRef):''):'';
+  try{info=await api('/api/info'+iq)}catch(e){}
+  // GoatCounter, if the server has it: page views, devices and countries, no cookies
+  if(info.gc&&!seen){window.goatcounter={no_onload:true};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter=info.gc;g.dataset.goatcounterSettings='{"no_onload":true}';
+    g.onload=()=>{try{window.goatcounter.count({path:lc?'/game':'/',title:'Most Likely To',referrer:bootRef||undefined})}catch(e){}};document.head.appendChild(g)}
   if(!Array.isArray(info.starter))info.starter=[];
   if(!Array.isArray(info.starterIce))info.starterIce=[];
   if(!info.cats||typeof info.cats!=='object')info.cats={};

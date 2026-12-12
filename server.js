@@ -34,6 +34,9 @@ const MAX_GAMES = Number(process.env.MAX_GAMES) || 5000;
 // Render tells the app its own address in RENDER_EXTERNAL_URL
 const PUBLIC_URL = (u => (/^https?:\/\/[^/\s]+$/.test(u) ? u : ''))((process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, ''));
 // FOLLOW_NAME / FOLLOW_URL: the game's own social account, shown on the end screen, e.g. @mostlikely.gh and https://instagram.com/mostlikely.gh
+// light tracking: GoatCounter (page views, no cookies) when GOATCOUNTER is set, and a private /stats page when STATS_KEY is
+const GOATCOUNTER = (v => (/^[a-z0-9-]{1,63}$/i.test(v) ? 'https://' + v.toLowerCase() + '.goatcounter.com/count' : /^https:\/\/[^\s"'<>]+\/count$/.test(v) ? v : ''))(String(process.env.GOATCOUNTER || '').trim());
+const STATS_KEY = String(process.env.STATS_KEY || '').trim();
 const FOLLOW = (n => (n && /^https:\/\/[^\s"'<>]+$/.test(process.env.FOLLOW_URL || '') ? { name: n, url: process.env.FOLLOW_URL } : null))(String(process.env.FOLLOW_NAME || '').trim().slice(0, 40));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 1024 * 1024;
@@ -71,6 +74,8 @@ const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const okPhoto = p => typeof p === 'string' && p.length < 400000 && PHOTO.test(p);
 const SHARE = ['all', 'safe', 'off']; // share card settings
+// where a game came from: the ?ref= tag on the last tagged link its host opened, e.g. poster-hall or tiktok1
+const refOf = v => (typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{0,31}$/i.test(v.trim()) ? v.trim().toLowerCase() : '');
 const MASCOTS = ['pink', 'blue', 'orange', 'purple', ''];
 const hash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const newToken = () => crypto.randomBytes(18).toString('base64url');
@@ -108,6 +113,7 @@ const STARTER = readStarter();
 // ---------- where games are kept: one file per game, or an Upstash Redis database ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileOf = code => path.join(GROUPS_DIR, code + '.json');
+const STATS_FILE = path.join(DATA_DIR, 'stats.json');
 const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const REDIS_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const TTL_SECONDS = Math.ceil(EXPIRE_MS / 1000);
@@ -130,6 +136,16 @@ const fileStore = {
   // opening a game keeps it alive: its file's time is what the sweep looks at
   async keepAlive(code) { const t = Date.now() / 1000; await fs.promises.utimes(fileOf(code), t, t).catch(() => {}); },
   async count() { return (await fs.promises.readdir(GROUPS_DIR)).filter(n => /^[A-Z0-9]{6}\.json$/.test(n)).length; },
+  async readStats() {
+    try { const o = JSON.parse(await fs.promises.readFile(STATS_FILE, 'utf8')); return o && typeof o === 'object' ? o : {}; }
+    catch (e) { if (e.code === 'ENOENT') return {}; throw e; }
+  },
+  async addStats(add) {
+    const o = await this.readStats();
+    for (const k in add) o[k] = (Number(o[k]) || 0) + add[k];
+    await fs.promises.writeFile(STATS_FILE + '.tmp', JSON.stringify(o));
+    await fs.promises.rename(STATS_FILE + '.tmp', STATS_FILE);
+  },
   // delete games nobody has opened for EXPIRE_DAYS
   sweep() {
     fs.readdir(GROUPS_DIR, (err, names) => {
@@ -163,7 +179,24 @@ async function redis(...cmd) {
   if (!r.ok || d.error) throw Object.assign(new Error('database_error'), { code: 503, detail: d.error || 'HTTP ' + r.status });
   return d.result;
 }
+// several commands in one request
+async function redisPipeline(cmds) {
+  let r;
+  try {
+    r = await fetch(REDIS_URL + '/pipeline', {
+      method: 'POST', body: JSON.stringify(cmds),
+      headers: { Authorization: 'Bearer ' + REDIS_TOKEN, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (e) { throw Object.assign(new Error('database_unreachable'), { code: 503, detail: e.message }); }
+  const d = await r.json().catch(() => null);
+  if (!r.ok || !Array.isArray(d)) throw Object.assign(new Error('database_error'), { code: 503, detail: (d && d.error) || 'HTTP ' + r.status });
+  const bad = d.find(x => x && x.error);
+  if (bad) throw Object.assign(new Error('database_error'), { code: 503, detail: bad.error });
+  return d.map(x => x.result);
+}
 const KEY = code => 'mlt:game:' + code;
+const STATS_HASH = 'mlt:stats';
 const redisStore = {
   name: 'Upstash Redis at ' + REDIS_URL.replace(/^https?:\/\//, ''),
   saveDelay: 1000, // gather a burst of votes into one write: the free plan counts commands
@@ -175,9 +208,41 @@ const redisStore = {
   exists: async code => (await redis('EXISTS', KEY(code))) === 1,
   keepAlive: code => redis('EXPIRE', KEY(code), TTL_SECONDS),
   count: () => redis('DBSIZE'),
+  async readStats() {
+    const a = (await redis('HGETALL', STATS_HASH)) || [], o = {};
+    for (let i = 0; i + 1 < a.length; i += 2) o[a[i]] = Number(a[i + 1]) || 0;
+    return o;
+  },
+  addStats: add => redisPipeline(Object.entries(add).map(([k, n]) => ['HINCRBY', STATS_HASH, k, n])),
   sweep() {}
 };
 const store = REDIS_URL && REDIS_TOKEN ? redisStore : fileStore;
+
+// ---------- counters ----------
+// one number per day, event and ref tag ("2026-12-12|created|poster-hall"); no names, codes or addresses.
+// They gather in memory and go to the store every 5 minutes and on shutdown, so a busy party costs a few writes, not hundreds
+const EVENTS = {
+  visit: 'Visits to the home page', invite: 'Invite links opened by new phones',
+  created: 'Games created', created_ice: '… of them Icebreakers', started: 'Games started',
+  finished: 'Games played to the end', again: 'Play again', joined: 'Players joined',
+  converted: 'Players who then hosted a game', card: 'Share cards made', card_out: 'Share cards shared or saved'
+};
+let pending = {}, flushing = null;
+function bump(event, ref) {
+  if (!EVENTS[event]) return;
+  const k = new Date().toISOString().slice(0, 10) + '|' + event + '|' + (ref || '-');
+  pending[k] = (pending[k] || 0) + 1;
+}
+function flushStats() {
+  if (flushing || !Object.keys(pending).length) return flushing || Promise.resolve();
+  const add = pending; pending = {};
+  flushing = store.addStats(add).catch(err => {
+    console.error('Could not save the counters:', err.detail || err.message);
+    for (const k in add) pending[k] = (pending[k] || 0) + add[k]; // try again next time
+  }).finally(() => { flushing = null; });
+  return flushing;
+}
+setInterval(flushStats, (Number(process.env.STATS_SECONDS) || 300) * 1000).unref(); // STATS_SECONDS: for testing
 
 // ---------- games in memory ----------
 const games = new Map();    // code -> game, loaded on first use
@@ -248,7 +313,7 @@ function clean(s) {
     group: str(s.group, 40), friends, questions, votes, seen: 0, used: Date.now(),
     // a new game waits in its waiting room until the host starts it; games saved before there was one count as started
     started: s.started !== false,
-    mode: modeOf(s.mode),
+    mode: modeOf(s.mode), ref: refOf(s.ref),
     // share cards: all questions, all but the spicy ones, or off; Friends games start on all, Icebreakers on safe
     share: SHARE.includes(s.share) ? s.share : modeOf(s.mode) === 'ice' ? 'safe' : 'all',
     phase, cur, ready, guesses, order, pairs, intros,
@@ -258,11 +323,13 @@ function clean(s) {
     fin: Math.min(Math.max(0, Math.floor(Number(s.fin) || 0)), order.length),
     finAt: Number(s.finAt) || 0,
     // when each player's phone last checked in (not saved); until then, count from when the game was loaded
-    live: new Map(), loadedAt: Date.now()
+    live: new Map(), loadedAt: Date.now(),
+    // the phase when last saved (not saved): a game counts as finished when it moves into the end screen
+    was: phase
   };
 }
 const serialize = g => JSON.stringify({
-  code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, mode: g.mode, share: g.share,
+  code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, mode: g.mode, share: g.share, ref: g.ref,
   friends: g.friends, questions: g.questions, votes: g.votes,
   phase: g.phase, cur: g.cur, ready: g.ready, guesses: g.guesses, pairs: g.pairs, order: g.order, fin: g.fin, finAt: g.finAt,
   intros: g.intros, introAt: g.introAt, played: g.played
@@ -524,7 +591,11 @@ function reply(g, req, since, m = memberOf(g, req)) {
   }
   return out;
 }
-function changed(g) { g.rev++; persist(g); }
+function changed(g) {
+  if (g.phase === 'end' && g.was !== 'end') bump('finished', g.ref);
+  g.was = g.phase;
+  g.rev++; persist(g);
+}
 function dropFriend(g, id) {
   g.friends = g.friends.filter(f => f.id !== id);
   for (const q in g.votes) { const v = g.votes[q]; delete v[id]; for (const k in v) if (v[k] === id) delete v[k]; }
@@ -689,6 +760,92 @@ function serveStatic(req, res) {
   });
 }
 
+// ---------- the private stats page: /stats?key=STATS_KEY ----------
+// compares hashes so the check takes the same time however much of the key is right
+const keyOk = k => typeof k === 'string' && STATS_KEY.length >= 8 && crypto.timingSafeEqual(Buffer.from(hash(k)), Buffer.from(hash(STATS_KEY)));
+const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dayStr = back => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+async function statsPage(req, res, url) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  // no key set, or the wrong one: the page doesn't exist
+  if (tooMany(req, 'stats', 30) || !keyOk(url.searchParams.get('key'))) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+  const saved = await store.readStats(), counts = { ...saved };
+  for (const k in pending) counts[k] = (Number(counts[k]) || 0) + pending[k];
+  const rows = [];
+  for (const k in counts) { const [day, ev, ref] = k.split('|'); if (EVENTS[ev]) rows.push({ day, ev, ref: ref || '-', n: Number(counts[k]) || 0 }); }
+  const span = ['7', '30', 'all'].includes(url.searchParams.get('days')) ? url.searchParams.get('days') : '30';
+  const from = span === 'all' ? '' : dayStr(Number(span) - 1);
+  const sum = (ev, since = '', ref) => rows.reduce((t, r) => t + (r.ev === ev && r.day >= since && (ref === undefined || r.ref === ref) ? r.n : 0), 0);
+  const key = encodeURIComponent(url.searchParams.get('key'));
+  const nf = n => n.toLocaleString('en-GB');
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '–');
+  const per = (a, b) => (b ? (a / b).toFixed(1) : '–');
+
+  // games with a phone checking in during the last two minutes
+  let liveGames = 0, livePlayers = 0;
+  const now = Date.now();
+  for (const g of games.values()) {
+    const n = [...g.live.values()].filter(t => now - t < 12e4).length;
+    if (n) { liveGames++; livePlayers += n; }
+  }
+
+  const totals = Object.keys(EVENTS).map(ev => `<tr><th>${escHtml(EVENTS[ev])}</th><td>${nf(sum(ev, dayStr(0)))}</td><td>${nf(sum(ev, dayStr(6)))}</td><td>${nf(sum(ev, dayStr(29)))}</td><td>${nf(sum(ev))}</td></tr>`).join('');
+  const s = ev => sum(ev, from);
+  const health = [
+    ['Players per game', per(s('joined'), s('created'))],
+    ['Games started, of those created', pct(s('started'), s('created'))],
+    ['Games played to the end, of those started', pct(s('finished'), s('started'))],
+    ['Play again, per game played to the end', per(s('again'), s('finished'))],
+    ['Games hosted by someone who first played', pct(s('converted'), s('created'))],
+    ['Share cards sent, of those made', pct(s('card_out'), s('card'))]
+  ].map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('');
+
+  const COLS = ['visit', 'created', 'started', 'finished', 'joined', 'converted'];
+  const refs = [...new Set(rows.filter(r => r.day >= from).map(r => r.ref))]
+    .map(ref => ({ ref, c: COLS.map(ev => sum(ev, from, ref)) }))
+    .filter(x => x.c.some(Boolean))
+    .sort((a, b) => b.c[1] - a.c[1] || b.c[0] - a.c[0] || a.ref.localeCompare(b.ref));
+  const byRef = refs.map(x => `<tr><th>${x.ref === '-' ? '<i>no tag</i>' : escHtml(x.ref)}</th>${x.c.map(n => `<td>${nf(n)}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${COLS.length + 1}">Nothing yet.</td></tr>`;
+
+  const DAILY = ['visit', 'invite', 'created', 'finished', 'joined', 'card_out'];
+  let daily = '';
+  for (let i = 0; i < 14; i++) { const d = dayStr(i); daily += `<tr><th>${d}</th>${DAILY.map(ev => `<td>${nf(rows.reduce((t, r) => t + (r.ev === ev && r.day === d ? r.n : 0), 0))}</td>`).join('')}</tr>`; }
+
+  const short = { visit: 'Visits', invite: 'Invites opened', created: 'Games', started: 'Started', finished: 'Finished', joined: 'Players', converted: 'Player → host', card_out: 'Cards sent' };
+  const tab = (v, label) => (span === v ? `<b>${label}</b>` : `<a href="/stats?key=${key}&amp;days=${v}">${label}</a>`);
+  const gcDash = GOATCOUNTER ? GOATCOUNTER.replace(/\/count$/, '') : '';
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Stats · Most Likely To</title>
+<style>
+body{margin:0;background:#FFF6E9;color:#1B0F2E;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px}
+main{max-width:760px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 8px}
+p{margin:6px 0;color:#4a3d5c}.live{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.live div{background:#fff;border:3px solid #1B0F2E;border-radius:14px;padding:10px 16px;box-shadow:4px 4px 0 #1B0F2E}.live b{display:block;font-size:28px}
+.wrap{overflow-x:auto;background:#fff;border:3px solid #1B0F2E;border-radius:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 12px;border-bottom:1px solid #eadfcd;text-align:right;white-space:nowrap}
+th:first-child{text-align:left;font-weight:600}thead th{background:#1B0F2E;color:#fff;font-weight:700}tr:last-child>*{border-bottom:0}
+.tabs{display:flex;gap:14px;margin:8px 0}a{color:#c2185b}
+</style></head><body><main>
+<h1>Most Likely To · stats</h1>
+<p>Counts only: no names, game codes or addresses are kept. Days are UTC. Counters are saved every 5 minutes; this page includes the unsaved ones.</p>
+<div class="live"><div><b>${liveGames}</b>games being played now</div><div><b>${livePlayers}</b>phones in them</div></div>
+<h2>Totals</h2>
+<div class="wrap"><table><thead><tr><th></th><th>Today</th><th>7 days</th><th>30 days</th><th>All time</th></tr></thead><tbody>${totals}</tbody></table></div>
+<div class="tabs">Showing below: ${tab('7', 'Last 7 days')} ${tab('30', 'Last 30 days')} ${tab('all', 'All time')}</div>
+<h2>How games go</h2>
+<div class="wrap"><table><tbody>${health}</tbody></table></div>
+<h2>By link tag (?ref=)</h2>
+<p>Games and their players count under the last tagged link their host opened in the 30 days before. Visits count under the tag they came in on.</p>
+<div class="wrap"><table><thead><tr><th>Tag</th>${COLS.map(ev => `<th>${short[ev]}</th>`).join('')}</tr></thead><tbody>${byRef}</tbody></table></div>
+<h2>Last 14 days</h2>
+<div class="wrap"><table><thead><tr><th>Day</th>${DAILY.map(ev => `<th>${short[ev]}</th>`).join('')}</tr></thead><tbody>${daily}</tbody></table></div>
+${gcDash ? `<p style="margin-top:20px">Devices, countries and where visitors came from: <a href="${escHtml(gcDash)}" rel="noreferrer">GoatCounter</a>.</p>` : ''}
+</main></body></html>`;
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
+  res.end(req.method === 'HEAD' ? undefined : html);
+}
+
 // ---------- routes ----------
 const GAME_ROUTE = /^\/api\/g\/([A-Za-z0-9]{6})(?:\/(join|me|leave|vote|ready|guess|impression|judge|intro|host))?$/;
 
@@ -699,8 +856,19 @@ const server = http.createServer(async (req, res) => {
     // for uptime pingers (e.g. cron-job.org every 14 minutes) that keep a free Render server awake
     if (p === '/ping') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('ok'); }
     if (p === '/api/info' && req.method === 'GET') {
-      return send(res, 200, { pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW });
+      // the page says where it was opened (health checks don't), at most 30 counted per address per 10 minutes
+      const at = url.searchParams.get('at');
+      if ((at === 'home' || at === 'invite') && !tooMany(req, 'visit', 30)) bump(at === 'home' ? 'visit' : 'invite', refOf(url.searchParams.get('ref')));
+      return send(res, 200, { gc: GOATCOUNTER || null, pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW });
     }
+
+    // the page reports a share card made or sent
+    if (p === '/api/hit' && req.method === 'POST') {
+      const b = await readJSON(req);
+      if ((b.e === 'card' || b.e === 'card_out') && !tooMany(req, 'hit', 60)) bump(b.e);
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/stats') return statsPage(req, res, url);
 
     // host a new game
     if (p === '/api/groups' && req.method === 'POST') {
@@ -710,8 +878,11 @@ const server = http.createServer(async (req, res) => {
       if ((await store.count()) >= MAX_GAMES) return send(res, 503, { error: 'server_full' });
       const token = newToken();
       const g = clean({ group: str(b.group, 40) || 'Our crew', mode: modeOf(b.mode), questions: (Array.isArray(b.questions) ? b.questions : []).map(t => ({ text: qtext(t) })) });
-      Object.assign(g, { code: await newCode(), rev: 1, host: hash(token), created: Date.now(), seen: Date.now(), started: false });
+      Object.assign(g, { code: await newCode(), rev: 1, host: hash(token), created: Date.now(), seen: Date.now(), started: false, ref: refOf(b.ref) });
       games.set(g.code, g); persist(g);
+      bump('created', g.ref); if (g.mode === 'ice') bump('created_ice', g.ref);
+      // this phone played in someone else's game before hosting its own
+      if (b.wasPlayer === true) bump('converted', g.ref);
       return send(res, 201, { code: g.code, hostToken: token, ...reply(g, req), host: true });
     }
 
@@ -745,6 +916,7 @@ const server = http.createServer(async (req, res) => {
           g.friends.push(f);
           // joined during the introductions: they get a turn at the end
           if (g.phase === 'intro') g.intros.push(f.id);
+          bump('joined', g.ref);
         }
         const token = newToken();
         f.tok = hash(token);
@@ -789,12 +961,13 @@ const server = http.createServer(async (req, res) => {
             const before = g.questions, played = g.played;
             redeal(g, b.round && typeof b.round === 'object' ? b.round : {});
             if (!g.questions.length) { g.questions = before; g.played = played; return send(res, 400, { error: 'no_questions', ...reply(g, req) }); }
-            resetGame(g); break;
+            resetGame(g); bump('again', g.ref); break;
           }
           case 'start':
             if (g.started) return send(res, 200, reply(g, req));
             Object.assign(g, { started: true, phase: 'vote', cur: (g.questions[0] || {}).id || '', ready: {}, pairs: [], intros: [], introAt: 0 });
             if (g.mode === 'ice') { startFirsts(g); startIntros(g); }
+            bump('started', g.ref);
             break;
           // the host can move the group on without waiting for everyone
           case 'reveal':
@@ -933,7 +1106,7 @@ const server = http.createServer(async (req, res) => {
     process.once(sig, () => {
       server.close();
       setTimeout(() => process.exit(1), 8000).unref();
-      flushAll().finally(() => process.exit(0));
+      Promise.all([flushAll(), flushStats()]).finally(() => process.exit(0));
     });
   }
 })();
