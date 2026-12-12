@@ -84,7 +84,17 @@ a.home{color:inherit;text-decoration:none}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{font:800 12px/1 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:9px 14px;min-height:38px;border:2.5px solid var(--k);border-radius:999px;background:var(--card);color:var(--k);cursor:pointer;box-shadow:3px 3px 0 var(--k);transition:transform 90ms}
 .chip:hover{transform:translate(-1px,-1px) rotate(-1deg)}
-.chip.hi{background:var(--c4)}
+.chip.on{background:var(--c4);box-shadow:none;transform:translate(3px,3px)}
+.gr{display:grid;gap:8px}
+.grow{display:flex;align-items:stretch;background:var(--card);border:3px solid var(--k);border-radius:var(--r);box-shadow:4px 4px 0 var(--k);overflow:hidden}
+.grow .rs{flex:1;min-width:0;border:0;box-shadow:none;border-radius:0;background:none}
+.grow .rs:active{transform:none;background:#fff}
+.grow .rs>span{min-width:0;overflow-wrap:anywhere}
+.gx{flex:none;width:52px;border:0;border-left:3px solid var(--k);background:none;color:var(--k);font:800 18px "Outfit",sans-serif;cursor:pointer}
+.gx[aria-expanded="true"]{background:var(--c4)}
+.gforget{border:3px dashed var(--k);border-radius:14px;padding:12px;background:#fff}
+.gforget .small{margin:0 0 10px}
+.rs .rt{display:inline-block;padding:1px 8px;font:800 11px/1.4 "Outfit",sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--c4);color:var(--k);border:2px solid var(--k);border-radius:999px;vertical-align:3px}
 /* invite: code, QR, link */
 .code{font:700 clamp(36px,12vw,56px)/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-indent:.14em;text-align:center;background:#fff;border:3px solid var(--k);border-radius:14px;padding:16px 8px;margin-top:12px;box-shadow:4px 4px 0 var(--k)}
 .qrbox{display:grid;place-items:center;margin:20px 0 16px}
@@ -255,6 +265,13 @@ a.home{color:inherit;text-decoration:none}
 .cat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:3px solid var(--k);border-radius:14px;background:#fff;box-shadow:3px 3px 0 var(--k)}
 .cat.off{background:transparent;box-shadow:none;border-style:dashed}.cat.off .ce,.cat.off b{opacity:.6}
 .cat .ce{font-size:30px;line-height:1}
+.qh{margin:22px 0 0;font:800 15px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.cadd{margin-top:10px}
+.cadd .cat{grid-template-columns:auto minmax(0,1fr) auto}
+.cadd .cat{gap:8px;padding:10px}.cadd .ce{font-size:24px}.cadd .cat b{font-size:15px;overflow-wrap:break-word}.cadd .step{gap:4px}
+.cadd .step button{width:36px;height:36px;font-size:20px}
+.cadd .cat .step{grid-column:auto;justify-content:flex-end}
+.cattot .step .dice{margin-left:6px;font-size:20px;background:var(--card)}
 .cat b{display:block;font:800 16px "Outfit",sans-serif;overflow-wrap:anywhere}
 .cat small{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:2px}.cat small.of{font-weight:800;opacity:.55}
 .step{display:flex;align-items:center;gap:6px}
@@ -695,7 +712,7 @@ function adopt(d){
   if(d.state)S=normS(d.state);
   if(S&&S.phase+S.cur!==step)changing=false;
   if(typeof d.rev==='number')rev=d.rev;
-  me=d.me||null;isHost=!!d.host;
+  me=d.me||null;isHost=!!d.host;if(d.state)catLeft=isHost&&Array.isArray(d.catLeft)?d.catLeft:null;
   const s=sess(code);
   if(s.m&&!me){delete s.m;toast('You are no longer a player in this game.')}
   if(s.h&&!isHost)delete s.h;
@@ -723,6 +740,7 @@ function fail(e){
 }
 // a change: shows "Saving…" while it runs, returns the reply or null
 async function call(path,body){busy=true;render();try{return await api(path,body)}catch(e){fail(e);return null}finally{busy=false}}
+let catLeft=null;
 async function hostOp(op,extra){const d=await call(`/api/g/${code}/host`,{op,...extra});if(d)adopt(d);render();return !!d}
 async function poll(){
   if(!code||!S||busy||document.hidden)return;
@@ -787,7 +805,7 @@ async function route(){
   if(v==='screen'){if(view!=='screen')hit('screen');view='screen'}
   else if(v==='host'&&isHost)view='host';
   else if(v==='invite')view='invite';
-  else if(v==='again'&&isHost&&S.phase==='end')view='again';
+  else if(v==='again'&&isHost&&(S.started||S.phase==='end'))view='again';
   else if(v==='me'&&me)view='me';
   else if(v==='join'&&!me)view='join';
   else if(isHost&&!S.started)view='lobby';
@@ -801,20 +819,42 @@ async function route(){
 /* ---------- views ---------- */
 function header(){
   const inG=!!(code&&S),m=inG&&fr(me);
-  return `<div class="hdr"><div class="in"><div><a class="home" href="/" data-act="home"><h1 class="logo">Most <span>likely</span> to</h1></a>${inG?`<div class="grp">${S.group?esc(S.group)+' edition · ':''}code <span class="mono">${esc(code)}</span></div>`:''}</div>
-  ${m&&(view==='play'||view==='wait'||view==='lobby')?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}</div></div>
-  <div class="wrap stack">${inG&&['play','wait','lobby'].includes(view)?`<nav class="chips" aria-label="Game menu">${view!=='lobby'?'<button class="chip" data-act="nav" data-v="invite">Invite</button>':''}${m?'<button class="chip" data-act="nav" data-v="me">Edit me</button>':''}${isHost?'<button class="chip hi" data-act="nav" data-v="host">Host panel</button>':''}<button class="chip" data-act="home">Home</button></nav>`:''}`;
+  const out=`<div class="hdr"><div class="in"><div><a class="home" href="/" data-act="home"><h1 class="logo">Most <span>likely</span> to</h1></a>${inG?`<div class="grp">${S.group?esc(S.group)+' edition · ':''}code <span class="mono">${esc(code)}</span></div>`:''}</div>
+  ${m&&(view==='play'||view==='wait'||view==='lobby')?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}</div></div>`;
+  // the game menu, with the page you're on pressed in
+  const cur=['play','wait','lobby'].includes(view)?'':view,chip=(v,l)=>`<button class="chip${cur===v?' on':''}" data-act="nav" data-v="${v}"${cur===v?' aria-current="page"':''}>${l}</button>`;
+  return out+`<div class="wrap stack">${inG&&['play','wait','lobby','host','invite','me'].includes(view)?`<nav class="chips" aria-label="Game menu">${chip('',S.started?'Game':'Waiting room')}${view!=='lobby'?chip('invite','Invite'):''}${m?chip('me','Edit me'):''}${isHost?chip('host','⚙️ Host panel'):''}<button class="chip" data-act="home">Home</button></nav>`:''}`;
 }
 // where "back" goes from a side page, and what to call it
 const backLabel=()=>!me&&!isHost?'Next: make my player':!S.started?'Back to the waiting room':'Back to the game';
 
+// a game on the home page: hosts go to the Host panel, players to the game; ✕ removes it from the list, or deletes it
+let forgetPick=null;
+function gameRow([c,s]){
+  const host=!!s.h,open=forgetPick===c,nm=s.name||'Game';
+  return `<div class="gr"><div class="grow"><button class="rs" data-act="${host?'openhost':'open'}" data-id="${esc(c)}"><span style="flex:1">${esc(nm)}${host?' <span class="rt">Host</span>':''}<small>${host?'':'Player · '}code <span class="mono">${esc(c)}</span>${host?' · opens the Host panel':''}</small></span></button>
+  <button type="button" class="gx" data-act="forget" data-id="${esc(c)}" aria-expanded="${open}" aria-label="Remove ${esc(nm)}">✕</button></div>
+  ${open?`<div class="gforget"><p class="small">${host?'Remove it from this list, or delete the game for everyone? Removing it takes away your host access on this phone, unless you saved the host link.':'Remove it from this list? Your player stays in the game.'}</p><div class="acts"><button type="button" class="btn btn-sm" data-act="forgetok" data-id="${esc(c)}">Remove from my list</button>${host?`<button type="button" class="btn btn-sm" data-act="delhome" data-id="${esc(c)}" ${busy?'disabled':''}>Delete for everyone</button>`:''}<button type="button" class="btn btn-sm" data-act="forget" data-id="${esc(c)}">Cancel</button></div></div>`:''}</div>`;
+}
+// delete a game you host, straight from the home page
+async function delFromHome(c){
+  const s=games[c]||{};busy=true;render();
+  try{
+    const r=await fetch(`/api/g/${c}/host`,{method:'POST',headers:{'Content-Type':'application/json','X-Host':s.h||''},body:JSON.stringify({op:'delete'}),cache:'no-store'});
+    const d=await r.json().catch(()=>({}));
+    if((r.ok&&d.deleted)||d.error==='no_game'){delete games[c];saveGames();toast('Game deleted.')}
+    else if(d.error==='not_host'){delete s.h;saveGames();toast('This phone is no longer the host of that game.')}
+    else toast('Could not delete it. Try again.');
+  }catch(e){toast('Could not reach the game. Check your connection.')}
+  finally{busy=false;forgetPick=null;render()}
+}
 function vHome(){
   const mine=Object.entries(games).filter(([,s])=>s.m||s.h).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
   return `${hero('Party game','Who\'s most likely to…?','Your crew votes on who is most likely to do the thing. The raccoons have opinions.','orange')}
   <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Host</span><h2>Host a game</h2><p class="small">Pick the questions, then get a code, a link and a QR code to send your friends.</p><button class="btn go wide" data-act="newgame">Host a game</button></div>
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Join</span><h2>Join a game</h2><p class="small">Got a code from your host? Type it here.</p>
   <form class="add" data-form="code"><input class="input codein" type="text" name="n" value="${esc(codeDraft)}" placeholder="CODE" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button class="btn go">Join</button></form>${joinErr?`<p class="err" role="alert">${esc(joinErr)}</p>`:''}</div>
-  ${mine.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Welcome back</span><h2>Your games</h2><div class="rows">${mine.map(([c,s])=>`<button class="rs" data-act="open" data-id="${esc(c)}"><span style="flex:1">${esc(s.name||'Game')}<small>${s.h?'Host':'Player'} · code <span class="mono">${esc(c)}</span></small></span><span aria-hidden="true">→</span></button>`).join('')}</div></div>`:''}
+  ${mine.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Welcome back</span><h2>Your games</h2><div class="rows">${mine.map(gameRow).join('')}</div></div>`:''}
   ${mimg('_scenes','all')?`<figure class="crew" aria-hidden="true"><img src="${mimg('_scenes','all')}" alt=""></figure>`:`<div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div>`}</div>`;
 }
 
@@ -823,14 +863,16 @@ function catCard(d,step){
   const cats=catsOf(d.mode);if(!cats.length)return '';
   const n=catCounts(d.mode,d.questions),tot=d.questions.length,own=tot-n.reduce((a,b)=>a+b,0),most=cats.reduce((a,c)=>a+c.questions.length,0)+own;
   const sizes=[10,15,20,30].filter(x=>x<most);
-  return `<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Step ${step}</span><h2>Pick the categories</h2><p class="small" style="margin:0">Choose how many questions you want from each, or pick a total and we spread it across the categories you're using. We deal a random set from each one.</p>
-  <div class="cattot"><b>Total</b><div class="step">${stepBtn('ctot','-',tot-1,tot<=own,'One question fewer')}<output aria-live="polite">${tot}</output>${stepBtn('ctot','+',tot+1,tot>=most,'One more question')}</div></div>
+  return `<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Step ${step}</span><h2>Pick the categories</h2><p class="small" style="margin:0">Choose how many questions you want from each, or pick a total and we spread it across the categories you're using. We deal a random set from each one; 🎲 deals a new set.</p>
+  ${totBar('ctot',tot,own,most,diceBtn('cdeal',!(tot-own)))}
   <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="ctot" data-v="${x}" aria-pressed="${tot===x}">${x}</button>`).join('')}<button type="button" data-act="ctot" data-v="${most}" aria-pressed="${tot===most}">All ${most}</button></div>
   <div class="rows">${pinCats(d.mode).map(c=>{const have=new Set(d.questions.map(qkey)),k=c.questions.filter(q=>have.has(qkey(q))).length;
     return `<div class="cat pin"><span class="ce" aria-hidden="true">${esc(c.emoji||'⭐')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small>${esc(c.about)}</small><small class="of">${k} of ${c.questions.length} in this game</small></div><span class="tag">Always in</span></div>`}).join('')}${cats.map((c,i)=>`<div class="cat${n[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small>${esc(c.about)}</small><small class="of">${n[i]} of ${c.questions.length}</small></div>
-    <div class="step">${stepBtn('cdrop','-',i,!n[i],'One fewer from '+c.name)}<output>${n[i]}</output>${stepBtn('cadd','+',i,n[i]>=c.questions.length,'One more from '+c.name)}</div></div>`).join('')}</div>
-  <button type="button" class="btn" data-act="cdeal" style="width:100%" ${tot-own?'':'disabled'}>🎲 Shuffle: deal new questions</button></div>`;
+    <div class="step">${stepBtn('cdrop','-',i,!n[i],'One fewer from '+c.name)}<output>${n[i]}</output>${stepBtn('cadd','+',i,n[i]>=c.questions.length,'One more from '+c.name)}</div></div>`).join('')}</div></div>`;
 }
+// the Total bar; dice, a shuffle button that sits at its end
+const totBar=(act,tot,lo,hi,dice='')=>`<div class="cattot"><b>Total</b><div class="step">${stepBtn(act,'-',tot-1,tot<=lo,'One question fewer')}<output aria-live="polite">${tot}</output>${stepBtn(act,'+',tot+1,tot>=hi,'One more question')}${dice}</div></div>`;
+const diceBtn=(act,off)=>`<button type="button" class="dice" data-act="${act}" aria-label="Shuffle: deal new questions" title="Shuffle: deal new questions" ${off?'disabled':''}>🎲</button>`;
 const stepBtn=(act,sign,v,off,label)=>`<button type="button" data-act="${act}" data-v="${v}" aria-label="${esc(label)}" ${off?'disabled':''}>${sign==='-'?'−':'+'}</button>`;
 
 function vCreate(){
@@ -1069,6 +1111,35 @@ document.addEventListener('keydown',e=>{
     if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
 });
 
+// the Host panel's question picker, laid out like the new-game one. The server deals the questions, never one this
+// game has had, and only the ones still to come change: a started game keeps the ones it has played.
+function pickNow(){
+  const m=S.mode,cats=catsOf(m),qs=S.questions;
+  let li=!S.started?-1:S.phase==='end'?qs.length-1:qs.findIndex(q=>q.id===S.cur);
+  if(S.started&&li<0)li=qs.length-1;
+  const n=catCounts(m,qs.map(q=>q.text)),lock=catCounts(m,qs.slice(0,li+1).map(q=>q.text)),sum=a=>a.reduce((x,y)=>x+y,0);
+  const left=Array.isArray(catLeft)&&catLeft.length===cats.length?catLeft:cats.map(()=>0);
+  const tot=qs.length,own=tot-sum(n);
+  return {n,lock,left,tot,own,open:sum(n)-sum(lock),min:own+sum(lock),most:Math.min(300,tot+sum(left))};
+}
+// a total, spread over the categories in use (all of them when none are): add to the smallest, take from the biggest
+function spreadTo(P,want){
+  const n=P.n.slice(),ids=n.map((_,i)=>i),max=n.map((x,i)=>x+P.left[i]),pick=a=>a[Math.floor(Math.random()*a.length)];let tot=P.tot;
+  for(let g=0;g<400&&tot!==want;g++){
+    if(tot<want){const used=ids.filter(i=>n[i]>0&&n[i]<max[i]),open=used.length?used:ids.filter(i=>n[i]<max[i]);if(!open.length)break;
+      const lo=Math.min(...open.map(i=>n[i]));n[pick(open.filter(i=>n[i]===lo))]++;tot++}
+    else{const can=ids.filter(i=>n[i]>P.lock[i]);if(!can.length)break;const hi=Math.max(...can.map(i=>n[i]));n[pick(can.filter(i=>n[i]===hi))]--;tot--}
+  }
+  return n;
+}
+function hostPick(){
+  const cats=catsOf(S.mode);if(!cats.length)return '';
+  const P=pickNow(),sizes=[10,15,20,30].filter(x=>x>P.min&&x<P.most);
+  return `${totBar('htot',P.tot,P.min,P.most,diceBtn('hdeal',busy||!P.open||!P.left.some(Boolean)))}
+  <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="htot" data-v="${x}" aria-pressed="${P.tot===x}">${x}</button>`).join('')}${P.most>P.min?`<button type="button" data-act="htot" data-v="${P.most}" aria-pressed="${P.tot===P.most}">All ${P.most}</button>`:''}</div>
+  <div class="rows cadd">${cats.map((c,i)=>`<div class="cat${P.n[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small class="of">${P.left[i]?P.left[i]+' new left':'All used'}${P.lock[i]?` · ${P.lock[i]} played`:''}</small></div>
+    <div class="step">${stepBtn('hdrop','-',i,busy||P.n[i]<=P.lock[i],'One fewer from '+c.name)}<output>${P.n[i]}</output>${stepBtn('hadd','+',i,busy||!P.left[i]||P.tot>=300,'One more from '+c.name)}</div></div>`).join('')}</div>`;
+}
 function vHost(){
   const s=sess(code);
   const hostLink=`${base()}/?join=${code}#host=${encodeURIComponent(s.h||'')}${s.m?'&rejoin='+encodeURIComponent(s.m):''}`;
@@ -1079,11 +1150,14 @@ function vHost(){
   <div class="card panel"><span class="tag" style="background:var(--c6)">Group</span><h2>Group name</h2><input class="input" type="text" value="${esc(S.group)}" data-act="group" placeholder="e.g. The Flock" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
   ${settingsCard(true)}
   ${bigCard()}
-  <div class="card panel"><span class="tag">Questions</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…", or write a whole question starting with "Who".</p>
+  <div class="card panel"><span class="tag">Questions</span><h2>The questions (${S.questions.length})</h2><p class="small" style="margin:0">${catsOf(S.mode).length?`Pick how many from each category, or a total, and 🎲 deals a new set. You never get a question this game has already had.${S.started?' The ones already played stay.':''}`:'Change any of them, remove some or add your own.'}</p>
+  ${hostPick()}
+  <h3 class="qh">In this game</h3>
   <div class="rows">${S.questions.map(q=>`<div class="qr"><input class="input" type="text" value="${esc(q.text)}" data-act="reword" data-id="${esc(q.id)}" maxlength="120" aria-label="Question"><button class="btn btn-sm" data-act="delq" data-id="${esc(q.id)}">Remove</button></div>`).join('')}</div>
+  <h3 class="qh">Add your own</h3><p class="small" style="margin:6px 0 0">Each one finishes "Who is most likely to…", or write a whole question starting with "Who".</p>
   <form class="add" data-form="q"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Other devices</span><h2>Host from another phone</h2><p class="small">This link opens the host panel on any device${s.m?' and signs you in as your player':''}. Keep it private: whoever has it can change the game.</p><button class="btn wide" data-act="copy" data-v="${esc(hostLink)}">Copy host link</button></div>
-  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Reset</span><h2>Start fresh</h2><p class="small">Play again clears the votes and guesses and takes everyone back to the waiting room. Delete removes the game for everyone.</p><div class="danger"><button class="btn" data-act="reset" ${busy?'disabled':''}>Play again</button><button class="btn" data-act="delgame" ${busy?'disabled':''}>Delete game</button></div></div>
+  <div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Reset</span><h2>Start fresh</h2><p class="small">${S.started?'Play again deals fresh questions and takes everyone back to the waiting room, with the same crew. ':''}Delete removes the game for everyone.</p><div class="danger">${S.started?`<button class="btn" data-act="again" ${busy?'disabled':''}>Play again</button>`:''}<button class="btn" data-act="delgame" ${busy?'disabled':''}>Delete game</button></div></div>
   ${dropScene('setup')}</div>
   ${bar(`${S.started&&!me?'<button class="btn" data-act="nav" data-v="join">Make my player</button>':''}<button class="btn go" data-act="nav" data-v="">${backLabel()}</button>`)}`;
 }
@@ -1398,7 +1472,7 @@ let nr=null;
 function nrInit(){
   const m=S.mode,cats=catsOf(m),txt=S.questions.map(q=>q.text),pins=new Set(pinsOf(m).map(qkey));
   const seen=new Set((S.played||[]).concat(txt.map(t=>t.toLowerCase())));
-  const left=cats.map(c=>c.questions.filter(q=>!seen.has(q.toLowerCase())).length),last=catCounts(m,txt);
+  const left=Array.isArray(catLeft)&&catLeft.length===cats.length?catLeft.slice():cats.map(c=>c.questions.filter(q=>!seen.has(q.toLowerCase())).length),last=catCounts(m,txt);
   nr={code,left,last,own:txt.filter(t=>catOf(m,t)<0&&!pins.has(qkey(t))),hadPins:txt.some(t=>pins.has(qkey(t))),add:[],counts:last.map((n,i)=>Math.min(n,left[i]))};
   nr.keepOwn=!left.some(Boolean); // with nothing left to deal, last round's own questions are all there is
   nrTopUp(txt.length); // the same number as last round: freed places go to fresh questions, from the categories used first
@@ -1423,7 +1497,7 @@ function vAgain(){
   const cats=catsOf(S.mode),tot=nrTotal(),most=nrFixed()+nr.left.reduce((a,b)=>a+b,0),same=nr.counts.join()===nr.first.join()&&nr.keepOwn===nr.firstOwn&&!nr.add.length;
   const sizes=[10,15,20,30].filter(x=>x<most&&x>=nrFixed());
   const catsCard=cats.length?`<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Questions</span><h2>From each category</h2><p class="small" style="margin:0">${same?'Same number as last round. ':''}Change how many from each, or pick a total. Only questions you haven't played yet.${nr.hadPins?' ⭐ The Throwback Faves were for the first game, so they\'re out now.':''}${most>nrFixed()?'':' You\'ve played every question in the categories: add your own below.'}</p>
-    <div class="cattot"><b>Total</b><div class="step">${stepBtn('nrtot','-',tot-1,tot<=Math.max(1,nrFixed()),'One question fewer')}<output aria-live="polite">${tot}</output>${stepBtn('nrtot','+',tot+1,tot>=most,'One more question')}</div></div>
+    ${totBar('nrtot',tot,Math.max(1,nrFixed()),most)}
     <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="nrtot" data-v="${x}" aria-pressed="${tot===x}">${x}</button>`).join('')}<button type="button" data-act="nrtot" data-v="${most}" aria-pressed="${tot===most}">All ${most}</button></div>
     <div class="rows">${cats.map((c,i)=>`<div class="cat${nr.counts[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small class="of">${nr.left[i]?`${nr.counts[i]} of ${nr.left[i]} left${nr.counts[i]!==nr.first[i]?` (was ${nr.first[i]})`:''}`:'All played'}</small></div>
     <div class="step">${stepBtn('nrdrop','-',i,!nr.counts[i],'One fewer from '+c.name)}<output>${nr.counts[i]}</output>${stepBtn('nradd','+',i,nr.counts[i]>=nr.left[i],'One more from '+c.name)}</div></div>`).join('')}</div>
@@ -1432,7 +1506,7 @@ function vAgain(){
     ${nr.own.length?`<div class="acts" style="margin:4px 0 12px"><button type="button" class="btn btn-sm" data-act="nrown" aria-pressed="${nr.keepOwn}">${nr.keepOwn?'✓ Bringing back':'Bring back'} your ${nr.own.length} from last round</button></div>`:''}
     ${nr.add.length?`<div class="rows">${nr.add.map((q,i)=>`<div class="qr"><span class="input" style="display:block">${esc(q)}</span><button class="btn btn-sm" type="button" data-act="nrdel" data-i="${i}">Remove</button></div>`).join('')}</div>`:''}
     <form class="add" data-form="nradd"><input class="input" type="text" name="n" placeholder="${S.mode==='ice'?'e.g. bring a speaker to every outing':'e.g. eat the last slice of pizza'}" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>`;
-  return `${hero('Play again','Next round','Same crew, fresh questions: nothing from earlier rounds comes back. Change the mix first if you like.','orange','background:var(--c3)')}
+  return `${hero('Play again','Next round',`Same crew, fresh questions: nothing from earlier rounds comes back. Change the mix first if you like.${S.phase!=='end'?' Starting ends the game in progress and takes everyone back to the waiting room.':''}`,'orange','background:var(--c3)')}
   ${catsCard}${ownCard}</div>
   ${bar(`<button class="btn" data-act="nav" data-v="">Back</button><button class="btn go" data-act="againgo" ${busy||!tot?'disabled':''}>${busy?'Dealing…':`Start (${tot})`}</button>`)}`;
 }
@@ -1653,6 +1727,10 @@ app.addEventListener('click',async e=>{
   if(act==='home'){e.preventDefault();go(null)}
   else if(act==='newgame')go(null,'new');
   else if(act==='open')go(id);
+  else if(act==='openhost')go(id,'host');
+  else if(act==='forget'){forgetPick=forgetPick===id?null:id;render()}
+  else if(act==='forgetok'){delete games[id];saveGames();forgetPick=null;toast('Removed from your list.');render()}
+  else if(act==='delhome'){if(busy||!confirmBtn(b,'Tap again: deletes it for everyone'))return;delFromHome(id)}
   else if(act==='nav')go(code,b.dataset.v);
   else if(act==='fs')scrFull();
   else if(act==='scrx'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go(code,'')}
@@ -1707,8 +1785,11 @@ app.addEventListener('click',async e=>{
   else if(act==='skipguess'){if(!busy)hostOp('skipguess',{id})}
   else if(act==='scores'){if(!busy&&confirmBtn(b,'Tap again: skip the rest'))hostOp('scores')}
   else if(act==='delq')hostOp('delq',{id});
+  else if(act==='htot'||act==='hadd'||act==='hdrop'){if(busy||!S)return;const P=pickNow(),v=+b.dataset.v;let n=P.n.slice();
+    if(act==='htot')n=spreadTo(P,v);else n[v]+=act==='hadd'?1:-1;
+    hostOp('cats',{counts:n})}
+  else if(act==='hdeal'){if(busy||!S)return;if(await hostOp('cats',{counts:pickNow().n,fresh:true}))toast('Fresh questions dealt!')}
   else if(act==='kick'){if(confirmBtn(b,'Tap again'))hostOp('kick',{id})}
-  else if(act==='reset'){if(!busy&&confirmBtn(b,'Tap again: back to the waiting room')&&await hostOp('reset')){toast('Back to the waiting room!');go(code,'',true)}}
   else if(act==='again'){nr=null;go(code,'again')}
   else if(act==='nrtot'){nrSpread(+b.dataset.v);render()}
   else if(act==='nradd'){const i=+b.dataset.v;if(nr.counts[i]<nr.left[i])nr.counts[i]++;render()}

@@ -13,7 +13,9 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
-The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, choose which questions get share cards, open the big screen, start the game over or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
+The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, change the questions with the same category picker as a new game (a total, − and + per category, and 🎲 for a new set, never a question the game has already had; once the game has started, the questions already played stay), choose which questions get share cards, open the big screen, play again with fresh questions (the same Next round screen as the end of a game) or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
+
+**Your games** on the home page lists the games this phone has joined or hosted. A game you host is marked **Host** and opens straight to the Host panel. The **✕** at the end of each game removes it from the list. For a game you host it also offers **Delete for everyone**, which takes a second tap.
 
 **Joining**
 1. Type the code on the home page, open the invite link, or scan the QR code.

@@ -584,6 +584,8 @@ function reply(g, req, since, m = memberOf(g, req)) {
   if (m && g.phase === 'vote') out.myPick = (g.votes[g.cur] || {})[m.id] || null;
   if (since !== g.rev) {
     out.state = publicState(g);
+    // the host's panel shows how many questions each category still has
+    if (out.host) out.catLeft = catLeft(g);
     if (m) {
       out.prompt = promptFor(g, m); out.myGuesses = g.guesses.filter(x => x.by === m.id && !x.skip).length;
       const p = pairBy(g, m.id);
@@ -614,6 +616,43 @@ function dropFriend(g, id) {
   g.fin = before;
 }
 // back to the waiting room with a clean slate: same players and questions
+// starter questions not in the game now and not played earlier, per category
+function catPool(g) {
+  const pack = STARTER[g.mode === 'ice' ? 'ice' : 'friends'], key = t => String(t).toLowerCase();
+  const seen = new Set((g.played || []).concat(g.questions.map(q => key(q.text))));
+  return pack.cats.map(c => c.questions.filter(q => !seen.has(key(q))));
+}
+const catLeft = g => catPool(g).map(l => l.length);
+// the Host panel's question picker: how many from each category. Only the questions still to come change: a started
+// game keeps the ones it has played and the one everyone is on. New ones are questions this game has never had.
+// fresh swaps every category question still to come for new ones, keeping the numbers.
+function setCats(g, counts, fresh) {
+  const pack = STARTER[g.mode === 'ice' ? 'ice' : 'friends'], cats = pack.cats, key = t => String(t).toLowerCase();
+  if (!Array.isArray(counts) || counts.length !== cats.length) return 'bad_counts';
+  const catOf = t => cats.findIndex(c => c.questions.some(q => key(q) === key(t)));
+  let li = !g.started ? -1 : g.phase === 'end' ? g.questions.length - 1 : g.questions.findIndex(q => q.id === g.cur);
+  if (g.started && li < 0) li = g.questions.length - 1;
+  const locked = g.questions.slice(0, li + 1), open = g.questions.slice(li + 1), pool = catPool(g).map(shuffle);
+  const keep = new Set(), add = [];
+  cats.forEach((c, i) => {
+    const mine = shuffle(open.filter(q => catOf(q.text) === i)), lockN = locked.filter(q => catOf(q.text) === i).length;
+    const want = Math.max(0, Math.min(Math.floor(Number(counts[i]) || 0) - lockN, mine.length + pool[i].length));
+    const take = fresh ? Math.min(want, pool[i].length) : Math.max(0, want - mine.length);
+    // a shuffle with too few new ones left keeps some of the old ones
+    mine.slice(0, want - take).forEach(q => keep.add(q.id));
+    pool[i].slice(0, take).forEach(t => add.push({ id: newId('q'), text: t }));
+  });
+  const tail = open.filter(q => catOf(q.text) < 0 || keep.has(q.id));
+  if (locked.length + tail.length + add.length > MAX_QUESTIONS) return 'too_many_questions';
+  // new ones land at random places among the questions still to come
+  for (const q of add) tail.splice(crypto.randomInt(tail.length + 1), 0, q);
+  for (const q of open) if (!tail.includes(q)) delete g.votes[q.id];
+  g.questions = locked.concat(tail);
+  if (!g.started) g.cur = (g.questions[0] || {}).id || '';
+  // a game that ran out of questions, or finished, carries on with the next one
+  else if ((!g.cur || g.phase === 'end') && tail.length) { g.cur = tail[0].id; g.phase = 'vote'; g.ready = {}; }
+  return '';
+}
 function resetGame(g) {
   Object.assign(g, { votes: {}, guesses: [], pairs: [], order: [], fin: 0, finAt: 0, ready: {}, intros: [], introAt: 0, phase: 'vote', cur: (g.questions[0] || {}).id || '', started: false });
 }
@@ -939,6 +978,11 @@ const server = http.createServer(async (req, res) => {
             g.questions.push(nq);
             // a game that ran out of questions, or finished, carries on with the new one
             if (!g.cur || g.phase === 'end') { g.cur = nq.id; g.phase = 'vote'; g.ready = {}; }
+            break;
+          }
+          case 'cats': {
+            const err = setCats(g, b.counts, !!b.fresh);
+            if (err) return send(res, err === 'bad_counts' ? 400 : 409, { error: err, ...reply(g, req) });
             break;
           }
           case 'editq': { const t = qtext(b.text); if (q && t) q.text = t; break; }
