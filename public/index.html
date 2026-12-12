@@ -306,6 +306,137 @@ a.home{color:inherit;text-decoration:none}
 .hold{position:fixed;top:12px;left:50%;translate:-50% 0;z-index:40;width:min(34rem,calc(100% - 24px));display:flex;align-items:center;gap:12px;background:var(--c4);border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);padding:10px 12px;font-size:14px;line-height:1.3;animation:popin .4s cubic-bezier(.2,1.6,.4,1) both}
 .hold span{flex:1}.hold b{display:block;font-size:16px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) rotate(-1deg);background:var(--c4);color:var(--k);padding:12px 18px;font-weight:800;font-size:14px;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);z-index:30;max-width:90vw}
+/* the big screen (?v=screen): one 1600×900 stage, scaled to fit the projector or TV; it never scrolls */
+body.big{overflow:hidden}
+body.big.idle,body.big.idle *{cursor:none}
+.stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;translate:-50% -50%;scale:var(--scr,1);display:flex;flex-direction:column;gap:24px;padding:30px 44px 36px;font-size:24px}
+.stage .top{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;flex:none}
+.stage .logo{font-size:52px}
+.stage .grp{font:800 22px/1.2 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.08em;margin-top:12px}
+.stage .main{flex:1;min-height:0;display:flex;gap:34px;position:relative}
+.stage .main.col{flex-direction:column;gap:26px}
+.stage .main.center{justify-content:center;align-items:center}
+.stage .card{box-shadow:8px 8px 0 var(--k)}
+.stage .tag{font-size:18px;padding:8px 14px}
+.sroom>.tag,.scount>.tag,.sverd>.tag{align-self:flex-start}
+.stage .bird>img{aspect-ratio:1}
+.stage .qrsvg{width:100%;box-shadow:none}
+.stage .bub{font-size:20px;padding:10px 14px}
+.snote{font:700 26px/1.35 "Outfit",sans-serif;margin:14px 0 0;position:relative;z-index:1}
+.sfoot{font:800 22px "Outfit",sans-serif;text-align:center;margin:0;flex:none}
+.sjoin{display:flex;align-items:center;gap:16px;background:var(--card);border:3px solid var(--k);border-radius:18px;box-shadow:6px 6px 0 var(--k);padding:10px 22px 10px 10px;transform:rotate(1deg)}
+.sjoin .qrsvg{width:118px;flex:none;border-width:2px;border-radius:10px}
+.sjoin span{display:block;font:700 18px/1.3 "Outfit",sans-serif}
+.sjoin b{display:block;font-size:42px;line-height:1.15;letter-spacing:.08em}
+.slj{width:520px;flex:none;padding:26px;text-align:center;display:flex;flex-direction:column;align-items:center;transform:rotate(-1deg)}
+.slj .qrsvg{width:320px;margin:18px auto 16px}
+.slj p{font:700 24px/1.35 "Outfit",sans-serif;margin:0}
+.scode{font-size:84px;font-weight:700;letter-spacing:.1em;margin-top:10px;line-height:1}
+.sroom{flex:1;min-width:0;padding:26px 30px;display:flex;flex-direction:column}
+.sroom h2{font-size:54px;margin-top:14px}
+.scrowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--sz) + 26px),1fr));gap:18px 14px;margin-top:20px;align-content:start;flex:1;min-height:0;overflow:hidden;padding:4px 8px 8px 4px}
+.scrowd .pp{font-size:20px;min-width:0}
+.scrowd .avatar{width:var(--sz)!important;height:var(--sz)!important;font-size:calc(var(--sz) * .38)!important}
+.scrowd .pp b{max-width:calc(var(--sz) + 26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scrowd.sm .pp{font-size:17px}
+.scrowd .pp .tag{font-size:13px;padding:4px 8px}
+.sempty{font:700 28px "Outfit",sans-serif;margin:24px 0 0;opacity:.75}
+.sparade{display:flex;justify-content:center;align-items:flex-end;gap:10px;flex:none;margin-top:auto}
+.sparade .bird{width:118px}
+.sqrow{display:flex;gap:24px;align-items:flex-end;flex:none}
+.stage .q{margin:0;flex:1;padding:30px 36px 32px}
+.stage .q h2{margin-top:16px;line-height:1.08}
+.stage .q .num{font-size:22px;padding:6px 16px;top:-20px}
+.stage .q.sm{flex:none;padding:22px 28px 24px;transform:rotate(-.5deg)}
+.stage .q.sm .num{font-size:18px}
+.sperch{width:200px;flex:none;padding-top:70px}
+.sperch .bird{width:100%}
+.sperch .bub{right:0;bottom:100%;white-space:normal;width:max-content;max-width:240px}
+.svote{flex:1;min-height:0;display:flex;gap:30px}
+.scount{width:400px;flex:none;padding:26px;display:flex;flex-direction:column}
+.scount .big{font-size:104px;font-weight:700;line-height:1;margin:20px 0 18px}
+.scount .big small{font-size:56px;opacity:.55}
+.scount .pt{flex:none;height:40px}
+.scount p{font:700 20px/1.35 "Outfit",sans-serif;margin:auto 0 0;padding-top:14px}
+.sppl{flex:1;min-width:0;padding:10px 26px 20px;display:flex;flex-direction:column}
+.sppl .scrowd{align-content:center}
+.swin{width:620px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px}
+.swin>.tag{font-size:22px}
+.swin h2{margin-top:4px;line-height:1.05}
+.swin p{font-size:30px;font-weight:700;margin-top:12px}
+.swin p.by{font-size:22px}
+.swin .aka{font-size:22px}
+.sduo{display:flex;gap:18px;justify-content:center;margin:24px 0 16px;position:relative;z-index:1}
+.swin .avatar{width:250px;height:250px;margin:0;font-size:120px;animation-delay:var(--d,0ms)}
+.sduo.n2 .avatar{width:200px;height:200px}.sduo.n3 .avatar{width:160px;height:160px}
+.swin>:not(.sdrum):not(.conf){animation:popin .6s cubic-bezier(.2,1.6,.4,1) var(--d,0ms) both}
+.swin .conf i{animation-name:sfall}
+@keyframes sfall{to{transform:translateY(860px) rotate(540deg);opacity:.2}}
+.sdrum{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:var(--c2);animation:drumout .3s ease-in forwards}
+.sdrum b{font:400 46px/1.15 var(--fd);color:#fff;text-align:center;padding:0 40px;animation:bob .6s ease-in-out infinite}
+@keyframes drumout{to{opacity:0;visibility:hidden}}
+.sright{flex:1;min-width:0;display:flex;flex-direction:column;gap:22px}
+.sbick{display:flex;justify-content:center;gap:70px;align-items:flex-end;padding-top:58px;margin-top:auto;flex:none}
+.sbick .bird{width:140px}
+.sbick .bub{white-space:normal;width:max-content;max-width:230px;bottom:calc(100% - 6px)}
+.sbick .bird:first-child .bub{left:0}.sbick .bird:last-child .bub{right:0}
+.sall{display:block;height:250px;width:auto;margin:auto auto 0;flex:none}
+.svr .nb{width:56px;height:56px;display:grid;place-items:center;font-size:32px;border:3px solid var(--k);border-radius:12px;background:#fff;flex:none}
+.sres{flex:1;min-height:0;padding:22px 28px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.sres h3{font-size:28px;margin:0}
+.srow{display:grid;grid-template-columns:52px 220px minmax(0,1fr) 54px;gap:16px;align-items:center;font:800 24px "Outfit",sans-serif}
+.srow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .pt{height:34px}
+.srow b{font-size:30px;text-align:right}
+.srow .nb{width:52px;height:52px;display:grid;place-items:center;font-size:30px;border:3px solid var(--k);border-radius:12px;background:#fff}
+.sready{flex:none;padding:18px 26px;display:flex;align-items:center;gap:18px;font:700 21px/1.3 "Outfit",sans-serif}
+.sready .tag{white-space:nowrap;flex:none}
+.sready b{font:400 30px var(--fd);white-space:nowrap}
+.sfin{width:1040px;max-width:100%;max-height:100%;padding:28px 44px 32px;overflow:hidden}
+.sfin>.tag{font-size:20px}
+.stage .duo{margin:18px 0 6px}
+.stage .duo .avatar{box-shadow:6px 6px 0 var(--k)}
+.stage .duo .arrow{font-size:48px}
+.stage .say{font-size:28px}
+.stage .ans{font-size:44px;padding:16px 24px;margin:12px 0}
+.stage .fin .asked{padding:14px 18px;margin:16px 0 4px}
+.stage .fin .asked span{font-size:18px}.stage .fin .asked b{font-size:30px}
+.stage .stamp{font-size:60px;padding:12px 30px}
+.stage .stamp.love{font-size:40px}
+.stage .reply{font-size:30px;padding:14px 20px}
+.spair{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.sintro h2{font-size:72px;margin-top:18px}
+.sbigav{display:flex;justify-content:center;margin-top:22px;position:relative;z-index:1}
+.sbigav .avatar{box-shadow:8px 8px 0 var(--k);transform:rotate(-3deg);border-width:4px;border-radius:24px}
+.sside1{width:250px;flex:none;align-self:flex-end;padding-top:80px}
+.sside1 .bird{width:100%}
+.sside1 .bub{right:10px;bottom:100%;white-space:normal;width:max-content;max-width:240px}
+.shero{flex:none;display:flex;align-items:center;justify-content:space-between;gap:30px;padding:26px 34px}
+.shero h2{font-size:58px;margin:14px 0 8px}
+.shero p{font:700 26px/1.35 "Outfit",sans-serif;margin:0}
+.shero .bird{width:170px;flex:none}
+.sverd{flex:1;min-width:0;padding:26px 30px;display:flex;flex-direction:column}
+.sverd h2{font-size:50px;margin-top:12px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 26px;margin-top:18px;align-content:start;min-height:0;overflow:hidden}
+.svr{display:flex;gap:14px;align-items:center;min-width:0}
+.svr>div{min-width:0}
+.svr span{display:block;font:700 17px/1.25 "Outfit",sans-serif;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svr b{display:block;font:800 22px/1.2 "Outfit",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sside{width:480px;flex:none;display:flex;flex-direction:column;gap:22px;min-height:0}
+.sstats{flex:1;min-height:0;overflow:hidden}
+.sstats .card{height:100%;padding:22px 26px;box-sizing:border-box}
+.sstats h2{font-size:34px}
+.sstats .stat:nth-of-type(n+5){display:none}
+.sstats .stat b{font-size:21px}.sstats .stat p{font-size:18px}
+.splay{flex:none;display:flex;align-items:center;gap:22px;padding:18px 22px}
+.splay .qrsvg{width:150px;flex:none}
+.splay p{font:700 22px/1.35 "Outfit",sans-serif;margin:10px 0 0}
+.sctl{position:fixed;right:16px;bottom:14px;display:flex;gap:10px;transition:opacity .3s;z-index:20}
+.big.idle .sctl{opacity:0;pointer-events:none}
+.scrhint{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px}
+.scrhint>div{flex:1;min-width:200px}
+.scrhint b{display:block;font-size:16px}
+.scrhint .small{margin:2px 0 0}
 </style>
 <div id="app"><div class="wrap"><p class="small">Loading…</p></div></div>
 <script type="application/json" id="mascots">{"pink": {"a": "mascots/pink-a.webp", "b": "mascots/pink-b.webp", "h": "mascots/pink-h.webp"}, "blue": {"a": "mascots/blue-a.webp", "b": "mascots/blue-b.webp", "h": "mascots/blue-h.webp"}, "orange": {"a": "mascots/orange-a.webp", "b": "mascots/orange-b.webp", "h": "mascots/orange-h.webp"}, "purple": {"a": "mascots/purple-a.webp", "b": "mascots/purple-b.webp", "h": "mascots/purple-h.webp"}, "_scenes": {"pb": "scenes/pb.webp", "po": "scenes/po.webp", "bu": "scenes/bu.webp", "pu": "scenes/pu.webp", "bo": "scenes/bo.webp", "ou": "scenes/ou.webp", "all": "scenes/all.webp"}}</script>
@@ -653,7 +784,8 @@ async function route(){
   }
   joinErr='';codeDraft='';
   // before the start the host sits in the waiting room and players wait; afterwards everyone plays
-  if(v==='host'&&isHost)view='host';
+  if(v==='screen'){if(view!=='screen')hit('screen');view='screen'}
+  else if(v==='host'&&isHost)view='host';
   else if(v==='invite')view='invite';
   else if(v==='again'&&isHost&&S.phase==='end')view='again';
   else if(v==='me'&&me)view='me';
@@ -773,6 +905,7 @@ function vLobby(){
   ${inviteCard()}
   ${roster()}
   ${settingsCard(false)}
+  ${bigCard()}
   ${me?'':`<div class="card panel"><span class="tag" style="background:var(--c6)">Just hosting?</span><h2>Playing too?</h2><p class="small">You have not made a player yet, so you can run the game but not vote.</p><button class="btn wide" data-act="nav" data-v="join">Make my player</button></div>`}
   <div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div>
   ${bar(`<button class="btn go" data-act="start" ${busy||!S.questions.length?'disabled':''}>${busy?'Starting…':!S.questions.length?'Add questions first':`Start the game${n?` (${n})`:''}`}</button>`)}`;
@@ -807,6 +940,7 @@ function vJoin(){
   return `${intro}
   ${open.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Already on the list?</span><h2>Tap your name</h2><p class="small" style="margin:0">Nobody has taken these players yet. If one of them is you, tap it.</p><div class="rows">${open.map(f=>`<button class="rs" data-act="claim" data-id="${esc(f.id)}">${av(f,56)}<span style="flex:1">${esc(f.name)}${nick(f)}</span>${claimPick===f.id?'<span class="tag">Tap again: that\'s me</span>':''}</button>`).join('')}</div></div>`:''}
   ${profileForm(open.length?'Or make a new player':hostNew?'Your player':'Make your player')}
+  ${!me&&matchMedia('(min-width:900px)').matches?'<div class="card scrhint"><div><b>Setting up a projector or TV?</b><p class="small">Show this game on the big screen for the whole room. Players still join on their phones.</p></div><button type="button" class="btn btn-sm" data-act="nav" data-v="screen">Show the big screen</button></div>':''}
   ${pickScene()}</div>
   ${bar(`${isHost?'<button class="btn" data-act="nav" data-v="">Just host</button>':'<button class="btn" data-act="home">Not now</button>'}<button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Joining…':hostNew?'Next: waiting room':'Join the game'}</button>`)}`;
 }
@@ -944,6 +1078,7 @@ function vHost(){
   <div class="card panel"><span class="tag" style="background:var(--c3)">Players</span><h2>Who's in (${S.friends.length})</h2>${S.friends.length?`<div class="rows">${people}</div>`:'<p class="small">Nobody yet. Send them the code!</p>'}</div>
   <div class="card panel"><span class="tag" style="background:var(--c6)">Group</span><h2>Group name</h2><input class="input" type="text" value="${esc(S.group)}" data-act="group" placeholder="e.g. The Flock" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
   ${settingsCard(true)}
+  ${bigCard()}
   <div class="card panel"><span class="tag">Questions</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…", or write a whole question starting with "Who".</p>
   <div class="rows">${S.questions.map(q=>`<div class="qr"><input class="input" type="text" value="${esc(q.text)}" data-act="reword" data-id="${esc(q.id)}" maxlength="120" aria-label="Question"><button class="btn btn-sm" data-act="delq" data-id="${esc(q.id)}">Remove</button></div>`).join('')}</div>
   <form class="add" data-form="q"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>
@@ -1018,6 +1153,12 @@ function vPlay(){
   ${me?bar('<button class="btn" data-act="change">Change my pick</button>'):''}`;
 }
 
+// on the result: who picked the winner, in one line
+function byLineOf(q,lead,noneWins){
+  const w=lead[0];
+  return noneWins?`Picked by ${names(pickedBy(q,NOBODY))}`:lead.length===1?`Picked by ${names(pickedBy(q,w.id).map(f=>f.id===w.id?{name:f.name+' (own vote)'}:f))}`
+    :lead.map(f=>{const by=pickedBy(q,f.id),self=by.some(x=>x.id===f.id),rest=by.filter(x=>x.id!==f.id);return [rest.length?`${names(rest)} picked ${f.name}`:'',self?`${f.name} picked themselves`:''].filter(Boolean).join(', ')}).join(' · ');
+}
 // the answer, on every phone at once; then everyone taps Ready
 function vReveal(q,qn,card){
   // "Nobody" wins only with more votes than anyone; level with a player, the player wins
@@ -1029,8 +1170,7 @@ function vReveal(q,qn,card){
     +(n0?`<div class="rr"><div class="rh"><span class="nb" aria-hidden="true">🤷</span><span class="n">Nobody</span>${noneWins?'<span class="tag" style="background:var(--c3)">Winner</span>':''}${me&&mine===NOBODY?'<span class="tag" style="background:var(--c5);color:#fff">Your pick</span>':''}</div>
     <div class="tr"><div class="pt"><div class="pf" style="width:${Math.round(n0/max*100)}%;background:#9a9a9a"></div></div><span class="cnt mono">${n0}</span></div>${voterChips(q,NOBODY)}</div>`:'');
   // on the result: who picked the winner, in one line
-  const byLine=noneWins?`Picked by ${names(pickedBy(q,NOBODY))}`:lead.length===1?`Picked by ${names(pickedBy(q,w.id).map(f=>f.id===w.id?{name:f.name+' (own vote)'}:f))}`
-    :lead.map(f=>{const by=pickedBy(q,f.id),self=by.some(x=>x.id===f.id),rest=by.filter(x=>x.id!==f.id);return [rest.length?`${names(rest)} picked ${f.name}`:'',self?`${f.name} picked themselves`:''].filter(Boolean).join(', ')}).join(' · ');
+  const byLine=byLineOf(q,lead,noneWins);
   const akas=lead.filter(f=>f.nick).map(f=>f.nick);
   // the squabble: tied raccoons fight; otherwise the winner's raccoon protests and another teases
   const lm=lead.map(f=>f.mascot).filter(k=>MASC[k]);
@@ -1296,7 +1436,173 @@ function vAgain(){
   ${catsCard}${ownCard}</div>
   ${bar(`<button class="btn" data-act="nav" data-v="">Back</button><button class="btn go" data-act="againgo" ${busy||!tot?'disabled':''}>${busy?'Dealing…':`Start (${tot})`}</button>`)}`;
 }
-const VIEWS={home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,lobby:vLobby,wait:vWait,play:vPlay,loading:vLoading,error:vError,again:vAgain};
+
+/* ---------- the big screen (?v=screen): a laptop on a projector or TV shows the room the code to join,
+   each question with the votes coming in, the reveals and the finale. Everyone still plays on their phone.
+   It is one 1600×900 stage scaled to fit, so it never scrolls whatever the screen. ---------- */
+const scrURL=()=>`${base()}/?join=${code}&v=screen`;
+const hostOf=u=>u.replace(/^https?:\/\//,'').replace(/[/?#].*$/,'');
+// when this screen first showed a reveal or a verdict, so a redraw (someone taps Ready) doesn't replay the drumroll
+const scrSeen=new Map();
+const scrAge=k=>{if(!scrSeen.has(k))scrSeen.set(k,Date.now());return Date.now()-scrSeen.get(k)};
+let wakeLock=null,idleT=0;
+function scrFit(){document.documentElement.style.setProperty('--scr',Math.min(innerWidth/1600,innerHeight/900))}
+// a crowd too big for its card: smaller avatars until everyone fits
+function fitCrowds(){
+  for(const el of document.querySelectorAll('.stage .scrowd')){let sz=150;el.style.setProperty('--sz',sz+'px');while(el.scrollHeight>el.clientHeight+2&&sz>36){sz-=6;el.style.setProperty('--sz',sz+'px')}}
+  // the raccoons on a reveal or the end screen, only where there is room for them
+  for(const el of document.querySelectorAll('.stage .opt')){const box=el.parentElement;if(box.scrollHeight>box.clientHeight+2)el.remove()}
+}
+addEventListener('resize',()=>{if(view==='screen')scrFit()});
+// keep the laptop from dimming or sleeping while the big screen is up
+async function keepAwake(){if(view!=='screen'||document.hidden||wakeLock||!('wakeLock' in navigator))return;try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(e){}}
+document.addEventListener('visibilitychange',keepAwake);
+document.addEventListener('fullscreenchange',()=>{if(view==='screen')render()});
+// the buttons and the mouse pointer fade away when the mouse rests
+function scrWake(){if(view!=='screen')return;document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(view==='screen')document.body.classList.add('idle')},3000)}
+document.addEventListener('mousemove',scrWake);
+document.addEventListener('keydown',e=>{if(view!=='screen'||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='f'||e.key==='F'){e.preventDefault();scrFull()}});
+function scrFull(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{})}
+// the avatar size that fits this many people in the room
+const crowdSz=(n,small)=>small?(n<=8?96:n<=14?80:n<=24?64:n<=40?52:44):(n<=6?150:n<=10?124:n<=15?104:n<=24?84:n<=36?66:52);
+const qfs=(t,small)=>{const n=t.length;return small?(n>80?32:n>50?38:44):(n>90?52:n>60?62:n>35?74:86)};
+// a big screen at an event: people who join from it, then host their own game, count under "screen" on the stats page
+const scrJoinURL=()=>inviteURL()+'&ref=screen';
+function scrTop(corner){
+  return `<div class="top"><div><h1 class="logo">Most <span>likely</span> to</h1><div class="grp">${S.group?esc(S.group)+' edition':'&nbsp;'}</div></div>
+  ${corner?`<div class="sjoin">${qrSVG(scrJoinURL())}<div><span>Join late? Scan, or go to</span><span><u>${esc(hostOf(inviteURL()))}</u> and type</span><b class="mono">${esc(code)}</b></div></div>`:''}</div>`;
+}
+const scrMsg=t=>`<div class="main center"><p class="snote">${esc(t)}</p></div>`;
+function scrCrowd(isDone,doneLabel,doing){
+  const pl=players(),sz=crowdSz(pl.length,true);
+  return `<div class="scrowd sm" style="--sz:${sz}px">${pl.map(f=>{const d=isDone(f.id),a=!d&&isAway(f.id);
+    return `<div class="pp${a?' away':d?'':' think'}">${av(f,sz)}<b>${esc(f.name)}</b><span class="tag" style="background:${d?'var(--c3)':a?'#fff':'var(--c4)'}">${d?'✓ '+doneLabel:a?'Away':doing}</span></div>`}).join('')}</div>`;
+}
+function scrCount(tag,done,all,note){
+  return `<div class="card scount"><span class="tag" style="background:var(--c3)">${tag}</span><div class="big mono">${done}<small>/${all}</small></div>
+  <div class="pt"><div class="pf${done?'':' z'}" style="width:${all?Math.round(done/all*100):0}%;background:var(--c3)"></div></div><p>${note}</p></div>`;
+}
+// the waiting room: a big QR code and the code, and everyone popping in as they join
+function scrLobby(){
+  const u=scrJoinURL(),pl=players(),sz=crowdSz(pl.length);
+  const people=pl.map(f=>{const fresh=!seenIds.has(f.id);seenIds.add(f.id);return `<div class="pp${fresh?' new':''}">${av(f,sz)}<b>${esc(f.name)}</b></div>`}).join('');
+  return `<div class="main">
+  <div class="card slj"><span class="tag">Join the game</span>${qrSVG(u)}<p>Scan with your phone camera,<br>or go to <b>${esc(hostOf(inviteURL()))}</b> and type</p><div class="scode mono">${esc(code)}</div></div>
+  <div class="card sroom" aria-live="polite"><span class="tag" style="background:var(--c3)">In the room</span><h2>${pl.length?`${pl.length} ${pl.length===1?'player':'players'} in`:'Waiting for players'}</h2>
+  ${pl.length?`<div class="scrowd" style="--sz:${sz}px">${people}</div>`:'<p class="sempty">Nobody yet. Scan the code to be the first!</p>'}
+  <div class="sparade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div></div>
+  <p class="sfoot">${S.mode==='ice'?'Icebreaker · ':''}The host starts the game from their phone.</p>`;
+}
+const scrQ=(q,qn,small)=>`<div class="card q${small?' sm':''}"><span class="num">${qn+1} / ${S.questions.length}</span><span class="tag" style="background:#fff">${esc(qTag(q.text))}</span><h2 style="font-size:${qfs(q.text,small)}px">${esc(q.text)}?</h2></div>`;
+// a question: the votes come in, but not who picked who
+function scrVote(q,qn){
+  const pl=players(),voted=S.voted.filter(id=>pl.some(f=>f.id===id)),k=MK[qn%4];
+  return `<div class="main col"><div class="sqrow">${scrQ(q,qn)}<div class="sperch">${bird(k,'a',{line:pick(LINES[k].q,qn),side:'tl'})}</div></div>
+  <div class="svote" aria-live="polite">${scrCount('Votes coming in',voted.length,pl.length,'Vote on your phone. Nobody sees the picks until everyone has voted.')}
+  <div class="card sppl">${scrCrowd(id=>voted.includes(id),'Voted','Deciding…')}</div></div></div>`;
+}
+// confetti that waits for the drumroll
+function scrConfetti(d){
+  const cs=['--c1','--c2','--c3','--c4','--c5','--c6'];let o='';
+  for(let i=0;i<30;i++)o+=`<i style="left:${(i*37)%100}%;background:var(${cs[i%6]});animation-delay:${d+(i%7)*90}ms;transform:rotate(${i*29}deg)"></i>`;
+  return `<div class="conf" aria-hidden="true">${o}</div>`;
+}
+// the reveal: a short drumroll, then the winner, the votes and who is ready
+function scrReveal(q,qn){
+  const t=tallies(q),n0=nobodyN(q),pmax=Math.max(0,...Object.values(t)),noneWins=n0>pmax,max=Math.max(pmax,n0);
+  const lead=noneWins?[]:S.friends.filter(f=>t[f.id]===pmax&&pmax>0),w=lead[0];
+  const age=scrAge('r'+q.id),wait=Math.max(0,1200-age);
+  const akas=lead.filter(f=>f.nick).map(f=>f.nick);
+  const win=noneWins?`<span class="tag">The group has spoken</span><div class="sduo"><div class="avatar" style="background:#fff">🤷</div></div><h2>Nobody</h2><p>The group says this fits no one here.</p><p class="by">${esc(byLineOf(q,lead,true))}</p>`
+    :w?`<span class="tag">${lead.length>1?'It\'s a tie!':'The group has spoken'}</span><div class="sduo n${Math.min(3,lead.length)}">${lead.slice(0,3).map(f=>`<div class="avatar" style="background:${tint(f)}">${face(f,'b')}</div>`).join('')}</div>
+    <h2 style="font-size:${lead.map(f=>f.name).join(' & ').length>18?48:64}px">${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${esc(qSays(q.text,lead.length>1))}</p><p class="by">${esc(byLineOf(q,lead,false))}</p>`
+    :'<span class="tag">No votes</span><h2>Nobody voted</h2>';
+  const rows=S.friends.filter(f=>t[f.id]).map(f=>({f,n:t[f.id]}));if(n0)rows.push({f:null,n:n0});rows.sort((a,b)=>b.n-a.n);
+  const top=rows.slice(0,6),more=rows.length-top.length;
+  const bars=top.map(r=>`<div class="srow">${r.f?av(r.f,52):'<span class="nb" aria-hidden="true">🤷</span>'}<span class="n">${esc(r.f?r.f.name:'Nobody')}</span><div class="pt"><div class="pf" style="width:${Math.round(r.n/max*100)}%;background:${r.f?`var(${colr(r.f)})`:'#9a9a9a'}"></div></div><b class="mono">${r.n}</b></div>`).join('');
+  // the raccoons: tied ones fight, otherwise the winner's protests and another teases (dropped when the votes need the room)
+  const lm=lead.map(f=>f.mascot).filter(k=>MASC[k]);let scene='';
+  if(lead.length>1&&lm.length>1&&lm[0]!==lm[1])scene=`<div class="sbick opt" aria-hidden="true">${bird(lm[0],'b',{line:LINES[lm[0]].fight,side:'tr'})}${bird(lm[1],'b',{flip:true,line:LINES[lm[1]].fight,side:'tl'})}</div>`;
+  else if(w&&MASC[w.mascot]){const tk=pick(MK.filter(k=>k!==w.mascot),qn);scene=`<div class="sbick opt" aria-hidden="true">${bird(w.mascot,'b',{line:pick(LINES[w.mascot].win,qn),side:'tr'})}${bird(tk,'a',{flip:true,line:pick(LINES[tk].tease,qn+1),side:'tl'})}</div>`}
+  const pl=players(),rd=S.ready.filter(id=>pl.some(f=>f.id===id)),last=qn===S.questions.length-1;
+  const upNext=last?(S.firstCount?'one last thing':S.guessCount?'the guesses':'the results'):'the next question';
+  return `<div class="main">
+  <div class="card win swin" style="--d:${wait}ms">${age<4500?scrConfetti(wait):''}${win}${wait?`<div class="sdrum" style="animation-delay:${wait}ms" aria-hidden="true"><b>And the group says…</b></div>`:''}</div>
+  <div class="sright">${scrQ(q,qn,true)}
+  <div class="card sres"><h3>The votes</h3>${bars||'<p class="snote">No votes on this one.</p>'}${more?`<p class="small" style="margin:0">+ ${more} more with fewer votes</p>`:''}${scene}</div>
+  <div class="card sready" aria-live="polite"><span class="tag">Up next</span><b>${rd.length} of ${pl.length} ready</b><span>On to ${upNext} once everyone taps Ready.</span></div></div></div>`;
+}
+// Icebreaker: whoever is saying hi
+function scrIntro(){
+  const ids=S.intros||[],i=S.introAt||0,f=fr(ids[i]),next=fr(ids[i+1]);
+  if(!f)return scrMsg('Getting the introductions ready…');
+  return `<div class="main center"><div class="card fin sfin sintro" aria-live="polite"><span class="tag">Say hi · ${i+1} of ${ids.length}</span>
+  <div class="sbigav">${av(f,220)}</div><h2>${esc(f.name)}</h2>${f.nick?`<p class="say">aka ${esc(f.nick)}</p>`:''}${f.handle?`<div class="ans">${esc(f.handle)}</div>`:''}
+  <p class="snote">${esc(f.name)}, say hi to the room: your name, what you do, anything you like.</p>${next?`<p class="snote" style="margin-top:6px">Next up: <b>${esc(next.name)}</b></p>`:''}</div>
+  <div class="sside1">${bird('pink','a',{line:'Say hi! 👋',side:'tl'})}</div></div>`;
+}
+// Icebreaker: everyone writing first impressions, or what they think now
+function scrWriting(){
+  const first=S.phase==='first',pl=players(),done=S.pairDone.filter(id=>pl.some(f=>f.id===id));
+  return `<div class="main col"><div class="card hero shero"><div><span class="tag" style="background:${first?'var(--c3)':'var(--c4)'}">${first?'Before we begin':'One last thing'}</span><h2>${first?'First impressions':'Before the reveal…'}</h2>
+  <p>${first?'Everyone is writing a first impression of someone on their phone. They find out at the end.':'Remember those first impressions? Say what you think of them now, on your phone.'}</p></div>${bird(first?'purple':'orange','b')}</div>
+  <div class="svote" aria-live="polite">${scrCount('Writing',done.length,pl.length,first?'The questions start when everyone is done.':'The big reveal starts when everyone is done.')}
+  <div class="card sppl">${scrCrowd(id=>done.includes(id),'Done','Writing…')}</div></div></div>`;
+}
+// the finale: one guess, shoutout or before-and-after at a time
+function scrFinale(){
+  const it=S.finale[S.fin];
+  if(!it)return scrMsg('Getting the guesses ready…');
+  const by=fr(it.by),ab=fr(it.about),bn=by?by.name:'Someone',an=ab?ab.name:'someone',judged=it.ok!==null;
+  const age=judged?scrAge('v'+it.id):9e9;
+  let body,kind;
+  if(it.k==='pair'){
+    kind=it.ok?'before':'after';
+    body=`<span class="tag">Before & after · ${S.fin+1} of ${S.finTotal}</span><div class="duo">${av(by,120)}<span class="arrow" aria-hidden="true">→</span>${av(ab,120)}</div>
+    <div class="spair"><div><p class="say">${esc(`${bn}'s first impression of ${an}:`)}</p><div class="ans">${esc(it.a)}</div></div><div><p class="say">${esc(`What ${bn} thinks of ${an} now:`)}</p><div class="ans">${esc(it.b)}</div></div></div>
+    ${judged?`<div class="stamp ${it.ok?'ok':'love'}">${esc(an)} says: ${it.ok?'first impression!':'now!'}</div>`:`<p class="snote">${esc(`Waiting for ${an} to pick on their phone…`)}</p>`}`;
+  }else{
+    const P=PROMPTS[it.k]||PROMPTS.best,shout=!!P.s;kind=it.ok?(shout?'love':'ok'):'no';
+    body=`<span class="tag">${shout?'Shoutout':'Guess'} ${S.fin+1} of ${S.finTotal}</span><div class="duo">${av(by,120)}<span class="arrow" aria-hidden="true">→</span>${av(ab,120)}</div>
+    <div class="asked"><span>${esc(bn)} was asked</span><b>${esc(P.ask(an))}</b></div><p class="say">${esc(P.say(an,bn))}</p><div class="ans">${esc(it.a)}</div>
+    ${!judged?`<p class="snote">${esc(shout?`${an} is writing a reply…`:`Waiting for ${an} to say if it's right…`)}</p>`
+      :kind==='love'&&it.r?`<div class="stamp love">💬 ${esc(an)} replied</div><div class="reply">${esc(it.r)}</div>`
+      :`<div class="stamp ${kind}">${kind==='love'?`❤️ ${esc(an)} loved it`:kind==='ok'?'Right!':'Wrong!'}</div>`}`;
+  }
+  const k=pick(MK,S.fin);
+  return `<div class="main center"><div class="card fin sfin" aria-live="polite">${judged&&it.ok&&age<3000?scrConfetti(0):''}${body}</div>
+  <div class="sside1">${judged?bird(k,'b',{line:pick(FIN[kind],S.fin),side:'tl'}):bird(k,'a',{line:'Ooh, let\'s see…',side:'tl'})}</div></div>`;
+}
+// the end: every question's verdict, the group's stats, and a QR code to host their own game
+function scrEnd(){
+  const items=S.finale.filter(x=>x.k!=='pair'),isShout=x=>!!(PROMPTS[x.k]||{}).s;
+  const W=wrapUp(items.filter(x=>!isShout(x)&&x.ok!==null),items.filter(isShout));
+  const qs=S.questions.slice(0,16),more=S.questions.length-qs.length,site=siteURL()+'/?ref=screen';
+  const verd=qs.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t)),none=nobodyN(q)>max,lead=none?[]:S.friends.filter(f=>t[f.id]===max&&max>0);
+    return `<div class="svr">${none?'<span class="nb" aria-hidden="true">🤷</span>':av(lead[0]||null,56)}<div><span>${esc(qShow(q.text))}</span><b>${none?'Nobody 🤷':lead.length?esc(names(lead)):'No votes'}</b></div></div>`}).join('');
+  return `<div class="main"><div class="card sverd"><span class="tag" style="background:var(--c3)">That's a wrap!</span><h2>The verdicts</h2><div class="sgrid">${verd}</div>${more?`<p class="snote">+ ${more} more on your phones</p>`:''}${mimg('_scenes','all')?`<img class="sall opt" src="${mimg('_scenes','all')}" alt="">`:''}</div>
+  <div class="sside">${W.stats?`<div class="sstats">${W.stats}</div>`:''}<div class="card splay">${qrSVG(site)}<div><span class="tag" style="background:var(--c1);color:#fff">Your turn</span><p>Host your own game, free:<br><b>${esc(hostOf(site))}</b></p></div></div></div></div>`;
+}
+function vScreen(){
+  let main,corner=true;
+  if(!S.started){main=scrLobby();corner=false}
+  else if(S.phase==='intro')main=scrIntro();
+  else if(S.phase==='first'||S.phase==='now')main=scrWriting();
+  else if(S.phase==='finale')main=scrFinale();
+  else if(S.phase==='end'){main=scrEnd();corner=false}
+  else{const q=S.questions.find(x=>x.id===S.cur);if(!q)main=scrMsg(S.questions.length?'Getting the next question…':'The host has not added any questions yet.');else{const qn=S.questions.indexOf(q);main=S.phase==='reveal'?scrReveal(q,qn):scrVote(q,qn)}}
+  return `<div class="stage">${scrTop(corner)}${main}</div>
+  <div class="sctl">${document.fullscreenEnabled?`<button type="button" class="btn btn-sm" data-act="fs">${document.fullscreenElement?'Exit full screen':'Full screen (F)'}</button>`:''}<button type="button" class="btn btn-sm" data-act="scrx">Close</button></div>`;
+}
+// for the host: how to put the game on a projector or TV
+function bigCard(){
+  return `<div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Big screen</span><h2>Got a projector or TV?</h2>
+  <p class="small" style="margin:0">Open the big screen on the laptop connected to it. The room sees the code to join, each question with the votes coming in, and the reveals. Everyone still votes on their phone.</p>
+  <div class="acts" style="margin-top:12px"><a class="btn" href="${esc(scrURL())}" target="_blank" rel="noopener">Open big screen</a><button class="btn" data-act="copy" data-v="${esc(scrURL())}">Copy link</button></div>
+  <p class="small" style="margin:10px 0 0">Or on the laptop, open the site, type the code ${esc(code)} and click <b>Show the big screen</b>.</p></div>`;
+}
+
+const VIEWS={screen:vScreen,home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,lobby:vLobby,wait:vWait,play:vPlay,loading:vLoading,error:vError,again:vAgain};
 
 // which screen is up: the view, and in a game the step everyone is on
 const screenKey=()=>view+'|'+(S?[S.started,S.phase,S.cur,S.fin,S.introAt].join():'');
@@ -1307,7 +1613,10 @@ function render(){
   const before=shown,V=VIEWS[view]||vHome,body=V();
   shown=screenKey();
   held=false;const h=document.getElementById('hold');if(h)h.remove();
-  app.innerHTML=header()+body;
+  app.innerHTML=(view==='screen'?'':header())+body;
+  document.body.classList.toggle('big',view==='screen');
+  if(view==='screen'){scrFit();fitCrowds();keepAwake();scrWake()}
+  else{document.body.classList.remove('idle');if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
   // the group moved on (next question, the reveal, the next guess): start at the top
   if(view==='play'&&before.startsWith('play|')&&before!==shown)scrollTo(0,0);
 }
@@ -1345,6 +1654,8 @@ app.addEventListener('click',async e=>{
   else if(act==='newgame')go(null,'new');
   else if(act==='open')go(id);
   else if(act==='nav')go(code,b.dataset.v);
+  else if(act==='fs')scrFull();
+  else if(act==='scrx'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go(code,'')}
   else if(act==='retry'){S=null;route()}
   else if(act==='copy')copyText(b.dataset.v);
   else if(act==='share')shareInvite();
@@ -1511,9 +1822,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
   if(!info.cats||typeof info.cats!=='object')info.cats={};
   if(!info.pins||typeof info.pins!=='object')info.pins={};
   route();
-  // check for changes every 2 seconds while waiting or playing, so the group moves together; every 4 elsewhere
+  // check for changes every 2 seconds while waiting or playing, so the group moves together; every 4 elsewhere;
+  // every second on the big screen, so the room doesn't see a reveal after the phones
   let tick=0;
-  setInterval(()=>{tick++;if(view==='lobby'||view==='wait'||view==='play'||tick%2===0)poll()},2000);
+  setInterval(()=>{tick++;if(view==='screen'||((view==='lobby'||view==='wait'||view==='play')&&tick%2===0)||tick%4===0)poll()},1000);
 })();
 }
 </script>

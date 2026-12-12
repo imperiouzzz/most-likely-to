@@ -13,7 +13,7 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
-The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, choose which questions get share cards, start the game over or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
+The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, choose which questions get share cards, open the big screen, start the game over or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
 
 **Joining**
 1. Type the code on the home page, open the invite link, or scan the QR code.
@@ -28,6 +28,23 @@ The phone that created the game is the host. It gets a **Host panel** button whe
 4. Everyone taps **I'm ready**, and the group moves on to the next question together.
 
 A phone that hasn't checked in for about a minute (locked, or its owner wandered off) stops counting, so it can't hold up the group. It counts again as soon as it's back. The host also gets **Reveal now** and **Move on now** buttons to skip waiting.
+
+**Big screen (projector or TV)**
+For a room with a projector or TV, open the big screen on the laptop connected to it. Everyone still plays on their phones; the screen shows the room what is happening:
+- **Waiting room:** a large QR code and the game code, with players popping up as they join.
+- **Each question:** the question in big letters and the votes coming in (`5/8`), with a tick on each player who has voted. Nobody's pick shows.
+- **Each reveal:** a short drumroll, then the winner, what the group said, who picked them, the vote bars and how many are ready.
+- **Icebreakers:** whoever is saying hi, and how many have written their first impressions.
+- **The finale:** each guess, shoutout or before-and-after with its verdict.
+- **The end:** every question's verdict, the group's stats, and a QR code to host their own game.
+
+A small QR code and the code stay in the corner, so latecomers can join. The screen fits any size, from a laptop to a 4K TV, and never scrolls.
+
+To open it:
+- The host's waiting room and Host panel have a **Big screen** card. Tap **Open big screen**, or **Copy link** and open the link on the laptop.
+- Or, on the laptop, open the site, type the code and click **Show the big screen**. That button only appears on a laptop-sized screen.
+
+Press **F** or click **Full screen**. The buttons and the mouse pointer fade away when the mouse rests, and the laptop is kept from going to sleep while the screen is open. People who join from the big screen's QR code are tagged `screen`, and the stats page counts big screens opened.
 
 **Guessing about each other**
 While you wait, you get a prompt about another player, such as "When is Kofi's birthday?" or "What's Ama's favourite colour?". Type a guess and tap **Save**, or tap **Skip**. The prompts take turns over everyone, so each player gets guessed about. About one in four is a shoutout instead, like "What's your favourite thing about Ama?". Nobody sees the guesses until the end.
@@ -157,7 +174,7 @@ Two light ways to see who plays, neither with cookies, names or personal data. S
 
 **Stats page.** Set `STATS_KEY` (on Render: **Environment**), then open `https://….onrender.com/stats?key=<your key>`. Keep that link private; without the right key the page doesn't exist. It shows:
 - games being played right now
-- totals for today, 7 days, 30 days and all time: home-page visits, invite links opened by new phones, games created (and how many were Icebreakers), started, played to the end, Play again, players joined, players who went on to host their own game, and share cards made and sent
+- totals for today, 7 days, 30 days and all time: home-page visits, invite links opened by new phones, games created (and how many were Icebreakers), started, played to the end, Play again, players joined, players who went on to host their own game, share cards made and sent, and big screens opened
 - how games go: players per game, how many get started and finished, and how many hosts first played in someone else's game
 - the same numbers by link tag, and day by day for the last 14 days
 

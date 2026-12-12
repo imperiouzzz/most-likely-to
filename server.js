@@ -225,7 +225,8 @@ const EVENTS = {
   visit: 'Visits to the home page', invite: 'Invite links opened by new phones',
   created: 'Games created', created_ice: '… of them Icebreakers', started: 'Games started',
   finished: 'Games played to the end', again: 'Play again', joined: 'Players joined',
-  converted: 'Players who then hosted a game', card: 'Share cards made', card_out: 'Share cards shared or saved'
+  converted: 'Players who then hosted a game', card: 'Share cards made', card_out: 'Share cards shared or saved',
+  screen: 'Big screens opened'
 };
 let pending = {}, flushing = null;
 function bump(event, ref) {
@@ -862,10 +863,10 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { gc: GOATCOUNTER || null, pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW });
     }
 
-    // the page reports a share card made or sent
+    // the page reports a share card made or sent, or a big screen opened
     if (p === '/api/hit' && req.method === 'POST') {
       const b = await readJSON(req);
-      if ((b.e === 'card' || b.e === 'card_out') && !tooMany(req, 'hit', 60)) bump(b.e);
+      if (['card', 'card_out', 'screen'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
       return send(res, 200, { ok: true });
     }
     if (p === '/stats') return statsPage(req, res, url);
