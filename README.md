@@ -195,6 +195,7 @@ most-likely-to/
 ├── public/
 │   ├── index.html     the whole site: styles, the raccoons' lines and game logic
 │   ├── qr.js          makes the QR codes for invite links
+│   ├── fonts/         Bungee, Outfit and JetBrains Mono, served with the site so pages never wait on Google (SIL Open Font License, see OFL-*.txt)
 │   ├── preview.jpg    the picture shown when the link is shared (WhatsApp, X, Instagram…)
 │   ├── mascots/       the raccoon pictures (a = main pose, b = second pose, h = head), 512 px, feet on one baseline
 │   └── scenes/        the two-raccoon scenes that drop in around the page, plus all.webp (the whole crew, on the home page)
