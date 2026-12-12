@@ -13,7 +13,7 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
-The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, start the game over or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
+The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, edit the questions, choose which questions get share cards, start the game over or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
 
 **Joining**
 1. Type the code on the home page, open the invite link, or scan the QR code.
@@ -24,7 +24,7 @@ The phone that created the game is the host. It gets a **Host panel** button whe
 **Playing together**
 1. Everyone sees the same question. Tap your pick and **Lock it in**. Your own tile is marked **You**. If the question fits no one, pick **🤷 Nobody**: Nobody wins only with more votes than any player. You can change your pick until the answer is revealed. The result says who picked the winner ("Picked by Esi & Ama"), and **👀 Who picked who** shows the names under every bar. Once opened it stays open on that phone.
 2. You then see **Waiting on everyone…**, with a tick next to each player who has voted. Nobody sees the picks yet.
-3. When the last vote lands, the answer appears on every phone at once.
+3. When the last vote lands, the answer appears on every phone at once. Anyone can tap **Share this** to turn the result into a 9:16 picture for their story or status: the winner's name and raccoon, what the group said, the vote count, and a QR code and link to the game's site (not to this game). It shows the preview first, then **Share** (the phone's share sheet) or **Save image**. The host chooses which results get cards under **Game settings**, in the waiting room before the game starts or in the Host panel any time: **All questions** (where Friends games start), **Not the spicy ones** (where Icebreaker games start: no cards for ❤️ Love, Rizz & Relationship Wahala) or **Off**. A player's photo goes on a card only if they ticked **Show my photo on share cards**, under their photo: it starts ticked in Friends games and unticked in Icebreakers. Otherwise their card shows their raccoon. While players wait, they see a note saying what the host picked and whether their photo will show.
 4. Everyone taps **I'm ready**, and the group moves on to the next question together.
 
 A phone that hasn't checked in for about a minute (locked, or its owner wandered off) stops counting, so it can't hold up the group. It counts again as soon as it's back. The host also gets **Reveal now** and **Move on now** buttons to skip waiting.
@@ -192,7 +192,7 @@ most-likely-to/
 
 **Seasonal questions:** 🎄 Detty December and 🎄 December Vibes are for the festive season. In January, delete those two categories from `seed.json` (or set them aside for next year).
 
-**Changing the starter questions:** edit `seed.json` and restart: `questions` is the Friends list, `icebreaker` the Icebreaker list. Either can be a plain list of questions, or a list of categories, each `{"name", "emoji", "about", "questions": [...]}`. Categories get the pick-how-many-from-each setup. Add `"always": true` to a category to put all its questions in every game. Games that already exist keep their own questions.
+**Changing the starter questions:** edit `seed.json` and restart: `questions` is the Friends list, `icebreaker` the Icebreaker list. Either can be a plain list of questions, or a list of categories, each `{"name", "emoji", "about", "questions": [...]}`. Categories get the pick-how-many-from-each setup. Add `"always": true` to a category to put all its questions in every game, and `"spicy": true` to mark it as spicy: when the host picks **Not the spicy ones**, its results get no share card (set on ❤️ Love, Rizz & Relationship Wahala). Games that already exist keep their own questions.
 
 **Upgrading from the single-game version:** if `data/state.json` exists when the server starts, it becomes a game with a new code. The server prints the code and a host link, then renames the file to `state.json.migrated`. Its players show up on the join page under **Already on the list?**, and each friend taps their own name once to take it over.
 

@@ -70,6 +70,7 @@ const TYPES = {
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const okPhoto = p => typeof p === 'string' && p.length < 400000 && PHOTO.test(p);
+const SHARE = ['all', 'safe', 'off']; // share card settings
 const MASCOTS = ['pink', 'blue', 'orange', 'purple', ''];
 const hash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const newToken = () => crypto.randomBytes(18).toString('base64url');
@@ -90,7 +91,7 @@ function readStarter() {
   const read = list => {
     if (!Array.isArray(list) || !list.some(c => c && Array.isArray(c.questions))) return { list: tidy(list), cats: [], pins: [] };
     const all = list.filter(c => c && Array.isArray(c.questions)).slice(0, 30)
-      .map(c => ({ name: str(c.name, 60) || 'Questions', emoji: str(c.emoji, 16), about: str(c.about, 160), always: c.always === true, questions: [...new Set(tidy(c.questions))] }));
+      .map(c => ({ name: str(c.name, 60) || 'Questions', emoji: str(c.emoji, 16), about: str(c.about, 160), always: c.always === true, ...(c.spicy === true ? { spicy: true } : {}), questions: [...new Set(tidy(c.questions))] }));
     const pinned = new Set();
     const pins = all.filter(c => c.always).map(c => ({ ...c, questions: c.questions.filter(q => !pinned.has(q) && pinned.add(q)).slice(0, 20) })).filter(c => c.questions.length);
     const cats = all.filter(c => !c.always).map(c => ({ ...c, questions: c.questions.filter(q => !pinned.has(q)) })).filter(c => c.questions.length);
@@ -196,6 +197,8 @@ function clean(s) {
       mascot: MASCOTS.includes(f.mascot) ? f.mascot : '',
       photo: okPhoto(f.photo) ? f.photo : '',
       handle: str(f.handle, 40), // icebreaker: an @handle or two, so people can link up after
+      // whether their photo may go on share cards; unset means the game's default (yes in Friends, no in Icebreaker)
+      photoCard: typeof f.photoCard === 'boolean' ? f.photoCard : null,
       tok: typeof f.tok === 'string' && /^[a-f0-9]{64}$/.test(f.tok) ? f.tok : ''
     };
   }).filter(f => !ids.has(f.id) && ids.add(f.id));
@@ -246,6 +249,8 @@ function clean(s) {
     // a new game waits in its waiting room until the host starts it; games saved before there was one count as started
     started: s.started !== false,
     mode: modeOf(s.mode),
+    // share cards: all questions, all but the spicy ones, or off; Friends games start on all, Icebreakers on safe
+    share: SHARE.includes(s.share) ? s.share : modeOf(s.mode) === 'ice' ? 'safe' : 'all',
     phase, cur, ready, guesses, order, pairs, intros,
     introAt: Math.min(Math.max(0, Math.floor(Number(s.introAt) || 0)), intros.length),
     // starter questions this game has already played, so Play again deals new ones
@@ -257,7 +262,7 @@ function clean(s) {
   };
 }
 const serialize = g => JSON.stringify({
-  code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, mode: g.mode,
+  code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, mode: g.mode, share: g.share,
   friends: g.friends, questions: g.questions, votes: g.votes,
   phase: g.phase, cur: g.cur, ready: g.ready, guesses: g.guesses, pairs: g.pairs, order: g.order, fin: g.fin, finAt: g.finAt,
   intros: g.intros, introAt: g.introAt, played: g.played
@@ -481,8 +486,8 @@ function promptFor(g, me) {
 function publicState(g) {
   const st = {
     group: g.group,
-    friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, handle: f.handle, claimed: !!f.tok })),
-    questions: g.questions, votes: g.votes, started: g.started, mode: g.mode,
+    friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, handle: f.handle, photoCard: typeof f.photoCard === 'boolean' ? f.photoCard : g.mode !== 'ice', claimed: !!f.tok })),
+    questions: g.questions, votes: g.votes, started: g.started, mode: g.mode, share: g.share,
     phase: g.phase, cur: g.cur, ready: Object.keys(g.ready),
     guessCount: g.guesses.filter(x => !x.skip).length,
     firstCount: g.pairs.filter(x => x.a).length
@@ -589,6 +594,7 @@ function applyProfile(f, b) {
   if (typeof b.handle === 'string') f.handle = str(b.handle, 40);
   if (b.photo === '') f.photo = '';
   else if (okPhoto(b.photo)) f.photo = b.photo;
+  if (typeof b.photoCard === 'boolean') f.photoCard = b.photoCard;
 }
 
 // ---------- rate limits (per address, 10-minute windows) ----------
@@ -734,7 +740,7 @@ const server = http.createServer(async (req, res) => {
         } else {
           if (g.friends.length >= MAX_FRIENDS) return send(res, 409, { error: 'game_full' });
           if (!str(b.name, 40)) return send(res, 400, { error: 'name_required' });
-          f = { id: newId('f'), name: '', nick: '', mascot: '', photo: '', handle: '', tok: '' };
+          f = { id: newId('f'), name: '', nick: '', mascot: '', photo: '', handle: '', photoCard: null, tok: '' };
           applyProfile(f, b);
           g.friends.push(f);
           // joined during the introductions: they get a turn at the end
@@ -776,6 +782,7 @@ const server = http.createServer(async (req, res) => {
             }
             break;
           }
+          case 'share': if (SHARE.includes(b.v)) g.share = b.v; break;
           case 'kick': dropFriend(g, String(b.id)); break;
           case 'reset': resetGame(g); break;
           case 'again': {

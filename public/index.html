@@ -208,6 +208,14 @@ a.home{color:inherit;text-decoration:none}
 .vby .vc{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border:2px solid var(--k);border-radius:999px;background:#fff;font:700 13px "Outfit",sans-serif}
 .vby .vc .avatar{border-width:2px;border-radius:999px}
 .win p.by{font-size:14px;font-weight:700;opacity:.9;margin-top:10px}
+.win .sharebtn{position:relative;z-index:1;margin-top:14px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;cursor:pointer}.chk input{width:22px;height:22px;flex:none;accent-color:var(--c1)}
+/* share card preview */
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(23,10,34,.74);display:grid;place-items:center;padding:16px}
+.sheet .in{background:var(--card);border:3px solid var(--k);border-radius:20px;box-shadow:8px 8px 0 var(--k);padding:16px;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.sheet h2{margin:0;font-size:24px}.sheet .small{margin:0}
+.sheet img{display:block;width:auto;max-width:100%;max-height:min(58dvh,620px);margin:0 auto;border:3px solid var(--k);border-radius:14px}
+.sheet .acts{display:flex;gap:10px;flex-wrap:wrap}.sheet .acts .btn{flex:1 1 120px}
 .rh{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .rh .n{flex:1;font-weight:800;overflow-wrap:anywhere}
 .tr{display:flex;align-items:center;gap:10px}
@@ -723,12 +731,33 @@ function roster(){
     return `<div class="pp${fresh?' new':''}${f.claimed?'':' away'}">${av(f,72)}<b>${esc(f.name)}</b>${f.id===me?'<span class="tag">You</span>':f.claimed?'':'<span class="small">Not here yet</span>'}</div>`}).join('');
   return `<div class="card panel" aria-live="polite"><span class="tag" style="background:var(--c3)">In the room</span><h2>${n} ${n===1?'player':'players'} in</h2>${S.friends.length?`<div class="crowd">${people}</div>`:'<p class="small" style="margin:10px 0 0">Nobody yet. Send them the code!</p>'}</div>`;
 }
+// Game settings: one card for the host, in the waiting room (folded to a line each until they tap Change)
+// and in the Host panel (always open). New settings go here, not on the create screen.
+const SHARE_L={all:'All questions',safe:'Not the spicy ones',off:'Off'};
+let setsOpen=false;
+function settingsCard(always){
+  const open=always||setsOpen,spicy=catsOf(S.mode).filter(c=>c.spicy);
+  const opts=Object.entries(SHARE_L).filter(([v])=>v!=='safe'||spicy.length);
+  return `<div class="card panel sets"><span class="tag" style="background:var(--c4)">Game settings</span>
+  ${always?'<h2>Share cards</h2>':`<button type="button" class="rs" data-act="sets" aria-expanded="${open}" style="width:100%;margin-top:12px"><span style="flex:1">Share cards<small>${esc(SHARE_L[shareMode()])}</small></span><span class="small" aria-hidden="true">${open?'Done':'Change'}</span></button>`}
+  ${open?`<p class="small" style="margin:${always?'0':'12px 0 0'}">After each reveal, players can turn the result into a picture for their story or status. Photos show only for players who allow it.${spicy.length?` The spicy ones are ${esc(spicy.map(c=>c.name).join(', '))}.`:''}</p>
+  <div class="mode" role="group" aria-label="Which questions get share cards" style="margin-top:12px">${opts.map(([v,l])=>`<button type="button" data-act="sharemode" data-v="${v}" aria-pressed="${shareMode()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>`:''}</div>`;
+}
+// what the players see in their waiting room: the host's share card setting, and their own photo choice
+function shareNote(){
+  const m=shareMode(),f=fr(me),photo=f&&isPhoto(f.photo);
+  const line=m==='off'?'The host turned share cards off for this game.'
+    :`After each reveal, anyone can save the result as a picture to post${m==='safe'?', except for the spicy questions':''}.`;
+  const mine=m==='off'||!f?'':photo?(f.photoCard?' Your photo shows on your cards.':' Your cards show your raccoon, not your photo.'):' Your cards show your raccoon.';
+  return `<div class="card panel"><span class="tag" style="background:var(--c4)">Share cards</span><p class="small" style="margin:10px 0 0">${line}${mine}</p>${m!=='off'&&photo?`<button type="button" class="btn btn-sm" data-act="nav" data-v="me" style="margin-top:10px">Change it in Edit me</button>`:''}</div>`;
+}
 // the host's waiting room: how to join, who has joined, and the Start button
 function vLobby(){
   const n=S.friends.filter(f=>f.claimed).length;
   return `${hero(S.mode==='ice'?'Icebreaker':'Waiting room','Get your crew in','Share the code, link or QR code. Friends pop up below as they join. Start when everyone is in.','purple','background:var(--c4)')}
   ${inviteCard()}
   ${roster()}
+  ${settingsCard(false)}
   ${me?'':`<div class="card panel"><span class="tag" style="background:var(--c6)">Just hosting?</span><h2>Playing too?</h2><p class="small">You have not made a player yet, so you can run the game but not vote.</p><button class="btn wide" data-act="nav" data-v="join">Make my player</button></div>`}
   <div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div>
   ${bar(`<button class="btn go" data-act="start" ${busy||!S.questions.length?'disabled':''}>${busy?'Starting…':!S.questions.length?'Add questions first':`Start the game${n?` (${n})`:''}`}</button>`)}`;
@@ -737,6 +766,7 @@ function vLobby(){
 function vWait(){
   return `${hero('You\'re in!','Waiting for the host','The game starts as soon as the host is ready. You\'ll move to the first question by yourself.','blue','background:var(--c3)')}
   ${roster()}
+  ${shareNote()}
   ${guessCard()}
   ${dropScene('wait')}</div>`;
 }
@@ -751,10 +781,11 @@ function profileForm(title){
   <p class="small" style="margin:6px 0 0">Only people in this game see it, so you can link up after.</p>`:''}
   <div class="lbl" style="margin-top:16px">Pick a raccoon, or add a photo</div>
   <div class="acts"><div class="mpick" role="group" aria-label="Your raccoon">${MK.map(k=>`<button type="button" data-act="pmascot" data-v="${k}" aria-pressed="${!p.photo&&p.mascot===k}" title="${esc(MASC[k].label)}" style="background:${MASC[k].t}">${mimg(k,'h')?`<img src="${mimg(k,'h')}" alt="">`:''}</button>`).join('')}<button type="button" data-act="pmascot" data-v="" aria-pressed="${!p.photo&&!p.mascot}" title="Initials only" style="background:#fff">ABC</button></div>
-  <label class="btn btn-sm file">${isPhoto(p.photo)?'Change photo':'Add photo'}<input type="file" accept="image/*" data-act="pphoto"></label>${isPhoto(p.photo)?'<button type="button" class="btn btn-sm" data-act="pnophoto">Remove photo</button>':''}</div></form>`;
+  <label class="btn btn-sm file">${isPhoto(p.photo)?'Change photo':'Add photo'}<input type="file" accept="image/*" data-act="pphoto"></label>${isPhoto(p.photo)?'<button type="button" class="btn btn-sm" data-act="pnophoto">Remove photo</button>':''}</div>
+  ${isPhoto(p.photo)?`<label class="chk"><input type="checkbox" data-act="pcard" ${p.photoCard?'checked':''}> Show my photo on share cards</label><p class="small" style="margin:4px 0 0">Share cards are pictures of a result that players can post. Off, your card shows your raccoon instead.</p>`:''}</form>`;
 }
 function vJoin(){
-  if(!pdraft)pdraft={name:'',nick:'',mascot:freeBird(),photo:'',handle:''};
+  if(!pdraft)pdraft={name:'',nick:'',mascot:freeBird(),photo:'',handle:'',photoCard:S.mode!=='ice'};
   const open=S.friends.filter(f=>!f.claimed),n=S.friends.filter(f=>f.claimed).length,hostNew=isHost&&!S.started;
   const intro=hostNew?hero('Game created!','Make your player','You\'re hosting, and you can play too. Next comes the waiting room with the code for your friends.','pink','background:var(--c3)')
     :hero('You\'re invited',`Join ${esc(S.group||'the game')}`,`${n?`${n} ${n===1?'player is':'players are'} in already.`:'You are the first one here!'} ${S.started?'Make your player to start voting.':'Make your player, then wait for the host to start.'}`,'pink');
@@ -766,7 +797,7 @@ function vJoin(){
 }
 function vMe(){
   const f=fr(me);if(!f){view='join';return vJoin()}
-  if(!pdraft)pdraft={name:f.name,nick:f.nick||'',mascot:f.mascot||'',photo:f.photo||'',handle:f.handle||''};
+  if(!pdraft)pdraft={name:f.name,nick:f.nick||'',mascot:f.mascot||'',photo:f.photo||'',handle:f.handle||'',photoCard:f.photoCard!==undefined?!!f.photoCard:S.mode!=='ice'};
   const s=sess(code),link=`${base()}/?join=${code}#rejoin=${encodeURIComponent(s.m||'')}`;
   return `${hero('Your player','Edit me','Change your name, nickname, raccoon or photo. Everyone sees it straight away.','blue')}
   ${profileForm('Your player')}
@@ -776,6 +807,118 @@ function vMe(){
   ${bar(`<button class="btn" data-act="nav" data-v="">Back</button><button class="btn go" type="submit" form="pf" ${busy?'disabled':''}>${busy?'Saving…':'Save'}</button>`)}`;
 }
 
+// ---- share cards: a 9:16 picture of a result, for a story or status ----
+// The host picks: every question, all but the spicy categories ("spicy" in seed.json), or none.
+// A player's photo goes on a card only if they allowed it; otherwise it shows their raccoon. Cards link to the site, not to the game.
+const spicyQ=q=>{const i=catOf(S.mode,q.text);return i>=0&&!!catsOf(S.mode)[i].spicy};
+const shareMode=()=>['all','safe','off'].includes(S.share)?S.share:S.mode==='ice'?'safe':'all';
+const cardOK=q=>!!q&&shareMode()!=='off'&&!(shareMode()==='safe'&&spicyQ(q));
+const siteURL=()=>info.public||location.origin;
+function rrect(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+// a card in the app's style: dark offset shadow, fill, thick dark border
+function boxed(x,K,X,Y,w,h,r,fill,lw,sh){if(sh){x.fillStyle=K;rrect(x,X+sh,Y+sh,w,h,r);x.fill()}x.fillStyle=fill;rrect(x,X,Y,w,h,r);x.fill();x.lineWidth=lw;x.strokeStyle=K;x.stroke()}
+function wrapLines(x,text,maxW){const out=[];let l='';for(const w of String(text).split(/\s+/)){const t=l?l+' '+w:w;if(l&&x.measureText(t).width>maxW){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
+function fitFont(x,text,font,size,maxW,min){let z=size;for(;z>min;z-=4){x.font=font.replace('#',z);if(x.measureText(text).width<=maxW)break}x.font=font.replace('#',z);return z}
+const loadImg=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+async function drawCard(q){
+  const t=tallies(q),n0=nobodyN(q),pmax=Math.max(0,...Object.values(t));
+  const lead=n0>pmax?[]:S.friends.filter(f=>t[f.id]===pmax&&pmax>0);
+  if(!lead.length)return null;
+  try{await Promise.all(['400 100px Bungee','800 50px Outfit','700 36px Outfit','600 30px Outfit'].map(f=>document.fonts.load(f)))}catch(e){}
+  const cs=getComputedStyle(document.documentElement),v=(n,d)=>cs.getPropertyValue(n).trim()||d;
+  const K=v('--k','#170A22'),CARD=v('--card','#FFF9F0'),PINK=v('--c1','#FF4FA3'),PURP=v('--c2','#9B5CFF'),YEL=v('--c4','#FFD23F');
+  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.textAlign='center';x.textBaseline='alphabetic';
+  // the striped orange background, like the app
+  x.fillStyle='#FF7D1C';x.fillRect(0,0,W,H);
+  x.save();x.translate(W/2,H/2);x.rotate(Math.PI/4);x.fillStyle='#FF8A2B';for(let i=-1600;i<1600;i+=124)x.fillRect(i,-1600,62,3200);x.restore();
+  // the logo: MOST [LIKELY] TO
+  const ly=190;x.font='400 96px Bungee';const wM=x.measureText('MOST').width,wT=x.measureText('TO').width;
+  x.font='400 86px Bungee';const wL=x.measureText('LIKELY').width,pw=wL+64,gap=26,lx=(W-(wM+gap+pw+gap+wT))/2;
+  x.textAlign='left';x.fillStyle=K;x.font='400 96px Bungee';x.fillText('MOST',lx,ly+34);x.fillText('TO',lx+wM+gap+pw+gap,ly+34);
+  x.save();x.translate(lx+wM+gap+pw/2,ly);x.rotate(-.05);boxed(x,K,-pw/2,-66,pw,132,32,PINK,8,10);x.fillStyle='#fff';x.font='400 86px Bungee';x.textAlign='center';x.fillText('LIKELY',0,31);x.restore();
+  x.textAlign='center';
+  let top=ly+120;
+  if(S.group){fitFont(x,(S.group+' edition').toUpperCase(),'800 #px Outfit',36,W-200,24);x.fillStyle=K;x.fillText((S.group+' edition').toUpperCase(),W/2,top+20);top+=50}
+  // measure the result first, so the card fits it
+  const many=lead.length>1,shown=lead.slice(0,2),box=shown.length>1?320:400;
+  const name=lead.map(f=>f.name).join(' & ').toUpperCase(),cw=W-160,cx=80;
+  const ns=fitFont(x,name,'400 #px Bungee',116,cw-90,52);
+  let fs=52;x.font='800 52px Outfit';let lines=wrapLines(x,qSays(q.text,many),cw-110);
+  if(lines.length>3){fs=44;x.font='800 44px Outfit';lines=wrapLines(x,qSays(q.text,many),cw-110).slice(0,5)}
+  // the card sits in the middle of the space between the logo and the bottom panel
+  const lh=Math.round(fs*1.28),py=H-370,ch=140+box+60+ns*.8+30+fs+(lines.length-1)*lh+70+50;
+  const cy=Math.round(top+30+Math.max(20,(py-40-(top+30)-ch)/2)),ay=cy+140,nameY=ay+box+60+ns*.8,linesY=nameY+30+fs,votesY=linesY+(lines.length-1)*lh+70;
+  boxed(x,K,cx,cy,cw,ch,44,PURP,9,18);
+  // tag
+  const tag=many?"IT'S A TIE!":'THE GROUP HAS SPOKEN';x.font='800 34px Outfit';const tw=x.measureText(tag).width+60;
+  boxed(x,K,(W-tw)/2,cy+38,tw,66,33,YEL,5,0);x.fillStyle=K;x.fillText(tag,W/2,cy+83);
+  // the winner's photo if they allowed it, otherwise their raccoon (two for a tie)
+  const usePhoto=f=>f.photoCard===true&&isPhoto(f.photo);
+  const imgs=await Promise.all(shown.map(f=>loadImg(usePhoto(f)?f.photo:mimg(f.mascot,'b')||mimg(f.mascot,'a'))));
+  shown.forEach((f,i)=>{const bx=shown.length>1?W/2+(i?24:-24-box):(W-box)/2;
+    x.save();x.translate(bx+box/2,ay+box/2);x.rotate(i?.05:-.06);boxed(x,K,-box/2,-box/2,box,box,40,tint(f),8,14);
+    const im=imgs[i];
+    if(im&&usePhoto(f)){
+      // the photo fills the box (cropped to a square from the middle), inside the border
+      const r=box/2-4,z=Math.max(2*r/im.width,2*r/im.height);
+      x.save();rrect(x,-r,-r,2*r,2*r,36);x.clip();x.drawImage(im,-im.width*z/2,-im.height*z/2,im.width*z,im.height*z);x.restore();
+      x.lineWidth=8;x.strokeStyle=K;rrect(x,-box/2,-box/2,box,box,40);x.stroke()}
+    else if(im){const z=Math.min((box-56)/im.width,(box-56)/im.height);x.drawImage(im,-im.width*z/2,-im.height*z/2,im.width*z,im.height*z)}
+    else{x.fillStyle=K;x.font='400 170px Bungee';x.fillText(((f.name||'?').trim()[0]||'?').toUpperCase(),0,60)}
+    x.restore()});
+  // name, what they did, and the votes
+  x.fillStyle='#fff';x.font=`400 ${ns}px Bungee`;x.fillText(name,W/2,nameY);
+  x.font=`800 ${fs}px Outfit`;lines.forEach((l,i)=>x.fillText(l,W/2,linesY+i*lh));
+  const votes=Object.values(t).reduce((a,b)=>a+b,0)+n0;
+  x.globalAlpha=.88;x.font='700 36px Outfit';x.fillText(many?`${pmax} vote${pmax===1?'':'s'} each`:`${pmax} of ${votes} vote${votes===1?'':'s'}`,W/2,votesY);x.globalAlpha=1;
+  // the bottom panel: a QR code to the site and the link
+  const ph=290;boxed(x,K,80,py,W-160,ph,36,CARD,8,14);
+  // the QR code on white, with a clear margin so phones can scan it
+  const url=siteURL(),qr=window.makeQR?makeQR(url):null,qs=190,qx=128,qy=py+(ph-qs)/2;
+  if(qr){x.fillStyle='#fff';x.lineWidth=4;x.strokeStyle=K;rrect(x,qx-20,qy-20,qs+40,qs+40,16);x.fill();x.stroke();const m=qs/qr.size;x.fillStyle=K;
+    for(let yy=0;yy<qr.size;yy++)for(let xx=0;xx<qr.size;xx++)if(qr.mod[yy][xx])x.fillRect(qx+xx*m,qy+yy*m,Math.ceil(m),Math.ceil(m))}
+  const fol=info.follow&&info.follow.name,tx=qr?qx+qs+56:120,tW=W-80-40-tx,ty=py+(fol?78:96);x.textAlign='left';x.fillStyle=K;
+  fitFont(x,"Who's most likely to…?",'400 #px Bungee',40,tW,26);x.fillText("Who's most likely to…?",tx,ty);
+  fitFont(x,'Free party game on your phones.','700 #px Outfit',30,tW,20);x.fillText('Free party game on your phones.',tx,ty+48);
+  const host=url.replace(/^https?:\/\//,'');fitFont(x,host,'800 #px Outfit',32,tW,20);x.fillStyle=PINK;x.fillText(host,tx,ty+98);
+  if(fol){x.fillStyle=K;fitFont(x,'Follow '+info.follow.name,'700 #px Outfit',28,tW,18);x.fillText('Follow '+info.follow.name,tx,ty+142)}
+  return c;
+}
+let cardSheet=null;
+function closeCard(){if(!cardSheet)return;const {el,url,from}=cardSheet;cardSheet=null;if(url)URL.revokeObjectURL(url);el.remove();if(from&&from.isConnected)from.focus()}
+async function openCard(q,from){
+  if(!cardOK(q)){toast('No share card for this one');return}
+  closeCard();
+  const el=document.createElement('div');el.className='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Share card');
+  el.innerHTML='<div class="in"><h2>Share this</h2><p class="small" role="status">Making your card…</p><button class="btn" data-card="close">Close</button></div>';
+  document.body.appendChild(el);cardSheet={el,url:'',from,file:null};
+  let c=null;try{c=await drawCard(q)}catch(e){c=null}
+  const blob=c?await new Promise(r=>c.toBlob(r,'image/png')):null;
+  if(!cardSheet||cardSheet.el!==el)return;
+  if(!blob){closeCard();toast('Could not make the card');return}
+  const file=new File([blob],'most-likely-to.png',{type:'image/png'}),url=URL.createObjectURL(blob);
+  Object.assign(cardSheet,{url,file});
+  let files=false;try{files=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+  const t=tallies(q),pmax=Math.max(0,...Object.values(t)),lead=S.friends.filter(f=>t[f.id]===pmax&&pmax>0);
+  el.innerHTML=`<div class="in"><h2>Share this</h2><img src="${url}" alt="${esc(lead.map(f=>f.name).join(' & ')+' '+qSays(q.text,lead.length>1))}"><p class="small">For your story or status. Photos show only for players who said yes to it. Ask before you post a friend.</p><div class="acts">${files?'<button class="btn go" data-card="share">Share</button>':''}<a class="btn${files?'':' go'}" href="${url}" download="most-likely-to.png" data-card="save">Save image</a><button class="btn" data-card="close">Close</button></div></div>`;
+  el.querySelector('[data-card]').focus();
+}
+document.addEventListener('click',e=>{
+  if(!cardSheet)return;
+  if(e.target===cardSheet.el){closeCard();return}
+  const b=e.target.closest('[data-card]');if(!b)return;
+  if(b.dataset.card==='close')closeCard();
+  else if(b.dataset.card==='share'&&cardSheet.file)navigator.share({files:[cardSheet.file],title:'Most Likely To',text:"Who's most likely to…? Play free on your phones: "+siteURL()}).catch(()=>{});
+});
+document.addEventListener('keydown',e=>{
+  if(!cardSheet)return;
+  if(e.key==='Escape'){closeCard();return}
+  // keep Tab inside the sheet
+  if(e.key==='Tab'){const f=[...cardSheet.el.querySelectorAll('button,a[href]')];if(!f.length)return;const i=f.indexOf(document.activeElement);
+    if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
+});
+
 function vHost(){
   const s=sess(code);
   const hostLink=`${base()}/?join=${code}#host=${encodeURIComponent(s.h||'')}${s.m?'&rejoin='+encodeURIComponent(s.m):''}`;
@@ -784,6 +927,7 @@ function vHost(){
   ${inviteCard()}
   <div class="card panel"><span class="tag" style="background:var(--c3)">Players</span><h2>Who's in (${S.friends.length})</h2>${S.friends.length?`<div class="rows">${people}</div>`:'<p class="small">Nobody yet. Send them the code!</p>'}</div>
   <div class="card panel"><span class="tag" style="background:var(--c6)">Group</span><h2>Group name</h2><input class="input" type="text" value="${esc(S.group)}" data-act="group" placeholder="e.g. The Flock" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
+  ${settingsCard(true)}
   <div class="card panel"><span class="tag">Questions</span><h2>The questions</h2><p class="small" style="margin:0">Each one finishes "Who is most likely to…", or write a whole question starting with "Who".</p>
   <div class="rows">${S.questions.map(q=>`<div class="qr"><input class="input" type="text" value="${esc(q.text)}" data-act="reword" data-id="${esc(q.id)}" maxlength="120" aria-label="Question"><button class="btn btn-sm" data-act="delq" data-id="${esc(q.id)}">Remove</button></div>`).join('')}</div>
   <form class="add" data-form="q"><input class="input" type="text" name="n" placeholder="e.g. eat the last slice of pizza" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div>
@@ -882,7 +1026,7 @@ function vReveal(q,qn,card){
   const last=qn===S.questions.length-1,upNext=last?(S.firstCount?'one last thing':S.guessCount?'the guesses':'the results'):'the next question';
   const rd=S.ready,iReady=!!me&&rd.includes(me),pl=players(),wait=pl.filter(f=>!rd.includes(f.id)&&!isAway(f.id));
   return `${card}
-  <div class="card win">${fresh?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':lead.length||noneWins?'The group has spoken':'No votes'}</span>${noneWins?`<div class="avatar" style="background:#fff;display:grid;place-items:center;font-size:72px" aria-hidden="true">🤷</div><h2>Nobody</h2><p>The group says this fits no one here.</p><p class="by">${esc(byLine)}</p>`:w?`<div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${esc(qSays(q.text,lead.length>1))}</p><p class="by">${esc(byLine)}</p>`:'<p>Nobody voted on this one.</p>'}</div>
+  <div class="card win">${fresh?confetti():''}<span class="tag">${lead.length>1?'It\'s a tie!':lead.length||noneWins?'The group has spoken':'No votes'}</span>${noneWins?`<div class="avatar" style="background:#fff;display:grid;place-items:center;font-size:72px" aria-hidden="true">🤷</div><h2>Nobody</h2><p>The group says this fits no one here.</p><p class="by">${esc(byLine)}</p>`:w?`<div class="avatar" style="background:${tint(w)}">${face(w,'b')}</div><h2>${esc(lead.map(f=>f.name).join(' & '))}</h2>${akas.length?`<span class="aka">aka ${esc(akas.join(' & '))}</span>`:''}<p>${esc(qSays(q.text,lead.length>1))}</p><p class="by">${esc(byLine)}</p>${cardOK(q)?`<button type="button" class="btn btn-sm sharebtn" data-act="card" data-id="${esc(q.id)}">Share this</button>`:''}`:'<p>Nobody voted on this one.</p>'}</div>
   ${scene}
   <div class="card res${showPicks?' open':''}"><div class="rhd"><h3>The votes</h3>${total?`<button type="button" class="btn btn-sm" data-act="picks" aria-expanded="${showPicks}">${showPicks?'Hide names':'👀 Who picked who'}</button>`:''}</div>${rows}<div class="foot"><span class="mono">${total}/${pl.length}</span> players voted.</div></div>
   <div class="card panel" aria-live="polite"><span class="tag">Up next</span><h2>${rd.length?`${rd.length} of ${pl.length} ready`:'Ready when you are'}</h2>
@@ -1187,6 +1331,9 @@ app.addEventListener('click',async e=>{
   else if(act==='retry'){S=null;route()}
   else if(act==='copy')copyText(b.dataset.v);
   else if(act==='share')shareInvite();
+  else if(act==='card'){const q=S.questions.find(x=>x.id===b.dataset.id);if(q)openCard(q,b)}
+  else if(act==='sets'){setsOpen=!setsOpen;render()}
+  else if(act==='sharemode'){if(!busy&&b.dataset.v!==shareMode())hostOp('share',{v:b.dataset.v})}
   else if(act==='imode'){inviteMode=b.dataset.v;render()}
   // switching the kind of game swaps in its starter questions; edits to each list are kept
   else if(act==='dmode'&&draft&&MODES[b.dataset.v]){draft.lists[draft.mode]=draft.questions;draft.mode=b.dataset.v;draft.questions=draft.lists[draft.mode];render()}
@@ -1259,6 +1406,7 @@ app.addEventListener('click',async e=>{
 });
 app.addEventListener('change',async e=>{
   const t=e.target,act=t.dataset.act;if(!act)return;
+  if(act==='pcard'){if(pdraft)pdraft.photoCard=t.checked;return}
   if(act==='pphoto'&&t.files&&t.files[0]){try{pdraft.photo=await resize(t.files[0]);render()}catch(_){toast('That picture could not be read.')}return}
   const v=(t.value||'').trim();
   if(act==='group'){t.blur();if(v&&v!==S.group)hostOp('name',{group:v});else render()}
@@ -1317,7 +1465,7 @@ app.addEventListener('submit',async e=>{
   }
   if(kind==='profile'){
     if(busy)return;
-    const p=pdraft,name=(p.name||'').trim(),body={name,nick:(p.nick||'').trim(),mascot:p.mascot||'',photo:p.photo||'',handle:(p.handle||'').trim()};
+    const p=pdraft,name=(p.name||'').trim(),body={name,nick:(p.nick||'').trim(),mascot:p.mascot||'',photo:p.photo||'',handle:(p.handle||'').trim(),photoCard:!!p.photoCard};
     if(!name){toast('Type your name first.');return}
     if(view==='join'){
       const d=await call(`/api/g/${code}/join`,body);
