@@ -494,6 +494,15 @@ body.big.idle,body.big.idle *{cursor:none}
 .splay{flex:none;display:flex;align-items:center;gap:22px;padding:18px 22px}
 .splay .qrsvg{width:150px;flex:none}
 .splay p{font:700 22px/1.35 "Outfit",sans-serif;margin:10px 0 0}
+/* the big screen's end: where to follow, a row of its own under the QR code, with each platform's icon */
+.splay{flex-wrap:wrap;row-gap:12px}.splay>div{flex:1 1 0;min-width:0}
+.splay p.sfol{flex-basis:100%;display:flex;align-items:center;gap:10px;font-size:20px;margin:0;padding-top:12px;border-top:2px dashed rgba(0,0,0,.2)}
+.sfol b{margin-right:4px}.sfol .fi svg{display:block;width:32px;height:32px;border:2.5px solid var(--k);border-radius:9px;overflow:hidden}
+/* the end screen's Follow buttons: a drawn icon per platform with its name under it */
+.socials{display:flex;justify-content:center;gap:12px}
+.soc{flex:1;max-width:104px;display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:var(--k);font:800 14px "Outfit",sans-serif}
+.soc svg{width:60px;height:60px;border:3px solid var(--k);border-radius:18px;box-shadow:4px 4px 0 var(--k);overflow:hidden;transition:transform 100ms}
+.soc:hover svg{transform:translate(-2px,-2px) rotate(-4deg)}.soc:active svg{transform:translate(3px,3px);box-shadow:none}
 .sctl{position:fixed;right:16px;bottom:14px;display:flex;gap:10px;transition:opacity .3s;z-index:20}
 .big.idle .sctl{opacity:0;pointer-events:none}
 .sctl .ask{background:var(--c4);font-size:16px;padding:12px 22px;min-height:54px;animation:askp 1.6s ease-in-out infinite}
@@ -963,6 +972,23 @@ function sndIcon(){
 }
 // the big screen's sound button: asks for a click until the browser lets it play
 function scrSndBtn(){if(!SND||!soundOn())return '';const q=scrQuiet(),ask=!q&&!SND.ready;return `<button type="button" class="btn btn-sm${ask?' ask':''}" data-act="scrsnd">${q?'🔇 Sound off':ask?'🔊 Click for sound':'🔊 Sound on'}</button>`}
+
+/* ---------- following the game's socials ---------- */
+// simple drawn icons in each platform's colours: a note, a ghost, a camera
+const FICON={
+  tiktok:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#111"/><path d="M27 11h5c.4 3.6 2.6 5.8 6 6.2v5c-2.3 0-4.3-.7-6-1.9v9.9a8.4 8.4 0 1 1-8.4-8.4c.5 0 1 0 1.4.1v5.1a3.4 3.4 0 1 0 2 3.2z" fill="#25F4EE" transform="translate(-1.2 -1)"/><path d="M27 11h5c.4 3.6 2.6 5.8 6 6.2v5c-2.3 0-4.3-.7-6-1.9v9.9a8.4 8.4 0 1 1-8.4-8.4c.5 0 1 0 1.4.1v5.1a3.4 3.4 0 1 0 2 3.2z" fill="#FE2C55" transform="translate(1.2 1)"/><path d="M27 11h5c.4 3.6 2.6 5.8 6 6.2v5c-2.3 0-4.3-.7-6-1.9v9.9a8.4 8.4 0 1 1-8.4-8.4c.5 0 1 0 1.4.1v5.1a3.4 3.4 0 1 0 2 3.2z" fill="#fff"/></svg>',
+  snapchat:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#FFFC00"/><path d="M24 10c5.3 0 8.6 3.9 8.6 8.9v3.6l2.6-.9c.9-.2 1.5.9.6 1.5l-3.2 1.8c1 2.6 3 4.6 5.6 5.5.7.2.7 1.1 0 1.3l-2.7.9-.5 1.9-2.9-.3c-1.6 0-2.7 1.5-5.4 2.7-.9.4-1.8.4-2.6 0-2.7-1.2-3.8-2.7-5.4-2.7l-2.9.3-.5-1.9-2.7-.9c-.7-.2-.7-1.1 0-1.3 2.6-.9 4.6-2.9 5.6-5.5l-3.2-1.8c-.9-.6-.3-1.7.6-1.5l2.6.9v-3.6c0-5 3.3-8.9 8.6-8.9z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+  instagram:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".35" stop-color="#FA7E1E"/><stop offset=".6" stop-color="#D62976"/><stop offset=".85" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect width="48" height="48" fill="url(#igg)"/><rect x="12" y="12" width="24" height="24" rx="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="5.6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="31" cy="17" r="1.9" fill="#fff"/></svg>'
+};
+// the end screen's card: a button per platform (or the old single link when only FOLLOW_URL is set)
+function followCard(f){
+  const links=f.links||[];
+  return `<div class="card panel follow"><span class="tag" style="background:var(--c2);color:#fff">Follow</span><h2>Liked it?</h2><p class="small" style="margin:0 0 14px">Follow <b>${esc(f.name)}</b> for new question packs and game nights.</p>
+  ${links.length?`<div class="socials">${links.map(l=>`<a class="soc" href="${esc(l.url)}" target="_blank" rel="noopener" data-follow="${esc(l.k)}">${FICON[l.k]||''}<span>${esc(l.label)}</span></a>`).join('')}</div>`
+    :`<a class="btn wide" href="${esc(f.url)}" target="_blank" rel="noopener" data-follow="">Follow ${esc(f.name)}</a>`}</div>`;
+}
+// count the taps per platform for the stats page (nothing about who tapped)
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-follow]');if(a)hit(a.dataset.follow?'follow_'+a.dataset.follow:'follow')},true);
 
 /* ---------- views ---------- */
 function header(){
@@ -1570,14 +1596,14 @@ function vDone(){
   // icebreaker: everyone's @handle, so the group can link up after
   const socials=S.friends.filter(f=>f.claimed&&f.handle);
   const touch=socials.length?`<div class="card panel"><span class="tag" style="background:var(--c6)">Stay in touch</span><h2>Link up after</h2><div class="rows" style="margin-bottom:0">${socials.map(f=>`<div class="si">${av(f,48)}<div style="flex:1"><b>${esc(f.name)}</b><span class="small" style="display:block">${esc(f.handle)}</span></div></div>`).join('')}</div></div>`:'';
-  const W=wrapUp(judged,shouts),follow=info.follow&&info.follow.url&&info.follow.name?info.follow:null;
+  const W=wrapUp(judged,shouts),follow=info.follow&&info.follow.name&&((info.follow.links||[]).length||info.follow.url)?info.follow:null;
   const verdicts=S.questions.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t)),none=nobodyN(q)>max;const lead=none?[]:S.friends.filter(f=>t[f.id]===max&&max>0);
     return `<div class="si">${av(lead[0]||null,60)}<div><div class="small">${esc(qShow(q.text))}</div><b>${none?'Nobody 🤷':lead.length?esc(lead.map(f=>f.name).join(' & ')):'No votes'}</b>${whoPicked(q)}</div></div>`}).join('');
   return `<div class="card hero"><div><span class="tag" style="background:var(--c3)">All done</span><h2>That's a wrap!</h2><p class="small" style="margin:0">Maus Maus has the receipts.${isHost?' Tap Play again to go another round with new questions.':' Got another crew? Host your own game: it takes a minute.'}</p></div>${bird('orange','b')}</div>
   ${W.people}${W.stats}${touch}${ba}${board}${love}
   ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
   <div class="card panel"><span class="tag">The verdicts</span><h2>Who picked who</h2><div class="rows" style="margin-bottom:0">${verdicts}</div></div>
-  ${follow?`<div class="card panel follow"><span class="tag" style="background:var(--c2);color:#fff">Follow</span><h2>Liked it?</h2><p class="small" style="margin:0 0 12px">Follow <b>${esc(follow.name)}</b> for new question packs and game nights.</p><a class="btn wide" href="${esc(follow.url)}" target="_blank" rel="noopener">Follow ${esc(follow.name)}</a></div>`:''}</div>
+  ${follow?followCard(follow):''}</div>
   ${bar(isHost?`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`:'<button class="btn go" data-act="newgame">Host your own game 🎉</button>')}`;
 }
 function tallies(q){const v=S.votes[q.id]||{},t={};for(const k in v){if(fr(k)&&fr(v[k]))t[v[k]]=(t[v[k]]||0)+1}return t}
@@ -1844,7 +1870,7 @@ function scrEnd(){
   const verd=qs.map(q=>{const t=tallies(q),max=Math.max(0,...Object.values(t)),none=nobodyN(q)>max,lead=none?[]:S.friends.filter(f=>t[f.id]===max&&max>0);
     return `<div class="svr">${none?'<span class="nb" aria-hidden="true">🤷</span>':av(lead[0]||null,56)}<div><span>${esc(qShow(q.text))}</span><b>${none?'Nobody 🤷':lead.length?esc(names(lead)):'No votes'}</b></div></div>`}).join('');
   return `<div class="main"><div class="card sverd"><span class="tag" style="background:var(--c3)">That's a wrap!</span><h2>The verdicts</h2><div class="sgrid">${verd}</div>${more?`<p class="snote">+ ${more} more on your phones</p>`:''}${mimg('_scenes','all')?`<img class="sall opt" src="${mimg('_scenes','all')}" alt="">`:''}</div>
-  <div class="sside">${W.stats?`<div class="sstats">${W.stats}</div>`:''}<div class="card splay">${qrSVG(site)}<div><span class="tag" style="background:var(--c1);color:#fff">Your turn</span><p>Host your own game, free:<br><b>${esc(hostOf(site))}</b></p></div></div></div></div>`;
+  <div class="sside">${W.stats?`<div class="sstats">${W.stats}</div>`:''}<div class="card splay">${qrSVG(site)}<div><span class="tag" style="background:var(--c1);color:#fff">Your turn</span><p>Host your own game, free:<br><b>${esc(hostOf(site))}</b></p></div>${info.follow&&info.follow.name?`<p class="sfol">Follow <b>${esc(info.follow.name)}</b>${(info.follow.links||[]).map(l=>`<span class="fi" role="img" aria-label="${esc(l.label)}" title="${esc(l.label)}">${FICON[l.k]||''}</span>`).join('')}</p>`:''}</div></div></div>`;
 }
 function vScreen(){
   let main,corner=true;

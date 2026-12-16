@@ -10,8 +10,10 @@
 //   DATA_DIR     folder for saved games when there is no database (default ./data)
 //   EXPIRE_DAYS  a game nobody has opened for this many days is deleted (default 30)
 //   MAX_GAMES    most games the server keeps at once (default 5000)
-//   FOLLOW_NAME, FOLLOW_URL
-//                the game's social account for the end screen, e.g. @mostlikely.gh and https://instagram.com/mostlikely.gh
+//   FOLLOW_NAME  the game's social handle, e.g. @mostlikely.gh (end screen and share cards)
+//   FOLLOW_TIKTOK, FOLLOW_SNAPCHAT, FOLLOW_INSTAGRAM
+//                the profile link on each, e.g. https://www.tiktok.com/@mostlikely.gh; one button each, only for those set
+//   FOLLOW_URL   one link for a single Follow button, used only when none of the three above is set
 //   PUBLIC_URL   the address friends anywhere can use, e.g. https://abc.trycloudflare.com
 //                (npm run online sets it for you); invite links offer it next to the Wi-Fi address
 //
@@ -33,11 +35,20 @@ const EXPIRE_MS = (Number(process.env.EXPIRE_DAYS) || 30) * 864e5;
 const MAX_GAMES = Number(process.env.MAX_GAMES) || 5000;
 // Render tells the app its own address in RENDER_EXTERNAL_URL
 const PUBLIC_URL = (u => (/^https?:\/\/[^/\s]+$/.test(u) ? u : ''))((process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, ''));
-// FOLLOW_NAME / FOLLOW_URL: the game's own social account, shown on the end screen, e.g. @mostlikely.gh and https://instagram.com/mostlikely.gh
 // light tracking: GoatCounter (page views, no cookies) when GOATCOUNTER is set, and a private /stats page when STATS_KEY is
 const GOATCOUNTER = (v => (/^[a-z0-9-]{1,63}$/i.test(v) ? 'https://' + v.toLowerCase() + '.goatcounter.com/count' : /^https:\/\/[^\s"'<>]+\/count$/.test(v) ? v : ''))(String(process.env.GOATCOUNTER || '').trim());
 const STATS_KEY = String(process.env.STATS_KEY || '').trim();
-const FOLLOW = (n => (n && /^https:\/\/[^\s"'<>]+$/.test(process.env.FOLLOW_URL || '') ? { name: n, url: process.env.FOLLOW_URL } : null))(String(process.env.FOLLOW_NAME || '').trim().slice(0, 40));
+// the game's own social accounts for the end screen: FOLLOW_NAME is the handle; a button per platform whose link is set,
+// in this order (each link must be https and on that platform's site); FOLLOW_URL alone gives the old single Follow button
+const FOLLOW_SITES = [['tiktok', 'TikTok', 'tiktok.com'], ['snapchat', 'Snapchat', 'snapchat.com'], ['instagram', 'Instagram', 'instagram.com']];
+const followLink = (v, host) => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && (u.hostname === host || u.hostname.endsWith('.' + host)) && !/["'<>\s]/.test(u.href) ? u.href : ''; } catch (e) { return ''; } };
+const FOLLOW_BAD = FOLLOW_SITES.map(([k, , host]) => 'FOLLOW_' + k.toUpperCase()).filter((v, i) => process.env[v] && !followLink(process.env[v], FOLLOW_SITES[i][2]));
+const FOLLOW = (() => {
+  const name = String(process.env.FOLLOW_NAME || '').trim().slice(0, 40);
+  const links = FOLLOW_SITES.map(([k, label, host]) => ({ k, label, url: followLink(process.env['FOLLOW_' + k.toUpperCase()], host) })).filter(l => l.url);
+  const url = /^https:\/\/[^\s"'<>]+$/.test(process.env.FOLLOW_URL || '') ? process.env.FOLLOW_URL : '';
+  return name && (links.length || url) ? { name, url, links } : null;
+})();
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 1024 * 1024;
 const MAX_FRIENDS = 60, MAX_QUESTIONS = 300, MAX_GUESSES = 1500;
@@ -234,7 +245,9 @@ const EVENTS = {
   created: 'Games created', created_ice: '… of them Icebreakers', started: 'Games started',
   finished: 'Games played to the end', again: 'Play again', joined: 'Players joined',
   converted: 'Players who then hosted a game', card: 'Share cards made', card_out: 'Share cards shared or saved',
-  screen: 'Big screens opened'
+  screen: 'Big screens opened',
+  follow_tiktok: 'Follow taps: TikTok', follow_snapchat: 'Follow taps: Snapchat', follow_instagram: 'Follow taps: Instagram',
+  follow: 'Follow taps: the single link (FOLLOW_URL)'
 };
 let pending = {}, flushing = null;
 function bump(event, ref) {
@@ -913,10 +926,10 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { gc: GOATCOUNTER || null, pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW });
     }
 
-    // the page reports a share card made or sent, or a big screen opened
+    // the page reports a share card made or sent, a big screen opened, or a tap on a Follow button
     if (p === '/api/hit' && req.method === 'POST') {
       const b = await readJSON(req);
-      if (['card', 'card_out', 'screen'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
+      if (['card', 'card_out', 'screen', 'follow', 'follow_tiktok', 'follow_snapchat', 'follow_instagram'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
       return send(res, 200, { ok: true });
     }
     if (p === '/stats') return statsPage(req, res, url);
@@ -1161,6 +1174,8 @@ const server = http.createServer(async (req, res) => {
     if (lan) console.log(`Phones on the same Wi-Fi can open ${lan}`);
     if (PUBLIC_URL) console.log(`Friends anywhere can open ${PUBLIC_URL}`);
     console.log(HOST_PIN ? 'Hosting a new game needs HOST_PIN.' : 'No HOST_PIN set: anyone who can open the site can host a game.');
+    for (const v of FOLLOW_BAD) console.log(`${v} is left out: it must be an https link to that platform's site.`);
+    if (!FOLLOW && (process.env.FOLLOW_TIKTOK || process.env.FOLLOW_SNAPCHAT || process.env.FOLLOW_INSTAGRAM || process.env.FOLLOW_URL)) console.log('The Follow buttons need FOLLOW_NAME too (your handle, e.g. @mostlikely.gh).');
   });
 
   // Render stops free servers when they go quiet and on every deploy: save what is pending first

@@ -69,7 +69,7 @@ After the last question comes the **finale**. The guesses appear one at a time o
 - **By the numbers**: most titles, most picked, biggest fan, in sync with the group, lone wolf, who picked themselves, how many questions everyone agreed on and how many tied.
 - The **Knows the group best** scoreboard and the shoutouts.
 - **Who picked who**: every question's winner and exactly who voted for whom.
-- For players, a **Host your own game 🎉** button to start a game with another crew. If `FOLLOW_NAME` and `FOLLOW_URL` are set, a **Follow** card for the game's social account.
+- For players, a **Host your own game 🎉** button to start a game with another crew. If `FOLLOW_NAME` and at least one follow link are set, a **Follow** card: a button with its icon for each of TikTok, Snapchat and Instagram whose link is set, in that order. The big screen's end screen shows the handle and the icons under **Your turn**, and the stats page counts the taps per platform.
 
 The host can skip a guess or **Jump to the scores**. **Play again** opens a **Next round** screen for the host. Nothing played comes back: each category offers only the questions this game hasn't had, the Throwback Faves are for the first game only, and the host's own questions from last round stay out unless they tap **Bring back**. It starts with the same number of questions as last round, the freed places going to fresh ones from the same categories. The host can change how many come from each category (or the total) and add new questions, then taps **Start**. Everyone goes back to the waiting room with the votes and guesses cleared. When a category runs out, the others make up the number.
 
@@ -142,7 +142,9 @@ Good to know:
 | `EXPIRE_DAYS` | A game nobody has opened for this many days is deleted               | `30`     |
 | `MAX_GAMES`   | Most games the server keeps at once                                  | `5000`   |
 | `PUBLIC_URL`  | The address friends anywhere can use. Invite links offer it next to the Wi-Fi address, and link previews use it. `npm run online` sets it for you, and on Render the server knows its address without it | not set  |
-| `FOLLOW_NAME`, `FOLLOW_URL` | The game's own social account, shown on the end screen as "Follow …", e.g. `@mostlikely.gh` and `https://instagram.com/mostlikely.gh`. Both are needed; the address must start with `https://` | not set |
+| `FOLLOW_NAME` | The game's social handle, e.g. `@mostlikely.gh`. Shown on the end screen and on share cards. Needed for the Follow card. | not set |
+| `FOLLOW_TIKTOK`, `FOLLOW_SNAPCHAT`, `FOLLOW_INSTAGRAM` | Your profile link on each, e.g. `https://www.tiktok.com/@mostlikely.gh`, `https://www.snapchat.com/add/mostlikely.gh`, `https://www.instagram.com/mostlikely.gh`. One button each, only for those set. A link must be `https` and on that platform's site, or it's left out (the server says so when it starts). | not set |
+| `FOLLOW_URL` | One link for a single Follow button, used only when none of the three above is set. | not set |
 | `STATS_KEY` | Turns on the private stats page at `/stats?key=…`. Pick a long random phrase (at least 8 characters) | not set |
 | `GOATCOUNTER` | Your GoatCounter site code (the `mostlikely` in `mostlikely.goatcounter.com`), to count page views, devices and countries | not set |
 
