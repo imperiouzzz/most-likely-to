@@ -259,7 +259,7 @@ a.home{color:inherit;text-decoration:none}
 .foot{margin-top:16px;padding-top:12px;border-top:3px dashed var(--k);font-size:13px;font-weight:700}
 /* bottom bar */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:3px solid var(--k);padding:12px 16px}
-.bar .in{max-width:36rem;margin:0 auto;display:flex;gap:12px;position:relative}.bar .btn{flex:1}
+.bar .in{max-width:36rem;margin:0 auto;display:flex;gap:12px;position:relative}.bar .btn{flex:1}.bar .btn.bk{flex:0 1 auto;padding-inline:20px}
 .pad{height:100px}
 /* panels */
 .panel{padding:20px}
@@ -322,6 +322,19 @@ a.home{color:inherit;text-decoration:none}
 /* introductions: the person saying hi, big */
 .intro h2.who{font:400 clamp(34px,10vw,48px)/1.05 var(--fd);margin:10px 0 0;position:relative;z-index:1;overflow-wrap:anywhere}
 .cat.pin{background:var(--c4)}
+/* the create page's category rows: name and count, the − + on the same line, the description under them */
+.cat.cr{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px}.cat.cr .cn{min-width:0}.cat.cr .ce{font-size:26px}
+.cat.cr .step{grid-column:auto;justify-content:flex-end;gap:4px}.cat.cr .step button{width:36px;height:36px;font-size:20px}
+.cat.cr>.tag{grid-column:auto;justify-self:end}
+.cat.cr small.ab{grid-column:1/-1;margin:0;font-size:12.5px;line-height:1.35}.cat.cr .ab .of{font-weight:800}
+.cat.cr b{font-size:15.5px;line-height:1.2;overflow-wrap:break-word}
+@media(max-width:400px){.cat.cr{gap:4px 8px;padding:10px}.cat.cr .ce{font-size:22px}.cat.cr .step{gap:2px}.cat.cr .step button{width:32px;height:32px;font-size:18px}.cat.cr .step output{font-size:19px;min-width:1.9ch}}
+/* the waiting room: a shorter code card, and the big screen folded to a row */
+.invite.sm .code{padding:12px 8px}
+.qrrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:16px;text-align:left}
+.qrrow .qrsvg{width:min(150px,40vw);box-shadow:4px 4px 0 var(--k)}.qrrow .qa{display:grid;gap:10px;min-width:0}.qrrow .qa .btn{width:100%;padding-inline:8px}
+.lnk{margin:0;font:700 12px "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;opacity:.8}
+.bigrow{width:100%}.bigrow .ce{font-size:26px}
 .fin .asked{position:relative;z-index:1;margin:14px 0 2px;padding:10px 12px;border:2px dashed rgba(255,255,255,.7);border-radius:12px;background:rgba(0,0,0,.12)}
 .fin .asked span{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
 .fin .asked b{display:block;font:800 18px/1.25 "Outfit",sans-serif;margin-top:2px;overflow-wrap:anywhere}
@@ -808,7 +821,7 @@ async function route(){
   sel=null;pdraft=null;claimPick=null;
   if(!c){
     code=null;S=null;me=null;isHost=false;
-    if(v==='new'){if(!draft){draft=newDraft();draft.questions=draft.lists.friends}view='create'}else view='home';
+    if(CSTEPS.includes(v)){if(!draft){draft=newDraft();draft.questions=draft.lists.friends}cstep=v;view='create'}else view='home';
     render();scrollTo(0,0);return;
   }
   if(c!==code||!S||fresh){
@@ -971,34 +984,44 @@ function vHome(){
 }
 
 // pick how many questions from each category, or a total spread across them
-function catCard(d,step){
+function catCard(d){
   const cats=catsOf(d.mode);if(!cats.length)return '';
   const n=catCounts(d.mode,d.questions),tot=d.questions.length,own=tot-n.reduce((a,b)=>a+b,0),most=cats.reduce((a,c)=>a+c.questions.length,0)+own;
   const sizes=[10,15,20,30].filter(x=>x<most);
-  return `<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Step ${step}</span><h2>Pick the categories</h2><p class="small" style="margin:0">Choose how many questions you want from each, or pick a total and we spread it across the categories you're using. We deal a random set from each one; 🎲 deals a new set.</p>
+  return `<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Step 2 of 2</span><h2>Pick the questions</h2><p class="small" style="margin:0">Pick a total, or how many from each category. We deal a random set; 🎲 deals a new one.</p>
   ${totBar('ctot',tot,own,most,diceBtn('cdeal',!(tot-own)))}
   <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="ctot" data-v="${x}" aria-pressed="${tot===x}">${x}</button>`).join('')}<button type="button" data-act="ctot" data-v="${most}" aria-pressed="${tot===most}">All ${most}</button></div>
   <div class="rows">${pinCats(d.mode).map(c=>{const have=new Set(d.questions.map(qkey)),k=c.questions.filter(q=>have.has(qkey(q))).length;
-    return `<div class="cat pin"><span class="ce" aria-hidden="true">${esc(c.emoji||'⭐')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small>${esc(c.about)}</small><small class="of">${k} of ${c.questions.length} in this game</small></div><span class="tag">Always in</span></div>`}).join('')}${cats.map((c,i)=>`<div class="cat${n[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small>${esc(c.about)}</small><small class="of">${n[i]} of ${c.questions.length}</small></div>
-    <div class="step">${stepBtn('cdrop','-',i,!n[i],'One fewer from '+c.name)}<output>${n[i]}</output>${stepBtn('cadd','+',i,n[i]>=c.questions.length,'One more from '+c.name)}</div></div>`).join('')}</div></div>`;
+    return `<div class="cat cr pin"><span class="ce" aria-hidden="true">${esc(c.emoji||'⭐')}</span><div class="cn"><b>${esc(c.name)}</b></div><span class="tag">Always in</span><small class="ab"><span class="of">${k} of ${c.questions.length} in this game</span> · ${esc(c.about)}</small></div>`}).join('')}${cats.map((c,i)=>`<div class="cat cr${n[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div class="cn"><b>${esc(c.name)}</b></div>
+    <div class="step">${stepBtn('cdrop','-',i,!n[i],'One fewer from '+c.name)}<output>${n[i]}</output>${stepBtn('cadd','+',i,n[i]>=c.questions.length,'One more from '+c.name)}</div><small class="ab"><span class="of">${n[i]} of ${c.questions.length}</span> · ${esc(c.about)}</small></div>`).join('')}</div>
+  <button type="button" class="btn wide" data-act="cnext" data-v="newq" style="margin-top:16px">See and edit the ${tot} ${tot===1?'question':'questions'}</button></div>`;
 }
 // the Total bar; dice, a shuffle button that sits at its end
 const totBar=(act,tot,lo,hi,dice='')=>`<div class="cattot"><b>Total</b><div class="step">${stepBtn(act,'-',tot-1,tot<=lo,'One question fewer')}<output aria-live="polite">${tot}</output>${stepBtn(act,'+',tot+1,tot>=hi,'One more question')}${dice}</div></div>`;
 const diceBtn=(act,off)=>`<button type="button" class="dice" data-act="${act}" aria-label="Shuffle: deal new questions" title="Shuffle: deal new questions" ${off?'disabled':''}>🎲</button>`;
 const stepBtn=(act,sign,v,off,label)=>`<button type="button" data-act="${act}" data-v="${v}" aria-label="${esc(label)}" ${off?'disabled':''}>${sign==='-'?'−':'+'}</button>`;
 
+// hosting a game, one step per screen: new = the basics, new2 = the questions (categories),
+// newq = the full list of questions, behind a button on step 2 (it is step 2 itself for a kind of game without categories)
+const CSTEPS=['new','new2','newq'];let cstep='new';
+function cgo(v){history.pushState('cstep','',urlFor(null,v));route()}
+function cback(v){if(history.state==='cstep')history.back();else go(null,v,true)}
 function vCreate(){
   const d=draft;
   const modes=info.starterIce.length?['friends','ice']:['friends'];
-  return `${hero('Host a game','Set up your game','Pick the kind of game, name your group and choose the questions. You get a code to share on the next screen.','pink')}
+  const cats=catsOf(d.mode).length,create=`<button class="btn go" data-act="create" ${busy?'disabled':''}>${busy?'Creating…':'Create game'}</button>`;
+  if(cstep==='new')return `${hero('Host a game','Set up your game','Two quick steps: the kind of game and its name, then the questions. You get a code to share at the end.','pink')}
   ${info.pinRequired?`<div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Locked</span><h2>Host PIN</h2><p class="small" style="margin:0">This server asks for a PIN before anyone can host.</p><input class="input" type="password" data-draft-c="pin" value="${esc(d.pin)}" placeholder="PIN" autocomplete="current-password" aria-label="Host PIN" style="margin-top:10px"></div>`:''}
-  ${modes.length>1?`<div class="card panel"><span class="tag" style="background:var(--c3)">Step 1</span><h2>Who's playing?</h2><div class="mode" role="group" aria-label="Kind of game">${modes.map(m=>`<button type="button" data-act="dmode" data-v="${m}" aria-pressed="${d.mode===m}">${MODES[m].label}</button>`).join('')}</div><p class="small" style="margin:12px 0 0">${esc(MODES[d.mode].about)}</p></div>`:''}
-  <div class="card panel"><span class="tag" style="background:var(--c6)">Step ${modes.length>1?2:1}</span><h2>Group name</h2><input class="input" type="text" data-draft-c="group" value="${esc(d.group)}" placeholder="${esc(MODES[d.mode].ph)}" maxlength="40" aria-label="Group name" style="margin-top:10px"></div>
-  ${catCard(d,modes.length>1?3:2)}
-  <div class="card panel"><span class="tag">Step ${(modes.length>1?3:2)+(catsOf(d.mode).length?1:0)}</span><h2>The questions${catsOf(d.mode).length?` (${d.questions.length})`:''}</h2><p class="small" style="margin:0">${catsOf(d.mode).length?'A random mix from your categories. Change any of them, remove some or add your own: your own stay when you shuffle. ':''}Each one finishes "Who is most likely to…", or write a whole question starting with "Who", like "Who looks like the class rep".${catsOf(d.mode).length?'':' We started you off: change them, remove some or add your own.'}</p>
+  <div class="card panel"><span class="tag" style="background:var(--c3)">Step 1 of 2</span>
+  ${modes.length>1?`<h2>Who's playing?</h2><div class="mode" role="group" aria-label="Kind of game">${modes.map(m=>`<button type="button" data-act="dmode" data-v="${m}" aria-pressed="${d.mode===m}">${MODES[m].label}</button>`).join('')}</div><p class="small" style="margin:12px 0 0">${esc(MODES[d.mode].about)}</p>
+  <label class="lbl" for="c-g" style="display:block;margin-top:20px">Group name</label>`:'<h2><label for="c-g">Group name</label></h2>'}<input id="c-g" class="input" type="text" data-draft-c="group" value="${esc(d.group)}" placeholder="${esc(MODES[d.mode].ph)}" maxlength="40" style="margin-top:8px"></div></div>
+  ${bar('<button class="btn bk" data-act="home">Cancel</button><button class="btn go" data-act="cnext" data-v="new2">Next: questions</button>')}`;
+  if(cstep==='new2'&&cats)return `${catCard(d)}</div>
+  ${bar(`<button class="btn bk" data-act="cback" data-v="new">Back</button>${create}`)}`;
+  return `<div class="card panel"><span class="tag">${cats?'Your questions':'Step 2 of 2'}</span><h2>The questions${cats?` (${d.questions.length})`:''}</h2><p class="small" style="margin:0">${cats?'A random mix from your categories. Change any of them, remove some or add your own: your own stay when you shuffle. ':''}Each one finishes "Who is most likely to…", or write a whole question starting with "Who", like "Who looks like the class rep".${cats?'':' We started you off: change them, remove some or add your own.'}</p>
   <div class="rows">${d.questions.map((q,i)=>`<div class="qr"><input class="input" type="text" data-draft-q="${i}" value="${esc(q)}" maxlength="120" aria-label="Question ${i+1}"><button class="btn btn-sm" type="button" data-act="dqdel" data-i="${i}">Remove</button></div>`).join('')}</div>
   <form class="add" data-form="dqadd"><input class="input" type="text" name="n" placeholder="${d.mode==='ice'?'e.g. bring a speaker to every outing':'e.g. eat the last slice of pizza'}" maxlength="120" aria-label="New question"><button class="btn go">Add question</button></form></div></div>
-  ${bar(`<button class="btn" data-act="home">Cancel</button><button class="btn go" data-act="create" ${busy?'disabled':''}>${busy?'Creating…':'Create game'}</button>`)}`;
+  ${bar(`<button class="btn bk" data-act="cback" data-v="${cats?'new2':'new'}">Back</button>${create}`)}`;
 }
 
 // what the chosen link needs, and how to get the other kind
@@ -1008,10 +1031,16 @@ function linkNote(){
   if(m==='lan')return `<p class="small" style="margin:12px 0 0">Friends need to be on the same Wi-Fi as this computer.</p>${l.web?'':'<div class="notice" style="margin-top:12px">Want friends to join from anywhere? Stop the game and start it with <b>npm run online</b> instead.</div>'}`;
   return isLocal(location.hostname)?'<div class="notice" style="margin-top:12px">This link only works on this computer. Start the game with <b>npm run online</b> so friends can join from anywhere.</div>':'';
 }
-function inviteCard(){
+// sm: the waiting room's shorter card, with a smaller QR code and the link as plain text
+function inviteCard(sm){
   const url=inviteURL(),l=links(),m=inviteMode_();
   const pickMode=l.web&&l.lan?`<div class="mode" role="group" aria-label="Who can use the link"><button data-act="imode" data-v="web" aria-pressed="${m==='web'}">Anywhere</button><button data-act="imode" data-v="lan" aria-pressed="${m==='lan'}">Same Wi-Fi</button></div>`:'';
-  return `<div class="card panel invite"><span class="tag">Game code</span><div class="code" role="text" aria-label="Game code ${esc(code.split('').join(' '))}">${esc(code)}</div>
+  const code_=`<div class="code" role="text" aria-label="Game code ${esc(code.split('').join(' '))}">${esc(code)}</div>`;
+  // the waiting room: the QR code beside the buttons, the link as plain text under them
+  if(sm)return `<div class="card panel invite sm"><span class="tag">${S.mode==='ice'?'Icebreaker · ':''}Game code</span><p class="small" style="margin:8px 0 0">Get your crew in: share the code, link or QR code. Start when everyone is in.</p>${code_}
+  ${pickMode}<div class="qrrow">${qrSVG(url)}<div class="qa"><button class="btn" data-act="copy" data-v="${esc(url)}">Copy link</button>${navigator.share?'<button class="btn go" data-act="share">Share</button>':''}<p class="lnk">${esc(url)}</p></div></div>
+  ${linkNote()}</div>`;
+  return `<div class="card panel invite"><span class="tag">Game code</span>${code_}
   ${pickMode}<div class="qrbox">${qrSVG(url)}</div>
   <input class="input ro" type="text" readonly value="${esc(url)}" aria-label="Invite link">
   <div class="acts" style="margin-top:12px"><button class="btn" data-act="copy" data-v="${esc(url)}">Copy link</button>${navigator.share?'<button class="btn go" data-act="share">Share</button>':''}</div>
@@ -1072,12 +1101,11 @@ const clashHint=()=>isHost&&S&&SND&&soundOn()&&roomOf()==='all'&&!(S.started&&S.
 // the host's waiting room: how to join, who has joined, and the Start button
 function vLobby(){
   const n=S.friends.filter(f=>f.claimed).length;
-  return `${hero(S.mode==='ice'?'Icebreaker':'Waiting room','Get your crew in','Share the code, link or QR code. Friends pop up below as they join. Start when everyone is in.','purple','background:var(--c4)')}
-  ${inviteCard()}
+  return `${inviteCard(true)}
   ${roster()}
+  ${me?'':'<div class="card scrhint"><div><b>Playing too?</b><p class="small">Make a player so you can vote.</p></div><button type="button" class="btn btn-sm" data-act="nav" data-v="join">Make my player</button></div>'}
   ${settingsCard(false)}
-  ${bigCard()}
-  ${me?'':`<div class="card panel"><span class="tag" style="background:var(--c6)">Just hosting?</span><h2>Playing too?</h2><p class="small">You have not made a player yet, so you can run the game but not vote.</p><button class="btn wide" data-act="nav" data-v="join">Make my player</button></div>`}
+  ${bigOpen?bigCard(true):'<button type="button" class="rs bigrow" data-act="bigopen" aria-expanded="false"><span class="ce" aria-hidden="true">📺</span><span style="flex:1">Big screen<small>Got a projector or TV?</small></span><span class="small" aria-hidden="true">Show</span></button>'}
   <div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div></div>
   ${bar(`<button class="btn go" data-act="start" ${busy||!S.questions.length?'disabled':''}>${busy?'Starting…':!S.questions.length?'Add questions first':`Start the game${n?` (${n})`:''}`}</button>`)}`;
 }
@@ -1798,17 +1826,19 @@ function vScreen(){
   <div class="sctl">${scrSndBtn()}${document.fullscreenEnabled?`<button type="button" class="btn btn-sm" data-act="fs">${document.fullscreenElement?'Exit full screen':'Full screen (F)'}</button>`:''}<button type="button" class="btn btn-sm" data-act="scrx">Close</button></div>`;
 }
 // for the host: how to put the game on a projector or TV
-function bigCard(){
+// fold: the waiting room's card, which opened from a one-line row and gets a Done button to fold it again
+let bigOpen=false;
+function bigCard(fold){
   return `<div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Big screen</span><h2>Got a projector or TV?</h2>
   <p class="small" style="margin:0">Open the big screen on the laptop connected to it. The room sees the code to join, each question with the votes coming in, and the reveals. Everyone still votes on their phone.</p>
   <div class="acts" style="margin-top:12px"><a class="btn" href="${esc(scrURL())}" target="_blank" rel="noopener">Open big screen</a><button class="btn" data-act="copy" data-v="${esc(scrURL())}">Copy link</button></div>
-  <p class="small" style="margin:10px 0 0">Or on the laptop, open the site, type the code ${esc(code)} and click <b>Show the big screen</b>.</p></div>`;
+  <p class="small" style="margin:10px 0 0">Or on the laptop, open the site, type the code ${esc(code)} and click <b>Show the big screen</b>.</p>${fold?'<button type="button" class="btn btn-sm" data-act="bigopen" aria-expanded="true" style="margin-top:14px">Done</button>':''}</div>`;
 }
 
 const VIEWS={screen:vScreen,home:vHome,create:vCreate,invite:vInvite,join:vJoin,me:vMe,host:vHost,lobby:vLobby,wait:vWait,play:vPlay,loading:vLoading,error:vError,again:vAgain};
 
 // which screen is up: the view, and in a game the step everyone is on
-const screenKey=()=>view+'|'+(S?[S.started,S.phase,S.cur,S.fin,S.introAt].join():'');
+const screenKey=()=>view+'|'+(view==='create'?cstep:'')+(S?[S.started,S.phase,S.cur,S.fin,S.introAt].join():'');
 function render(){
   // do not redraw under someone typing, unless the screen is changing (the typed guess is kept in gdraft)
   const a=document.activeElement;
@@ -1856,6 +1886,9 @@ app.addEventListener('click',async e=>{
   const act=b.dataset.act,id=b.dataset.id;
   if(act==='home'){e.preventDefault();go(null)}
   else if(act==='newgame')go(null,'new');
+  else if(act==='cnext'&&CSTEPS.includes(b.dataset.v))cgo(b.dataset.v);
+  else if(act==='cback'&&CSTEPS.includes(b.dataset.v))cback(b.dataset.v);
+  else if(act==='bigopen'){bigOpen=!bigOpen;render()}
   else if(act==='open')go(id);
   else if(act==='openhost')go(id,'host');
   else if(act==='forget'){forgetPick=forgetPick===id?null:id;render()}

@@ -8,9 +8,9 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 
 **Hosting**
 1. Open the site and tap **Host a game**.
-2. Pick the kind of game: **Friends** for a crew that knows each other, or **Icebreaker** for people who just met (see below). Then name the group and choose the questions. The list starts with that kind's questions from `seed.json`, and you can change, remove or add to them.
+2. Setting up takes two steps, one screen each. **Step 1:** pick the kind of game, **Friends** for a crew that knows each other or **Icebreaker** for people who just met (see below), and name the group. **Step 2:** choose the questions with the category picker. The full list sits behind **See and edit the questions**, where you can change, remove or add to them. **Back** (or the phone's back button) keeps what you picked.
 3. Tap **Create game**, then make your own player. Tap **Just host** if you only want to run the game (in Friends and Icebreaker games alike).
-4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
+4. You're now in the **waiting room**. The code card comes first: the 6-character code (like `K7PX4M`), with the QR code beside **Copy link** and **Share** (your phone's share menu) and the invite link under them. Friends appear in the room as they join. Game settings and the Big screen sit folded underneath, one row each, until tapped.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
 The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, change the questions with the same category picker as a new game (a total, − and + per category, and 🎲 for a new set, never a question the game has already had; once the game has started, the questions already played stay), choose which questions get share cards, set the sound and music, open the big screen, play again with fresh questions (the same Next round screen as the end of a game) or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
@@ -43,7 +43,7 @@ For a room with a projector or TV, open the big screen on the laptop connected t
 A small QR code and the code stay in the corner, so latecomers can join. The screen fits any size, from a laptop to a 4K TV, and never scrolls.
 
 To open it:
-- The host's waiting room and Host panel have a **Big screen** card. Tap **Open big screen**, or **Copy link** and open the link on the laptop.
+- The host's waiting room (folded to a **Big screen** row until tapped) and Host panel have a **Big screen** card. Tap **Open big screen**, or **Copy link** and open the link on the laptop.
 - Or, on the laptop, open the site, type the code and click **Show the big screen**. That button only appears on a laptop-sized screen.
 
 Press **F** or click **Full screen**. The buttons and the mouse pointer fade away when the mouse rests, and the laptop is kept from going to sleep while the screen is open. People who join from the big screen's QR code are tagged `screen`, and the stats page counts big screens opened.
