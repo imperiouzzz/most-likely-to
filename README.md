@@ -19,12 +19,12 @@ The phone that created the game is the host. It gets a **Host panel** button whe
 
 **Joining**
 1. Type the code on the home page, open the invite link, or scan the QR code.
-2. Make your player: name, an optional nickname, and a raccoon or a photo.
+2. Make your player: name and an optional nickname (up to 20 characters each), and a raccoon or a photo.
 3. Wait in the waiting room until the host starts. Anyone who joins after the start goes straight to the question the group is on.
 4. Play (see below).
 
 **Playing together**
-1. Everyone sees the same question. Tap your pick and **Lock it in**. Your own tile is marked **You**. If the question fits no one, pick **🤷 Nobody**: Nobody wins only with more votes than any player. You can change your pick until the answer is revealed. The result says who picked the winner ("Picked by Esi & Ama"), and **👀 Who picked who** shows the names under every bar. Once opened it stays open on that phone.
+1. Everyone sees the same question. Tap your pick and **Lock it in**. Your own tile is marked **You**. If the question fits no one, pick **🤷 Nobody**, the slim bar under the players' cards: Nobody wins only with more votes than any player. You can change your pick until the answer is revealed. The result says who picked the winner ("Picked by Esi & Ama"), and **👀 Who picked who** shows the names under every bar. Once opened it stays open on that phone.
 2. You then see **Waiting on everyone…**, with a tick next to each player who has voted. Nobody sees the picks yet.
 3. When the last vote lands, the answer appears on every phone at once. Anyone can tap **Share this** to turn the result into a 9:16 picture for their story or status: the winner's name and raccoon, what the group said, the vote count, and a QR code and link to the game's site (not to this game). It shows the preview first, then **Share** (the phone's share sheet) or **Save image**. The host chooses which results get cards under **Game settings**, in the waiting room before the game starts or in the Host panel any time: **All questions** (where Friends games start), **Not the spicy ones** (where Icebreaker games start: no cards for ❤️ Love, Rizz & Relationship Wahala) or **Off**. A player's photo goes on a card only if they ticked **Show my photo on share cards**, under their photo: it starts ticked in Friends games and unticked in Icebreakers. Otherwise their card shows their raccoon. While players wait, they see a note saying what the host picked and whether their photo will show.
 4. Everyone taps **I'm ready**, and the group moves on to the next question together.
@@ -49,17 +49,17 @@ To open it:
 Press **F** or click **Full screen**. The buttons and the mouse pointer fade away when the mouse rests, and the laptop is kept from going to sleep while the screen is open. People who join from the big screen's QR code are tagged `screen`, and the stats page counts big screens opened.
 
 **Sound and music**
-The game has sound effects and background music, all made in the browser by `public/sound.js` (no audio files). Browsers only allow sound after the first tap, so it starts then.
+The game has sound effects and background music, all made in the browser by `public/sound.js` (no audio files). Most browsers only allow sound after the first tap anywhere on the page, so it starts then (the page tries on load too, and a few browsers allow it). Until it starts, the speaker icon at the top gives a small wiggle now and then; tapping it starts the sound.
 - **Music:** Amapiano plays from the first tap on the site: the home page, setting up a game or making a player, and on through the game. It stops while people say hi in an Icebreaker and at the end.
 - **Buttons:** every button clicks when tapped, and tapping a player to pick them plays a little bloop.
 - **Game moments:** a pop when someone joins, a whoosh for each new question, a tick for each vote, ta-da and confetti for each reveal (with a drumroll first on the big screen), right, wrong and "aww" in the finale, and a chime for each Icebreaker introduction.
 - **The raccoons:** when the winner of a vote plays as a raccoon (not a photo), that raccoon makes its sound: Miss Kisser giggles, Her-Frank huffs, Maus Maus goes "heh-heh" and Veri Berri squeaks.
 
-By default every phone plays the music and the game moments. When everyone is in one room and the phones clash, the host picks **Who plays it: Just me** in Game settings, or taps the small **Sound clashing?** note that sits under the game menu on all their screens until the game ends. Then only the host's phone plays, or the **big screen** when one is open, and players' phones only click when tapped (each player sees a note saying so). The big screen shows **Click for sound** until someone clicks it, and once it has the sound the host's phone goes quiet by itself. Muting the big screen keeps the room quiet; it doesn't move the sound back to the host's phone.
+By default every phone plays the music and the game moments. When everyone is in one room and the phones clash, the host picks **Who plays it: Just me** in Game settings, or taps the small **Sound clashing?** note that sits under the game menu on all their screens until the game ends. Then only the host's phone plays, or the **big screen** when one is open, and players' phones only click when tapped (each player sees a note saying so). The big screen shows **Click for sound** until someone clicks it, and once it has the sound the host's phone goes quiet by itself. Muting the big screen hands the sound back to the host's phone; to silence the whole room, the host sets Sound to Off.
 
 The **speaker icon** at the top right turns all sound on or off on that phone, and the phone remembers it.
 
-In **Game settings** the host sets **Sound** On or Off for everyone in the game (new games start On) the **Music**: **Amapiano** (the default), **Game-show** or **No music**, and **Who plays it**: **Every phone** (the default) or **Just me**.
+**Game settings** is one card with a line per setting (Share cards, Sound) and one **Change** button. In it the host sets **Sound** On or Off for everyone in the game (new games start On) the **Music**: **Amapiano** (the default), **Game-show** or **No music**, and **Who plays it**: **Every phone** (the default) or **Just me**.
 
 **Guessing about each other**
 While you wait, you get a prompt about another player, such as "When is Kofi's birthday?" or "What's Ama's favourite colour?". Type a guess and tap **Save**, or tap **Skip**. The prompts take turns over everyone, so each player gets guessed about. About one in four is a shoutout instead, like "What's your favourite thing about Ama?". Nobody sees the guesses until the end.

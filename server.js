@@ -79,6 +79,8 @@ const SOUND = ['on', 'off'], MUSIC = ['amapiano', 'gameshow', 'off'];
 // who plays it: every phone, or one (the host's phone, or the big screen when it's open) when phones clash in one room
 const ROOM = ['all', 'one'];
 // a big screen that is playing the sound checks in every few seconds; the host's phone stays quiet while it does
+// a player's name and nickname, set when joining or in Edit me: at most 20 characters (players who joined before keep theirs, up to 40)
+const NAME_MAX = 20;
 const SCREEN_MS = 10000;
 // where a game came from: the ?ref= tag on the last tagged link its host opened, e.g. poster-hall or tiktok1
 const refOf = v => (typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{0,31}$/i.test(v.trim()) ? v.trim().toLowerCase() : '');
@@ -707,9 +709,9 @@ function redeal(g, opt = {}) {
   return true;
 }
 function applyProfile(f, b) {
-  const name = str(b.name, 40);
+  const name = str(b.name, NAME_MAX);
   if (name) f.name = name;
-  if (typeof b.nick === 'string') f.nick = str(b.nick, 40);
+  if (typeof b.nick === 'string') f.nick = str(b.nick, NAME_MAX);
   if (MASCOTS.includes(b.mascot)) f.mascot = b.mascot;
   if (typeof b.handle === 'string') f.handle = str(b.handle, 40);
   if (b.photo === '') f.photo = '';
@@ -962,7 +964,7 @@ const server = http.createServer(async (req, res) => {
           if (!f || f.tok) return send(res, 409, { error: 'already_claimed', ...reply(g, req) });
         } else {
           if (g.friends.length >= MAX_FRIENDS) return send(res, 409, { error: 'game_full' });
-          if (!str(b.name, 40)) return send(res, 400, { error: 'name_required' });
+          if (!str(b.name, NAME_MAX)) return send(res, 400, { error: 'name_required' });
           f = { id: newId('f'), name: '', nick: '', mascot: '', photo: '', handle: '', photoCard: null, tok: '' };
           applyProfile(f, b);
           g.friends.push(f);

@@ -76,7 +76,12 @@ button:focus-visible,.input:focus-visible,label:focus-within{outline:3px solid v
 .hdr .in{max-width:36rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .logo{font-size:clamp(24px,6.5vw,34px);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .logo span{display:inline-block;background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:12px;padding:2px 12px;transform:rotate(-4deg);box-shadow:4px 4px 0 var(--k)}
-.grp{font:800 13px "Outfit";text-transform:uppercase;letter-spacing:.08em;margin-top:6px}
+.grp{font:800 13px "Outfit";text-transform:uppercase;letter-spacing:.08em;margin-top:6px;overflow-wrap:anywhere}
+/* with only the speaker on the right, it stays beside the logo (on the smallest phones there's no room: it goes under, as before) */
+@media(min-width:360px){.hdr .in.solo{flex-wrap:nowrap}.hdr .in.solo>div:first-child{min-width:0}}
+.gname{display:block;overflow-wrap:anywhere}
+/* a long word (a group or player name with no spaces) breaks onto the next line instead of running out of its card */
+.card{overflow-wrap:break-word}
 .who{font-size:14px;text-align:right}.who b{display:block;font-size:16px}
 .hdr .hr{display:flex;align-items:center;gap:12px;margin-left:auto}
 .hint{display:block;margin-left:auto;max-width:100%;font:600 13px/1.35 "Outfit",sans-serif;color:#6B2400;background:none;border:0;padding:2px;cursor:pointer;text-align:right}
@@ -88,6 +93,10 @@ button:focus-visible,.input:focus-visible,label:focus-within{outline:3px solid v
 .sndb:hover{transform:translate(-1px,-1px) rotate(-4deg)}
 .sndb:active{transform:translate(3px,3px);box-shadow:none}
 .sndb[aria-pressed=false]{background:#fff;color:#6b6175}
+/* the sound has not started yet (browsers wait for a tap): a small wiggle now and then says "tap me" */
+.sndb.wig{animation:wig 2.6s ease-in-out infinite}
+@keyframes wig{0%,62%,100%{transform:rotate(0)}68%{transform:rotate(-14deg) scale(1.08)}74%{transform:rotate(12deg) scale(1.08)}80%{transform:rotate(-8deg)}86%{transform:rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.sndb.wig{animation:none;outline:3px solid var(--c1);outline-offset:2px}}
 .link{background:none;border:0;padding:0;font:700 13px "Outfit";color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 a.home{color:inherit;text-decoration:none}
 /* game menu */
@@ -170,15 +179,25 @@ a.home{color:inherit;text-decoration:none}
 .lbl{font:800 13px "Outfit";text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
 .tiles>.tile{grid-column:span 2}
-@media(min-width:421px){.tiles[data-r3="1"]>.tile:last-child{grid-column:3/5}.tiles[data-r3="2"]>.tile:nth-last-child(2){grid-column:1/3}.tiles[data-r3="2"]>.tile:last-child{grid-column:5/7}}
+@media(min-width:421px){.tiles[data-r3="1"]>.tile:last-child{grid-column:3/5}.tiles[data-r3="2"]>.tile:nth-last-child(2){grid-column:2/4}.tiles[data-r3="2"]>.tile:last-child{grid-column:4/6}}
 .tile{position:relative;display:flex;flex-direction:column;padding:0;text-align:left;font:inherit;cursor:pointer;background:var(--card);color:var(--k);border:3px solid var(--k);border-radius:var(--r);box-shadow:5px 5px 0 var(--k);transition:transform 120ms,box-shadow 120ms}
 .tile:hover{transform:translate(-2px,-2px) rotate(-1.5deg);box-shadow:7px 7px 0 var(--k)}
-.tile .ph{aspect-ratio:1;border-bottom:3px solid var(--k);border-radius:13px 13px 0 0;display:grid;place-items:center;font:400 52px var(--fd);overflow:hidden}
+.tile .ph{width:100%;aspect-ratio:1;border-bottom:3px solid var(--k);border-radius:13px 13px 0 0;display:grid;place-items:center;font:400 52px var(--fd);overflow:hidden}
 .tile .ph img{width:100%;height:100%;object-fit:cover}.tile .ph img.m{object-fit:contain;padding:6%}
 .tile .nm{padding:8px 12px 10px;font:800 17px/1.2 "Outfit";overflow-wrap:anywhere}
 .tile .nm small,.rs small{display:block;font-size:12px;font-weight:700;opacity:.65}
 .tile .metag{position:absolute;top:-12px;left:-8px;z-index:2;background:var(--c4);color:var(--k);border:3px solid var(--k);border-radius:999px;padding:3px 10px;font:800 12px "Outfit";letter-spacing:.05em;text-transform:uppercase;transform:rotate(-8deg)}
-.tile.none .ph{background:#fff;font-size:56px}
+/* Game settings, folded: one card with a plain line per setting */
+.shd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sl{margin:10px 0 0}.sl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:2px dashed rgba(0,0,0,.15)}.sl>div:first-child{border-top:0}
+.sl dt{font:800 16px "Outfit",sans-serif}.sl dd{margin:0;font-size:14px;font-weight:700;opacity:.75;text-align:right}
+/* Nobody: a slim bar under the players' cards */
+.nob{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin-top:18px;padding:10px 14px;font:inherit;text-align:left;cursor:pointer;background:var(--card);color:var(--k);border:3px solid var(--k);border-radius:var(--r);box-shadow:5px 5px 0 var(--k);transition:transform 120ms,box-shadow 120ms}
+.nob:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--k)}
+.nob .nbx{width:46px;height:46px;flex:none;display:grid;place-items:center;font-size:28px;border:3px solid var(--k);border-radius:12px;background:#fff}
+.nob .nm{font:800 17px/1.2 "Outfit"}.nob .nm small{display:block;font-size:12px;font-weight:700;opacity:.65}
+.nob[aria-checked=true]{transform:rotate(-1deg);box-shadow:7px 7px 0 var(--k);outline:4px solid var(--c1);outline-offset:3px}
+.nob[aria-checked=true]::after{content:"PICKED";position:absolute;top:-12px;right:-8px;background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:999px;padding:3px 10px;font:800 12px "Outfit";letter-spacing:.05em;transform:rotate(8deg)}
 .rr .nb{width:36px;height:36px;display:grid;place-items:center;font-size:24px;border:3px solid var(--k);border-radius:10px;background:#fff;flex:none}
 .tile[aria-checked=true]{transform:rotate(-3deg) scale(1.03);box-shadow:7px 7px 0 var(--k);outline:4px solid var(--c1);outline-offset:3px}
 .tile[aria-checked=true]::after{content:"PICKED";position:absolute;top:-12px;right:-8px;background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:999px;padding:3px 10px;font:800 12px "Outfit";letter-spacing:.05em;transform:rotate(8deg)}
@@ -428,7 +447,7 @@ body.big.idle,body.big.idle *{cursor:none}
 .svr .nb{width:56px;height:56px;display:grid;place-items:center;font-size:32px;border:3px solid var(--k);border-radius:12px;background:#fff;flex:none}
 .sres{flex:1;min-height:0;padding:22px 28px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
 .sres h3{font-size:28px;margin:0}
-.srow{display:grid;grid-template-columns:52px 220px minmax(0,1fr) 54px;gap:16px;align-items:center;font:800 24px "Outfit",sans-serif}
+.srow{display:grid;grid-template-columns:52px 330px minmax(0,1fr) 54px;gap:16px;align-items:center;font:800 24px "Outfit",sans-serif}
 .srow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .srow .pt{height:34px}
 .srow b{font-size:30px;text-align:right}
@@ -872,8 +891,8 @@ function soundRole(){
   if(S&&S.room==='one')return isHost&&!scrLive;
   return true;
 }
-// the big screen tells the server it has the room's sound once it can play (or was muted on purpose)
-const scrReport=()=>view==='screen'&&!!SND&&soundOn()&&(scrQuiet()||SND.ready);
+// the big screen tells the server it has the room's sound once it can play; muted, it hands the sound back to the host's phone
+const scrReport=()=>view==='screen'&&!!SND&&soundOn()&&!scrQuiet()&&SND.ready;
 // music on the home page, while setting up, and through a game; none while people say hi, or at the end
 function syncMusic(){
   if(!SND||view==='loading')return; // a game page loading: keep whatever is playing
@@ -882,9 +901,13 @@ function syncMusic(){
   if(SND.musicStyle!==want)SND.music(want);
 }
 // browsers only allow sound after a tap (on phones, when the finger lifts): wake it then
-function wakeSound(){if(!devOn())return;const was=SND.ready;SND.unlock();syncMusic();if(!was&&view==='screen')setTimeout(()=>{if(view==='screen')render()},250)}
+function wakeSound(){if(!devOn())return;SND.unlock();syncMusic()}
 ['pointerup','touchend','click','keydown'].forEach(e=>document.addEventListener(e,wakeSound,true));
-document.addEventListener('visibilitychange',syncMusic);
+// try on load too: most browsers wait for a tap, but a few let it start straight away. Back from another app, try again
+if(SND&&!myQuiet())SND.start();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SND&&SND.ready===false&&devOn())SND.start();syncMusic()});
+// the sound started (or stopped): the speaker stops wiggling, the big screen's button changes
+addEventListener('mltsound',()=>{if(view==='screen'){render();return}const b=document.querySelector('.hdr .sndb');if(b)b.classList.toggle('wig',!SND.ready&&!myQuiet())});
 // every button clicks; tapping a player to pick them bloops
 document.addEventListener('click',e=>{
   if(!devOn())return;
@@ -936,16 +959,19 @@ const SPK='<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
 function sndIcon(){
   if(!SND||!soundOn())return '';
   const on=!myQuiet();
-  return `<button type="button" class="sndb" data-act="snd" aria-pressed="${on}" aria-label="Sound" title="${on?'Sound on: tap to mute':'Sound off: tap to turn on'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${SPK}${on?'<path d="M16 8.5a5 5 0 0 1 0 7M18.6 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'<path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg></button>`;
+  return `<button type="button" class="sndb${on&&!SND.ready?' wig':''}" data-act="snd" aria-pressed="${on}" aria-label="Sound" title="${on?'Sound on: tap to mute':'Sound off: tap to turn on'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${SPK}${on?'<path d="M16 8.5a5 5 0 0 1 0 7M18.6 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'<path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg></button>`;
 }
 // the big screen's sound button: asks for a click until the browser lets it play
 function scrSndBtn(){if(!SND||!soundOn())return '';const q=scrQuiet(),ask=!q&&!SND.ready;return `<button type="button" class="btn btn-sm${ask?' ask':''}" data-act="scrsnd">${q?'🔇 Sound off':ask?'🔊 Click for sound':'🔊 Sound on'}</button>`}
 
 /* ---------- views ---------- */
 function header(){
-  const inG=!!(code&&S),m=inG&&fr(me);
-  const out=`<div class="hdr"><div class="in"><div><a class="home" href="/" data-act="home"><h1 class="logo">Most <span>likely</span> to</h1></a>${inG?`<div class="grp">${S.group?esc(S.group)+' edition · ':''}code <span class="mono">${esc(code)}</span></div>`:''}</div>
-  <div class="hr">${m&&(view==='play'||view==='wait'||view==='lobby')?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}${sndIcon()}</div></div></div>`;
+  const inG=!!(code&&S),m=inG&&fr(me),who=m&&(view==='play'||view==='wait'||view==='lobby');
+  // a long group name is cut short here (the invite title and the share card show it whole), so the code stays in view
+  const gn=inG&&S.group?(S.group.length>28?S.group.slice(0,26).trimEnd()+'…':S.group):'';
+  // with only the speaker on the right, it stays beside the logo however long the name is
+  const out=`<div class="hdr"><div class="in${who?'':' solo'}"><div><a class="home" href="/" data-act="home"><h1 class="logo">Most <span>likely</span> to</h1></a>${inG?`<div class="grp"${gn!==S.group?` title="${esc(S.group)} edition"`:''}>${gn?esc(gn)+' edition · ':''}code <span class="mono">${esc(code)}</span></div>`:''}</div>
+  <div class="hr">${who?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}${sndIcon()}</div></div></div>`;
   // the game menu, with the page you're on pressed in
   const cur=['play','wait','lobby'].includes(view)?'':view,chip=(v,l)=>`<button class="chip${cur===v?' on':''}" data-act="nav" data-v="${v}"${cur===v?' aria-current="page"':''}>${l}</button>`;
   return out+`<div class="wrap stack">${inG&&['play','wait','lobby','host','invite','me'].includes(view)?`<nav class="chips" aria-label="Game menu">${chip('',S.started?'Game':'Waiting room')}${view!=='lobby'?chip('invite','Invite'):''}${m?chip('me','Edit me'):''}${isHost?chip('host','⚙️ Host panel'):''}<button class="chip" data-act="home">Home</button></nav>`:''}${inG&&['play','wait','lobby','host','invite','me','join'].includes(view)&&!qShown()?clashHint():''}`;
@@ -1071,9 +1097,10 @@ const soundSum=()=>!soundOn()?'Off':(musicOf()==='off'?'No music':MUSIC_L[musicO
 function settingsCard(always){
   const open=always||setsOpen,spicy=catsOf(S.mode).filter(c=>c.spicy);
   const opts=Object.entries(SHARE_L).filter(([v])=>v!=='safe'||spicy.length);
-  // folded: one row per setting; open: each with its buttons (always open in the Host panel)
-  const head=(t,v,first)=>always?`<h2${first?'':' style="margin-top:22px"'}>${t}</h2>`:open?`<h3 style="margin-top:${first?14:24}px">${t}</h3>`
-    :`<button type="button" class="rs" data-act="sets" aria-expanded="false" style="width:100%;margin-top:12px"><span style="flex:1">${t}<small>${esc(v)}</small></span><span class="small" aria-hidden="true">Change</span></button>`;
+  // folded: one card, a plain line per setting and one Change button; open: each with its buttons (always open in the Host panel)
+  if(!open)return `<div class="card panel sets"><div class="shd"><span class="tag" style="background:var(--c4)">Game settings</span><button type="button" class="btn btn-sm" data-act="sets" aria-expanded="false">Change</button></div>
+  <dl class="sl"><div><dt>Share cards</dt><dd>${esc(SHARE_L[shareMode()])}</dd></div><div><dt>Sound</dt><dd>${esc(soundSum())}</dd></div></dl></div>`;
+  const head=(t,v,first)=>always?`<h2${first?'':' style="margin-top:22px"'}>${t}</h2>`:`<h3 style="margin-top:${first?14:24}px">${t}</h3>`;
   const snd=open?`<p class="small" style="margin:6px 0 0">Sound effects and music on every phone.</p>
   <div class="mode" role="group" aria-label="Sound" style="margin-top:12px">${[['on','On'],['off','Off']].map(([v,l])=>`<button type="button" data-act="soundmode" data-v="${v}" aria-pressed="${(soundOn()?'on':'off')===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>
   ${soundOn()?`<div class="lbl" style="margin-top:14px">Music</div><div class="mode" role="group" aria-label="Music" style="margin-top:6px">${Object.entries(MUSIC_L).map(([v,l])=>`<button type="button" data-act="musicmode" data-v="${v}" aria-pressed="${musicOf()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>
@@ -1122,8 +1149,8 @@ function vWait(){
 function profileForm(title){
   const p=pdraft,f={id:'_',name:p.name||'?',mascot:p.mascot,photo:p.photo};
   return `<form id="pf" data-form="profile" class="card panel" novalidate><span class="tag" style="background:var(--c6)">${view==='me'?'Edit':'New player'}</span><h2>${title}</h2>
-  <div class="pfrow">${av(f,88)}<div class="f2"><label class="lbl" for="pf-n">Your name</label><input id="pf-n" class="input" type="text" name="name" data-draft="name" value="${esc(p.name)}" maxlength="40" autocomplete="given-name" placeholder="e.g. Gloria">
-  <label class="lbl" for="pf-k">Nickname <span style="opacity:.6">(optional)</span></label><input id="pf-k" class="input" type="text" name="nick" data-draft="nick" value="${esc(p.nick)}" maxlength="40" autocomplete="off" placeholder="e.g. Miss Kisser"></div></div>
+  <div class="pfrow">${av(f,88)}<div class="f2"><label class="lbl" for="pf-n">Your name</label><input id="pf-n" class="input" type="text" name="name" data-draft="name" value="${esc(p.name)}" maxlength="20" autocomplete="given-name" placeholder="e.g. Gloria">
+  <label class="lbl" for="pf-k">Nickname <span style="opacity:.6">(optional)</span></label><input id="pf-k" class="input" type="text" name="nick" data-draft="nick" value="${esc(p.nick)}" maxlength="20" autocomplete="off" placeholder="e.g. Miss Kisser"></div></div>
   ${S&&S.mode==='ice'?`<label class="lbl" for="pf-h" style="display:block;margin-top:16px">Your socials <span style="opacity:.6">(optional)</span></label><input id="pf-h" class="input" type="text" name="handle" data-draft="handle" value="${esc(p.handle||'')}" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. @ama.codes on IG">
   <p class="small" style="margin:6px 0 0">Only people in this game see it, so you can link up after.</p>`:''}
   <div class="lbl" style="margin-top:16px">Pick a raccoon, or add a photo</div>
@@ -1131,11 +1158,16 @@ function profileForm(title){
   <label class="btn btn-sm file">${isPhoto(p.photo)?'Change photo':'Add photo'}<input type="file" accept="image/*" data-act="pphoto"></label>${isPhoto(p.photo)?'<button type="button" class="btn btn-sm" data-act="pnophoto">Remove photo</button>':''}</div>
   ${isPhoto(p.photo)?`<label class="chk"><input type="checkbox" data-act="pcard" ${p.photoCard?'checked':''}> Show my photo on share cards</label><p class="small" style="margin:4px 0 0">Share cards are pictures of a result that players can post. Off, your card shows your raccoon instead.</p>`:''}</form>`;
 }
+// "Join" stays big; the group's name goes under it, its letters smaller the longer it is (a short name looks as before)
+function joinTitle(){
+  const g=S.group||'the game';if(g.length<=13)return `Join ${esc(g)}`;
+  return `Join<span class="gname" style="font-size:${Math.max(.6,13/g.length).toFixed(2)}em">${esc(g)}</span>`;
+}
 function vJoin(){
   if(!pdraft)pdraft={name:'',nick:'',mascot:freeBird(),photo:'',handle:'',photoCard:S.mode!=='ice'};
   const open=S.friends.filter(f=>!f.claimed),n=S.friends.filter(f=>f.claimed).length,hostNew=isHost&&!S.started;
   const intro=hostNew?hero('Game created!','Make your player','You\'re hosting, and you can play too. Next comes the waiting room with the code for your friends.','pink','background:var(--c3)')
-    :hero('You\'re invited',`Join ${esc(S.group||'the game')}`,`${n?`${n} ${n===1?'player is':'players are'} in already.`:'You are the first one here!'} ${S.started?'Make your player to start voting.':'Make your player, then wait for the host to start.'}`,'pink');
+    :hero('You\'re invited',joinTitle(),`${n?`${n} ${n===1?'player is':'players are'} in already.`:'You are the first one here!'} ${S.started?'Make your player to start voting.':'Make your player, then wait for the host to start.'}`,'pink');
   return `${intro}
   ${open.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Already on the list?</span><h2>Tap your name</h2><p class="small" style="margin:0">Nobody has taken these players yet. If one of them is you, tap it.</p><div class="rows">${open.map(f=>`<button class="rs" data-act="claim" data-id="${esc(f.id)}">${av(f,56)}<span style="flex:1">${esc(f.name)}${nick(f)}</span>${claimPick===f.id?'<span class="tag">Tap again: that\'s me</span>':''}</button>`).join('')}</div></div>`:''}
   ${profileForm(open.length?'Or make a new player':hostNew?'Your player':'Make your player')}
@@ -1370,7 +1402,7 @@ function vPlay(){
   if(S.phase==='reveal')return vReveal(q,qn,card);
   // voting: pick someone, then wait for the others
   if(me&&(!myPick||changing)){
-    return `${card}<div><div class="lbl">Tap your pick</div><div class="tiles" data-r3="${(S.friends.length+1)%3}" data-r2="${(S.friends.length+1)%2}" role="radiogroup" aria-label="Pick one">${S.friends.map(f=>`<button class="tile${f.id===me?' me':''}" role="radio" aria-checked="${sel===f.id}" data-act="sel" data-id="${esc(f.id)}"${f.id===me?' aria-label="'+esc(f.name)+' (you)"':''}>${f.id===me?'<span class="metag" aria-hidden="true">You</span>':''}<div class="ph" style="background:${tint(f)}">${face(f)}</div><div class="nm">${esc(f.name)}${f.id===me?' <span style="opacity:.6">(you)</span>':''}${nick(f)}</div></button>`).join('')}<button class="tile none" role="radio" aria-checked="${sel===NOBODY}" data-act="sel" data-id="${NOBODY}"><div class="ph" aria-hidden="true">🤷</div><div class="nm">Nobody<small>fits no one here</small></div></button></div>${dropScene('v'+q.id)}</div></div>
+    return `${card}<div><div class="lbl">Tap your pick</div><div role="radiogroup" aria-label="Pick one"><div class="tiles" data-r3="${S.friends.length%3}" data-r2="${S.friends.length%2}">${S.friends.map(f=>`<button class="tile${f.id===me?' me':''}" role="radio" aria-checked="${sel===f.id}" data-act="sel" data-id="${esc(f.id)}"${f.id===me?' aria-label="'+esc(f.name)+' (you)"':''}>${f.id===me?'<span class="metag" aria-hidden="true">You</span>':''}<div class="ph" style="background:${tint(f)}">${face(f)}</div><div class="nm">${esc(f.name)}${f.id===me?' <span style="opacity:.6">(you)</span>':''}${nick(f)}</div></button>`).join('')}</div><button class="nob" role="radio" aria-checked="${sel===NOBODY}" data-act="sel" data-id="${NOBODY}"><span class="nbx" aria-hidden="true">🤷</span><span class="nm">Nobody<small>fits no one here</small></span></button></div>${dropScene('v'+q.id)}</div></div>
     ${bar(`${changing?'<button class="btn" data-act="keep">Keep my pick</button>':''}<button class="btn go" data-act="vote" ${!sel||busy?'disabled':''}>${busy?'Saving…':'Lock it in!'}</button>`)}`;
   }
   const voted=S.voted,left=players().filter(f=>!voted.includes(f.id)),here=left.filter(f=>!isAway(f.id)),mp=fr(myPick);
@@ -1907,14 +1939,17 @@ app.addEventListener('click',async e=>{
   else if(act==='musicmode'){if(!busy&&b.dataset.v!==musicOf())hostOp('music',{v:b.dataset.v})}
   else if(act==='justme'){if(!busy&&await hostOp('room',{v:'one'}))toast('Only your phone plays now. Change it in Game settings.')}
   else if(act==='roommode'){if(!busy&&b.dataset.v!==roomOf())hostOp('room',{v:b.dataset.v})}
+  // still wiggling: the sound has not started yet, so this tap starts it (it never mutes)
+  else if(act==='snd'&&b.classList.contains('wig')){SND.unlock();SND.play('tap',{now:true});b.classList.remove('wig')}
   else if(act==='snd'){
     const on=myQuiet();ls.set('mlt-snd',on?'on':'off');
     if(on){SND.unlock();SND.play('tap',{now:true})}
     toast(on?'Sound on':'Sound off');syncMusic();render();
   }
   else if(act==='scrsnd'){
-    if(scrQuiet()){ls.set('mlt-scr-snd','on');SND.unlock()}else if(SND.ready)ls.set('mlt-scr-snd','off');else SND.unlock();
-    syncMusic();render();setTimeout(()=>{if(view==='screen')render()},250);
+    // go by what the button said: the sound wakes on the press itself, so "Click for sound" would otherwise read as a mute
+    if(scrQuiet()||b.classList.contains('ask')){ls.set('mlt-scr-snd','on');SND.unlock()}else ls.set('mlt-scr-snd','off');
+    syncMusic();render();
   }
   else if(act==='imode'){inviteMode=b.dataset.v;render()}
   // switching the kind of game swaps in its starter questions; edits to each list are kept

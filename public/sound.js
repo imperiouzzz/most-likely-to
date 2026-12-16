@@ -201,16 +201,23 @@ const vols={music:.3,sfx:.85};
 const DUCK={drumroll:1,tada:1,right:1,wrong:1,aww:1};
 const API={
   supported:!!AC,
-  // call from inside a tap or click: browsers only let a page make sound after one
+  // call from inside a tap or click: browsers only let a page make sound after one. Until it runs, every call tries again
+  // (an iPhone can refuse the first try, and pauses the sound after a phone call or a trip to another app).
+  // start() makes the same try with no tap, on load: a few browsers allow it (desktop Chrome, on sites people visit often).
   unlock(){
     if(!AC)return false;
     if(!ctx){try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}syn=Synth(ctx);
       syn.musVol.gain.value=vols.music;syn.sfx.gain.value=vols.sfx;syn.master.gain.value=muted?0:.9;
+      ctx.onstatechange=()=>{if(ctx.state==='running'&&want&&syn.style!==want)syn.music(want);dispatchEvent(new Event('mltsound'))}}
+    if(ctx.state!=='running'){
       // older iPhones only wake up after something actually plays inside the tap
-      try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}}
-    if(ctx.state!=='running'&&!resuming)resuming=ctx.resume().then(()=>{resuming=null;if(want)syn.music(want)}).catch(()=>{resuming=null});
+      try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
+      const p=ctx.resume().then(()=>{if(resuming===p)resuming=null;if(want&&syn.style!==want)syn.music(want)}).catch(()=>{if(resuming===p)resuming=null});
+      resuming=p;
+    }
     else if(want&&syn.style!==want)syn.music(want);
     return true},
+  start(){return API.unlock()},
   get ready(){return !!ctx&&ctx.state==='running'},
   get muted(){return muted},
   effects:['tap','pick','tick','join','whoosh','drumroll','tada','pop','right','wrong','aww','chime','pink','blue','orange','purple'],
