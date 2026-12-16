@@ -245,6 +245,7 @@ const EVENTS = {
   created: 'Games created', created_ice: '… of them Icebreakers', started: 'Games started',
   finished: 'Games played to the end', again: 'Play again', joined: 'Players joined',
   converted: 'Players who then hosted a game', card: 'Share cards made', card_out: 'Share cards shared or saved',
+  card_view: 'Card viewers opened at the end', card_wrap: 'Wrap cards made',
   screen: 'Big screens opened',
   follow_tiktok: 'Follow taps: TikTok', follow_snapchat: 'Follow taps: Snapchat', follow_instagram: 'Follow taps: Instagram',
   follow: 'Follow taps: the single link (FOLLOW_URL)'
@@ -861,7 +862,7 @@ async function statsPage(req, res, url) {
     ['Games played to the end, of those started', pct(s('finished'), s('started'))],
     ['Play again, per game played to the end', per(s('again'), s('finished'))],
     ['Games hosted by someone who first played', pct(s('converted'), s('created'))],
-    ['Share cards sent, of those made', pct(s('card_out'), s('card'))]
+    ['Share cards sent, of cards made and viewers opened', pct(s('card_out'), s('card') + s('card_view') + s('card_wrap'))]
   ].map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('');
 
   const COLS = ['visit', 'created', 'started', 'finished', 'joined', 'converted'];
@@ -929,7 +930,7 @@ const server = http.createServer(async (req, res) => {
     // the page reports a share card made or sent, a big screen opened, or a tap on a Follow button
     if (p === '/api/hit' && req.method === 'POST') {
       const b = await readJSON(req);
-      if (['card', 'card_out', 'screen', 'follow', 'follow_tiktok', 'follow_snapchat', 'follow_instagram'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
+      if (['card', 'card_out', 'card_view', 'card_wrap', 'screen', 'follow', 'follow_tiktok', 'follow_snapchat', 'follow_instagram'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
       return send(res, 200, { ok: true });
     }
     if (p === '/stats') return statsPage(req, res, url);
