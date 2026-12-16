@@ -13,7 +13,7 @@ One person hosts a game and gets a code to send the group. Everyone joins on the
 4. You're now in the **waiting room**. It shows the 6-character code (like `K7PX4M`), the invite link and a QR code. **Share** opens your phone's share menu, and **Copy link** copies the invite link. Friends appear in the room as they join.
 5. When everyone is in, tap **Start the game**. Everyone waiting moves to the first question at the same moment.
 
-The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, change the questions with the same category picker as a new game (a total, − and + per category, and 🎲 for a new set, never a question the game has already had; once the game has started, the questions already played stay), choose which questions get share cards, open the big screen, play again with fresh questions (the same Next round screen as the end of a game) or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
+The phone that created the game is the host. It gets a **Host panel** button where it can see who has joined, remove players, rename the group, change the questions with the same category picker as a new game (a total, − and + per category, and 🎲 for a new set, never a question the game has already had; once the game has started, the questions already played stay), choose which questions get share cards, set the sound and music, open the big screen, play again with fresh questions (the same Next round screen as the end of a game) or delete the game. Nobody else sees that panel. To host from another device, copy the **host link** from the panel and keep it private.
 
 **Your games** on the home page lists the games this phone has joined or hosted. A game you host is marked **Host** and opens straight to the Host panel. The **✕** at the end of each game removes it from the list. For a game you host it also offers **Delete for everyone**, which takes a second tap.
 
@@ -47,6 +47,19 @@ To open it:
 - Or, on the laptop, open the site, type the code and click **Show the big screen**. That button only appears on a laptop-sized screen.
 
 Press **F** or click **Full screen**. The buttons and the mouse pointer fade away when the mouse rests, and the laptop is kept from going to sleep while the screen is open. People who join from the big screen's QR code are tagged `screen`, and the stats page counts big screens opened.
+
+**Sound and music**
+The game has sound effects and background music, all made in the browser by `public/sound.js` (no audio files). Browsers only allow sound after the first tap, so it starts then.
+- **Music:** Amapiano plays from the first tap on the site: the home page, setting up a game or making a player, and on through the game. It stops while people say hi in an Icebreaker and at the end.
+- **Buttons:** every button clicks when tapped, and tapping a player to pick them plays a little bloop.
+- **Game moments:** a pop when someone joins, a whoosh for each new question, a tick for each vote, ta-da and confetti for each reveal (with a drumroll first on the big screen), right, wrong and "aww" in the finale, and a chime for each Icebreaker introduction.
+- **The raccoons:** when the winner of a vote plays as a raccoon (not a photo), that raccoon makes its sound: Miss Kisser giggles, Her-Frank huffs, Maus Maus goes "heh-heh" and Veri Berri squeaks.
+
+By default every phone plays the music and the game moments. When everyone is in one room and the phones clash, the host picks **Who plays it: Just me** in Game settings, or taps the small **Sound clashing?** note that sits under the game menu on all their screens until the game ends. Then only the host's phone plays, or the **big screen** when one is open, and players' phones only click when tapped (each player sees a note saying so). The big screen shows **Click for sound** until someone clicks it, and once it has the sound the host's phone goes quiet by itself. Muting the big screen keeps the room quiet; it doesn't move the sound back to the host's phone.
+
+The **speaker icon** at the top right turns all sound on or off on that phone, and the phone remembers it.
+
+In **Game settings** the host sets **Sound** On or Off for everyone in the game (new games start On) the **Music**: **Amapiano** (the default), **Game-show** or **No music**, and **Who plays it**: **Every phone** (the default) or **Just me**.
 
 **Guessing about each other**
 While you wait, you get a prompt about another player, such as "When is Kofi's birthday?" or "What's Ama's favourite colour?". Type a guess and tap **Save**, or tap **Skip**. The prompts take turns over everyone, so each player gets guessed about. About one in four is a shoutout instead, like "What's your favourite thing about Ama?". Nobody sees the guesses until the end.
@@ -214,6 +227,7 @@ most-likely-to/
 ├── public/
 │   ├── index.html     the whole site: styles, the raccoons' lines and game logic
 │   ├── qr.js          makes the QR codes for invite links
+│   ├── sound.js       the sound effects, raccoon voices and music, made with the Web Audio API (no audio files)
 │   ├── fonts/         Bungee, Outfit and JetBrains Mono, served with the site so pages never wait on Google (SIL Open Font License, see OFL-*.txt)
 │   ├── preview.jpg    the picture shown when the link is shared (WhatsApp, X, Instagram…)
 │   ├── mascots/       the raccoon pictures (a = main pose, b = second pose, h = head), 512 px, feet on one baseline

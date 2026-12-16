@@ -78,6 +78,16 @@ button:focus-visible,.input:focus-visible,label:focus-within{outline:3px solid v
 .logo span{display:inline-block;background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:12px;padding:2px 12px;transform:rotate(-4deg);box-shadow:4px 4px 0 var(--k)}
 .grp{font:800 13px "Outfit";text-transform:uppercase;letter-spacing:.08em;margin-top:6px}
 .who{font-size:14px;text-align:right}.who b{display:block;font-size:16px}
+.hdr .hr{display:flex;align-items:center;gap:12px;margin-left:auto}
+.hint{display:block;margin-left:auto;max-width:100%;font:600 13px/1.35 "Outfit",sans-serif;color:#6B2400;background:none;border:0;padding:2px;cursor:pointer;text-align:right}
+.hint b{font-weight:800}
+.hint u{text-decoration-thickness:1.5px;text-underline-offset:2px}
+.stack>.hint{margin-top:4px}
+.stack>.hint+*{margin-top:8px}
+.sndb{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:2.5px solid var(--k);border-radius:50%;background:var(--card);color:var(--k);box-shadow:3px 3px 0 var(--k);cursor:pointer;transition:transform 90ms}
+.sndb:hover{transform:translate(-1px,-1px) rotate(-4deg)}
+.sndb:active{transform:translate(3px,3px);box-shadow:none}
+.sndb[aria-pressed=false]{background:#fff;color:#6b6175}
 .link{background:none;border:0;padding:0;font:700 13px "Outfit";color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 a.home{color:inherit;text-decoration:none}
 /* game menu */
@@ -450,6 +460,9 @@ body.big.idle,body.big.idle *{cursor:none}
 .splay p{font:700 22px/1.35 "Outfit",sans-serif;margin:10px 0 0}
 .sctl{position:fixed;right:16px;bottom:14px;display:flex;gap:10px;transition:opacity .3s;z-index:20}
 .big.idle .sctl{opacity:0;pointer-events:none}
+.sctl .ask{background:var(--c4);font-size:16px;padding:12px 22px;min-height:54px;animation:askp 1.6s ease-in-out infinite}
+@keyframes askp{50%{transform:scale(1.06)}}
+.big.idle .sctl:has(.ask){opacity:1;pointer-events:auto}
 .scrhint{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px}
 .scrhint>div{flex:1;min-width:200px}
 .scrhint b{display:block;font-size:16px}
@@ -458,6 +471,7 @@ body.big.idle,body.big.idle *{cursor:none}
 <div id="app"><div class="wrap"><p class="small">Loading…</p></div></div>
 <script type="application/json" id="mascots">{"pink": {"a": "mascots/pink-a.webp", "b": "mascots/pink-b.webp", "h": "mascots/pink-h.webp"}, "blue": {"a": "mascots/blue-a.webp", "b": "mascots/blue-b.webp", "h": "mascots/blue-h.webp"}, "orange": {"a": "mascots/orange-a.webp", "b": "mascots/orange-b.webp", "h": "mascots/orange-h.webp"}, "purple": {"a": "mascots/purple-a.webp", "b": "mascots/purple-b.webp", "h": "mascots/purple-h.webp"}, "_scenes": {"pb": "scenes/pb.webp", "po": "scenes/po.webp", "bu": "scenes/bu.webp", "pu": "scenes/pu.webp", "bo": "scenes/bo.webp", "ou": "scenes/ou.webp", "all": "scenes/all.webp"}}</script>
 <script src="qr.js"></script>
+<script src="sound.js"></script>
 <script>
 {
 let M={};
@@ -720,6 +734,7 @@ function adopt(d){
   s.t=Date.now();saveGames();
   myPick=d.myPick||null;
   if(Array.isArray(d.away))away=d.away;
+  if(typeof d.screen==='boolean'){if(d.screen&&!scrLive&&isHost&&view!=='screen'&&soundOn()&&!myQuiet()&&S&&S.room==='one')toast('The big screen is playing the sound now.');scrLive=d.screen}
   if('prompt' in d)PR=d.prompt||null;
   if('myPair' in d)myPair=d.myPair||null;
   if(typeof d.myGuesses==='number')myG=d.myGuesses;
@@ -730,6 +745,7 @@ function adopt(d){
   if(S&&S.started&&(view==='wait'||view==='lobby')){view='play';toast('The game has started!')}
   // the host started over: back to the waiting room
   if(S&&!S.started&&view==='play'){view=isHost?'lobby':'wait';seenReveal.clear();seenVerdict.clear()}
+  soundCheck();
 }
 function gone(){toast('That game no longer exists.');if(code){delete games[code];saveGames()}code=null;S=null;go(null,'',true)}
 function fail(e){
@@ -744,9 +760,9 @@ let catLeft=null;
 async function hostOp(op,extra){const d=await call(`/api/g/${code}/host`,{op,...extra});if(d)adopt(d);render();return !!d}
 async function poll(){
   if(!code||!S||busy||document.hidden)return;
-  const c=code,key=()=>[rev,me,isHost,away.join(),myPick].join('|'),before=key();
+  const c=code,key=()=>[rev,me,isHost,away.join(),myPick,scrLive].join('|'),before=key();
   try{
-    const d=await api(`/api/g/${c}?rev=${rev}`);
+    const d=await api(`/api/g/${c}?rev=${rev}${scrReport()?'&scr=1':''}`);
     if(c!==code||busy||(typeof d.rev==='number'&&d.rev<rev))return;
     adopt(d);
     // someone writing a guess keeps their screen until they save it; the rest of the group carries on
@@ -816,14 +832,106 @@ async function route(){
   render();scrollTo(0,0);
 }
 
+/* ---------- sound: made in the browser by sound.js, no audio files ---------- */
+// Music plays from the first tap on the site, and in a game every phone plays it. When phones clash in one room the host
+// picks Just me: then only the host's phone plays (or the big screen, when it's open), and players' phones just click.
+// The speaker icon at the top turns all sound on or off on this phone. The host can turn sound off for the whole game.
+const SND=window.MLTSound&&MLTSound.supported?MLTSound:null;
+const MUSIC_L={amapiano:'Amapiano',gameshow:'Game-show',off:'No music'};
+let scrLive=false; // the server says a big screen is playing the sound for this game
+const scrQuiet=()=>ls.get('mlt-scr-snd')==='off'; // the big screen muted on that laptop
+const myQuiet=()=>ls.get('mlt-snd')==='off'; // this phone's speaker icon
+const soundOn=()=>!S||!code||S.sound!=='off';
+const musicOf=()=>S&&code&&MUSIC_L[S.music]?S.music:'amapiano';
+// may this device make any sound at all (button taps included)?
+const devOn=()=>!!SND&&soundOn()&&!(view==='screen'?scrQuiet():myQuiet());
+// does this device play the music and the game's moments?
+function soundRole(){
+  if(!devOn())return false;
+  if(!code)return true; // the home page and setting up a game
+  if(view==='screen')return true;
+  // still making their player: not in the game yet, so the music carries on
+  if(view==='join'&&!me&&!isHost)return true;
+  if(S&&S.room==='one')return isHost&&!scrLive;
+  return true;
+}
+// the big screen tells the server it has the room's sound once it can play (or was muted on purpose)
+const scrReport=()=>view==='screen'&&!!SND&&soundOn()&&(scrQuiet()||SND.ready);
+// music on the home page, while setting up, and through a game; none while people say hi, or at the end
+function syncMusic(){
+  if(!SND||view==='loading')return; // a game page loading: keep whatever is playing
+  const m=musicOf(),inGame=['join','lobby','wait','play','screen','host','invite','me'].includes(view),home=!code&&['home','create'].includes(view);
+  const want=soundRole()&&!document.hidden&&m!=='off'&&(home||(inGame&&S&&!(S.started&&(S.phase==='intro'||S.phase==='end'))))?m:null;
+  if(SND.musicStyle!==want)SND.music(want);
+}
+// browsers only allow sound after a tap (on phones, when the finger lifts): wake it then
+function wakeSound(){if(!devOn())return;const was=SND.ready;SND.unlock();syncMusic();if(!was&&view==='screen')setTimeout(()=>{if(view==='screen')render()},250)}
+['pointerup','touchend','click','keydown'].forEach(e=>document.addEventListener(e,wakeSound,true));
+document.addEventListener('visibilitychange',syncMusic);
+// every button clicks; tapping a player to pick them bloops
+document.addEventListener('click',e=>{
+  if(!devOn())return;
+  const b=e.target.closest('button,a.btn,a.chip,[data-act],summary,input[type=checkbox],input[type=radio]');
+  if(!b||b.disabled||b.dataset.act==='snd')return;
+  SND.play(b.dataset.act==='sel'?'pick':'tap',{now:true});
+},true);
+// what the last update showed; each new one plays the sound for what changed
+let sndWas=null;
+function sndSnap(){const it=S.phase==='finale'&&S.finale[S.fin];return {code,room:S.room,started:S.started,phase:S.phase,cur:S.cur,voted:(S.voted||[]).length,pl:players().length,intro:S.introAt||0,item:it?it.id:'',ok:it&&it.ok!=null?!!it.ok:null}}
+function soundCheck(){
+  if(!S||!code){sndWas=null;return}
+  const a=sndWas,b=sndSnap();sndWas=b;
+  syncMusic();
+  if(a&&a.code===b.code&&a.room!==b.room&&b.room==='one'&&me&&!isHost&&view!=='screen'&&soundOn())toast("Sound now plays from the host's phone.");
+  if(!a||a.code!==b.code||!soundRole()||!SND.ready||document.hidden)return;
+  if(a.started!==b.started){if(b.started)cue(b);return}
+  if(!b.started){if(b.pl>a.pl)SND.play('join');return}
+  if(a.phase!==b.phase||a.cur!==b.cur||(b.phase==='intro'&&a.intro!==b.intro)||(b.phase==='finale'&&a.item!==b.item))cue(b);
+  else if(b.phase==='vote'&&b.voted>a.voted)SND.play('tick');
+  else if(b.phase==='finale'&&a.ok===null&&b.ok!==null)verdictSound();
+}
+// arriving at a new step of the game
+function cue(b){
+  const q=S.questions.find(x=>x.id===S.cur);
+  if(b.phase==='reveal'&&q)return revealSound(q);
+  if(b.phase==='intro')return SND.play('chime');
+  if(b.phase==='end'){SND.play('tada');SND.play('pop',{delay:.17});return}
+  SND.play('whoosh');
+  if(b.phase==='finale'&&b.ok!==null)verdictSound();
+}
+// the answer: on the big screen a drumroll under "And the group says…", then ta-da and confetti;
+// a winner who plays as a raccoon (not a photo) gets that raccoon's sound
+function revealSound(q){
+  const t=tallies(q),n0=nobodyN(q),pmax=Math.max(0,...Object.values(t)),lead=n0>pmax?[]:S.friends.filter(f=>t[f.id]===pmax&&pmax>0);
+  let at=0;
+  if(view==='screen'){at=Math.max(0,1200-scrAge('r'+q.id))/1000;if(at>.3)SND.play('drumroll',{dur:at})}
+  SND.play('tada',{delay:at});SND.play('pop',{delay:at+.17});
+  lead.filter(f=>!isPhoto(f.photo)&&MASC[f.mascot]).slice(0,2).forEach((f,i)=>SND.play(f.mascot,{delay:at+.9+i*.45}));
+}
+// a guess judged: right, wrong, or "aww" for a shoutout
+function verdictSound(){
+  const it=S.finale[S.fin];if(!it||it.ok==null)return;
+  const shout=it.k!=='pair'&&!!(PROMPTS[it.k]||{}).s;
+  SND.play(shout?'aww':it.k==='pair'||it.ok?'right':'wrong');
+}
+// the speaker icon at the top right
+const SPK='<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
+function sndIcon(){
+  if(!SND||!soundOn())return '';
+  const on=!myQuiet();
+  return `<button type="button" class="sndb" data-act="snd" aria-pressed="${on}" aria-label="Sound" title="${on?'Sound on: tap to mute':'Sound off: tap to turn on'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${SPK}${on?'<path d="M16 8.5a5 5 0 0 1 0 7M18.6 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'<path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg></button>`;
+}
+// the big screen's sound button: asks for a click until the browser lets it play
+function scrSndBtn(){if(!SND||!soundOn())return '';const q=scrQuiet(),ask=!q&&!SND.ready;return `<button type="button" class="btn btn-sm${ask?' ask':''}" data-act="scrsnd">${q?'🔇 Sound off':ask?'🔊 Click for sound':'🔊 Sound on'}</button>`}
+
 /* ---------- views ---------- */
 function header(){
   const inG=!!(code&&S),m=inG&&fr(me);
   const out=`<div class="hdr"><div class="in"><div><a class="home" href="/" data-act="home"><h1 class="logo">Most <span>likely</span> to</h1></a>${inG?`<div class="grp">${S.group?esc(S.group)+' edition · ':''}code <span class="mono">${esc(code)}</span></div>`:''}</div>
-  ${m&&(view==='play'||view==='wait'||view==='lobby')?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}</div></div>`;
+  <div class="hr">${m&&(view==='play'||view==='wait'||view==='lobby')?`<div class="who">Playing as<b>${esc(m.name)}</b></div>`:''}${sndIcon()}</div></div></div>`;
   // the game menu, with the page you're on pressed in
   const cur=['play','wait','lobby'].includes(view)?'':view,chip=(v,l)=>`<button class="chip${cur===v?' on':''}" data-act="nav" data-v="${v}"${cur===v?' aria-current="page"':''}>${l}</button>`;
-  return out+`<div class="wrap stack">${inG&&['play','wait','lobby','host','invite','me'].includes(view)?`<nav class="chips" aria-label="Game menu">${chip('',S.started?'Game':'Waiting room')}${view!=='lobby'?chip('invite','Invite'):''}${m?chip('me','Edit me'):''}${isHost?chip('host','⚙️ Host panel'):''}<button class="chip" data-act="home">Home</button></nav>`:''}`;
+  return out+`<div class="wrap stack">${inG&&['play','wait','lobby','host','invite','me'].includes(view)?`<nav class="chips" aria-label="Game menu">${chip('',S.started?'Game':'Waiting room')}${view!=='lobby'?chip('invite','Invite'):''}${m?chip('me','Edit me'):''}${isHost?chip('host','⚙️ Host panel'):''}<button class="chip" data-act="home">Home</button></nav>`:''}${inG&&['play','wait','lobby','host','invite','me','join'].includes(view)&&!qShown()?clashHint():''}`;
 }
 // where "back" goes from a side page, and what to call it
 const backLabel=()=>!me&&!isHost?'Next: make my player':!S.started?'Back to the waiting room':'Back to the game';
@@ -924,13 +1032,26 @@ function roster(){
 // and in the Host panel (always open). New settings go here, not on the create screen.
 const SHARE_L={all:'All questions',safe:'Not the spicy ones',off:'Off'};
 let setsOpen=false;
+const ROOM_L={all:'Every phone',one:'Just me'};
+const roomOf=()=>S&&S.room==='one'?'one':'all';
+const soundSum=()=>!soundOn()?'Off':(musicOf()==='off'?'No music':MUSIC_L[musicOf()])+' · '+ROOM_L[roomOf()];
 function settingsCard(always){
   const open=always||setsOpen,spicy=catsOf(S.mode).filter(c=>c.spicy);
   const opts=Object.entries(SHARE_L).filter(([v])=>v!=='safe'||spicy.length);
+  // folded: one row per setting; open: each with its buttons (always open in the Host panel)
+  const head=(t,v,first)=>always?`<h2${first?'':' style="margin-top:22px"'}>${t}</h2>`:open?`<h3 style="margin-top:${first?14:24}px">${t}</h3>`
+    :`<button type="button" class="rs" data-act="sets" aria-expanded="false" style="width:100%;margin-top:12px"><span style="flex:1">${t}<small>${esc(v)}</small></span><span class="small" aria-hidden="true">Change</span></button>`;
+  const snd=open?`<p class="small" style="margin:6px 0 0">Sound effects and music on every phone.</p>
+  <div class="mode" role="group" aria-label="Sound" style="margin-top:12px">${[['on','On'],['off','Off']].map(([v,l])=>`<button type="button" data-act="soundmode" data-v="${v}" aria-pressed="${(soundOn()?'on':'off')===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>
+  ${soundOn()?`<div class="lbl" style="margin-top:14px">Music</div><div class="mode" role="group" aria-label="Music" style="margin-top:6px">${Object.entries(MUSIC_L).map(([v,l])=>`<button type="button" data-act="musicmode" data-v="${v}" aria-pressed="${musicOf()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>
+  <div class="lbl" style="margin-top:14px">Who plays it</div><p class="small" style="margin:0">Sounds clashing in one room? Pick <b>Just me</b>: only your phone plays (or the big screen, if it's open). Players still hear their own taps.</p>
+  <div class="mode" role="group" aria-label="Who plays it" style="margin-top:8px">${Object.entries(ROOM_L).map(([v,l])=>`<button type="button" data-act="roommode" data-v="${v}" aria-pressed="${roomOf()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>`:''}`:'';
   return `<div class="card panel sets"><span class="tag" style="background:var(--c4)">Game settings</span>
-  ${always?'<h2>Share cards</h2>':`<button type="button" class="rs" data-act="sets" aria-expanded="${open}" style="width:100%;margin-top:12px"><span style="flex:1">Share cards<small>${esc(SHARE_L[shareMode()])}</small></span><span class="small" aria-hidden="true">${open?'Done':'Change'}</span></button>`}
-  ${open?`<p class="small" style="margin:${always?'0':'12px 0 0'}">After each reveal, players can turn the result into a picture for their story or status. Photos show only for players who allow it.${spicy.length?` The spicy ones are ${esc(spicy.map(c=>c.name).join(', '))}.`:''}</p>
-  <div class="mode" role="group" aria-label="Which questions get share cards" style="margin-top:12px">${opts.map(([v,l])=>`<button type="button" data-act="sharemode" data-v="${v}" aria-pressed="${shareMode()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>`:''}</div>`;
+  ${head('Share cards',SHARE_L[shareMode()],true)}
+  ${open?`<p class="small" style="margin:${always?'0':'6px 0 0'}">After each reveal, players can turn the result into a picture for their story or status. Photos show only for players who allow it.${spicy.length?` The spicy ones are ${esc(spicy.map(c=>c.name).join(', '))}.`:''}</p>
+  <div class="mode" role="group" aria-label="Which questions get share cards" style="margin-top:12px">${opts.map(([v,l])=>`<button type="button" data-act="sharemode" data-v="${v}" aria-pressed="${shareMode()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>`:''}
+  ${head('Sound',soundSum(),false)}${snd}
+  ${open&&!always?'<button type="button" class="btn btn-sm" data-act="sets" aria-expanded="true" style="margin-top:16px">Done</button>':''}</div>`;
 }
 // what the players see in their waiting room: the host's share card setting, and their own photo choice
 function shareNote(){
@@ -940,6 +1061,10 @@ function shareNote(){
   const mine=m==='off'||!f?'':photo?(f.photoCard?' Your photo shows on your cards.':' Your cards show your raccoon, not your photo.'):' Your cards show your raccoon.';
   return `<div class="card panel"><span class="tag" style="background:var(--c4)">Share cards</span><p class="small" style="margin:10px 0 0">${line}${mine}</p>${m!=='off'&&photo?`<button type="button" class="btn btn-sm" data-act="nav" data-v="me" style="margin-top:10px">Change it in Edit me</button>`:''}</div>`;
 }
+// a question card is on screen: the clashing note goes under it instead of under the menu
+const qShown=()=>view==='play'&&S&&S.started&&(S.phase==='vote'||S.phase==='reveal')&&S.questions.some(x=>x.id===S.cur);
+// for the host, on every screen until the game ends, once players are in: one tap to let only their phone play when phones clash
+const clashHint=()=>isHost&&S&&SND&&soundOn()&&roomOf()==='all'&&!(S.started&&S.phase==='end')&&S.friends.some(f=>f.claimed&&f.id!==me)?'<button type="button" class="hint" data-act="justme"><b>Sound clashing?</b> <u>Tap here</u> so only your phone plays.</button>':'';
 // the host's waiting room: how to join, who has joined, and the Start button
 function vLobby(){
   const n=S.friends.filter(f=>f.claimed).length;
@@ -1209,7 +1334,7 @@ function vPlay(){
   if(!q)return `<p class="small">Getting the next question…</p></div>`;
   const qn=qs.indexOf(q);
   const dots=qs.map((x,i)=>`<i class="${i===qn?'on':i<qn?'done':''}"></i>`).join('');
-  const card=`<div class="card q"><span class="num">${qn+1} / ${qs.length}</span><span class="tag" style="background:#fff">${esc(qTag(q.text))}</span><h2>${esc(q.text)}?</h2><div class="dots" aria-hidden="true">${dots}</div></div>`;
+  const card=`<div class="card q"><span class="num">${qn+1} / ${qs.length}</span><span class="tag" style="background:#fff">${esc(qTag(q.text))}</span><h2>${esc(q.text)}?</h2><div class="dots" aria-hidden="true">${dots}</div></div>${clashHint()}`;
   if(S.phase==='reveal')return vReveal(q,qn,card);
   // voting: pick someone, then wait for the others
   if(me&&(!myPick||changing)){
@@ -1666,7 +1791,7 @@ function vScreen(){
   else if(S.phase==='end'){main=scrEnd();corner=false}
   else{const q=S.questions.find(x=>x.id===S.cur);if(!q)main=scrMsg(S.questions.length?'Getting the next question…':'The host has not added any questions yet.');else{const qn=S.questions.indexOf(q);main=S.phase==='reveal'?scrReveal(q,qn):scrVote(q,qn)}}
   return `<div class="stage">${scrTop(corner)}${main}</div>
-  <div class="sctl">${document.fullscreenEnabled?`<button type="button" class="btn btn-sm" data-act="fs">${document.fullscreenElement?'Exit full screen':'Full screen (F)'}</button>`:''}<button type="button" class="btn btn-sm" data-act="scrx">Close</button></div>`;
+  <div class="sctl">${scrSndBtn()}${document.fullscreenEnabled?`<button type="button" class="btn btn-sm" data-act="fs">${document.fullscreenElement?'Exit full screen':'Full screen (F)'}</button>`:''}<button type="button" class="btn btn-sm" data-act="scrx">Close</button></div>`;
 }
 // for the host: how to put the game on a projector or TV
 function bigCard(){
@@ -1693,6 +1818,7 @@ function render(){
   else{document.body.classList.remove('idle');if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
   // the group moved on (next question, the reveal, the next guess): start at the top
   if(view==='play'&&before.startsWith('play|')&&before!==shown)scrollTo(0,0);
+  syncMusic();
 }
 
 /* ---------- actions ---------- */
@@ -1740,6 +1866,19 @@ app.addEventListener('click',async e=>{
   else if(act==='card'){const q=S.questions.find(x=>x.id===b.dataset.id);if(q)openCard(q,b)}
   else if(act==='sets'){setsOpen=!setsOpen;render()}
   else if(act==='sharemode'){if(!busy&&b.dataset.v!==shareMode())hostOp('share',{v:b.dataset.v})}
+  else if(act==='soundmode'){if(!busy&&b.dataset.v!==(soundOn()?'on':'off'))hostOp('sound',{v:b.dataset.v})}
+  else if(act==='musicmode'){if(!busy&&b.dataset.v!==musicOf())hostOp('music',{v:b.dataset.v})}
+  else if(act==='justme'){if(!busy&&await hostOp('room',{v:'one'}))toast('Only your phone plays now. Change it in Game settings.')}
+  else if(act==='roommode'){if(!busy&&b.dataset.v!==roomOf())hostOp('room',{v:b.dataset.v})}
+  else if(act==='snd'){
+    const on=myQuiet();ls.set('mlt-snd',on?'on':'off');
+    if(on){SND.unlock();SND.play('tap',{now:true})}
+    toast(on?'Sound on':'Sound off');syncMusic();render();
+  }
+  else if(act==='scrsnd'){
+    if(scrQuiet()){ls.set('mlt-scr-snd','on');SND.unlock()}else if(SND.ready)ls.set('mlt-scr-snd','off');else SND.unlock();
+    syncMusic();render();setTimeout(()=>{if(view==='screen')render()},250);
+  }
   else if(act==='imode'){inviteMode=b.dataset.v;render()}
   // switching the kind of game swaps in its starter questions; edits to each list are kept
   else if(act==='dmode'&&draft&&MODES[b.dataset.v]){draft.lists[draft.mode]=draft.questions;draft.mode=b.dataset.v;draft.questions=draft.lists[draft.mode];render()}

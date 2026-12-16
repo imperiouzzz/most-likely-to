@@ -74,6 +74,12 @@ const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const okPhoto = p => typeof p === 'string' && p.length < 400000 && PHOTO.test(p);
 const SHARE = ['all', 'safe', 'off']; // share card settings
+// sound: on or off for the whole game; music: the loop that plays under it (made in the browser by public/sound.js)
+const SOUND = ['on', 'off'], MUSIC = ['amapiano', 'gameshow', 'off'];
+// who plays it: every phone, or one (the host's phone, or the big screen when it's open) when phones clash in one room
+const ROOM = ['all', 'one'];
+// a big screen that is playing the sound checks in every few seconds; the host's phone stays quiet while it does
+const SCREEN_MS = 10000;
 // where a game came from: the ?ref= tag on the last tagged link its host opened, e.g. poster-hall or tiktok1
 const refOf = v => (typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{0,31}$/i.test(v.trim()) ? v.trim().toLowerCase() : '');
 const MASCOTS = ['pink', 'blue', 'orange', 'purple', ''];
@@ -317,6 +323,7 @@ function clean(s) {
     mode: modeOf(s.mode), ref: refOf(s.ref),
     // share cards: all questions, all but the spicy ones, or off; Friends games start on all, Icebreakers on safe
     share: SHARE.includes(s.share) ? s.share : modeOf(s.mode) === 'ice' ? 'safe' : 'all',
+    sound: SOUND.includes(s.sound) ? s.sound : 'on', music: MUSIC.includes(s.music) ? s.music : 'amapiano', room: ROOM.includes(s.room) ? s.room : 'all',
     phase, cur, ready, guesses, order, pairs, intros,
     introAt: Math.min(Math.max(0, Math.floor(Number(s.introAt) || 0)), intros.length),
     // starter questions this game has already played, so Play again deals new ones
@@ -325,12 +332,14 @@ function clean(s) {
     finAt: Number(s.finAt) || 0,
     // when each player's phone last checked in (not saved); until then, count from when the game was loaded
     live: new Map(), loadedAt: Date.now(),
+    // when a big screen playing the sound last checked in (not saved)
+    scrAt: 0,
     // the phase when last saved (not saved): a game counts as finished when it moves into the end screen
     was: phase
   };
 }
 const serialize = g => JSON.stringify({
-  code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, mode: g.mode, share: g.share, ref: g.ref,
+  code: g.code, rev: g.rev, created: g.created, host: g.host, group: g.group, started: g.started, mode: g.mode, share: g.share, sound: g.sound, music: g.music, room: g.room, ref: g.ref,
   friends: g.friends, questions: g.questions, votes: g.votes,
   phase: g.phase, cur: g.cur, ready: g.ready, guesses: g.guesses, pairs: g.pairs, order: g.order, fin: g.fin, finAt: g.finAt,
   intros: g.intros, introAt: g.introAt, played: g.played
@@ -555,7 +564,7 @@ function publicState(g) {
   const st = {
     group: g.group,
     friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, handle: f.handle, photoCard: typeof f.photoCard === 'boolean' ? f.photoCard : g.mode !== 'ice', claimed: !!f.tok })),
-    questions: g.questions, votes: g.votes, started: g.started, mode: g.mode, share: g.share,
+    questions: g.questions, votes: g.votes, started: g.started, mode: g.mode, share: g.share, sound: g.sound, music: g.music, room: g.room,
     phase: g.phase, cur: g.cur, ready: Object.keys(g.ready),
     guessCount: g.guesses.filter(x => !x.skip).length,
     firstCount: g.pairs.filter(x => x.a).length
@@ -580,7 +589,7 @@ function publicState(g) {
 }
 // the game plus who the caller is; the state is left out when the caller already has this revision
 function reply(g, req, since, m = memberOf(g, req)) {
-  const out = { rev: g.rev, me: m ? m.id : null, host: isHostOf(g, req), away: awayIds(g) };
+  const out = { rev: g.rev, me: m ? m.id : null, host: isHostOf(g, req), away: awayIds(g), screen: Date.now() - g.scrAt < SCREEN_MS };
   if (m && g.phase === 'vote') out.myPick = (g.votes[g.cur] || {})[m.id] || null;
   if (since !== g.rev) {
     out.state = publicState(g);
@@ -938,7 +947,10 @@ const server = http.createServer(async (req, res) => {
       const me = memberOf(g, req);
       if (me) g.live.set(me.id, Date.now());
       tick(g);
-      if (!action) return send(res, 200, reply(g, req, Number(url.searchParams.get('rev'))));
+      if (!action) {
+        if (url.searchParams.get('scr') === '1') g.scrAt = Date.now();
+        return send(res, 200, reply(g, req, Number(url.searchParams.get('rev'))));
+      }
 
       if (action === 'join') {
         if (me) return send(res, 200, reply(g, req)); // this device is already in
@@ -1000,6 +1012,9 @@ const server = http.createServer(async (req, res) => {
             break;
           }
           case 'share': if (SHARE.includes(b.v)) g.share = b.v; break;
+          case 'sound': if (SOUND.includes(b.v)) g.sound = b.v; break;
+          case 'music': if (MUSIC.includes(b.v)) g.music = b.v; break;
+          case 'room': if (ROOM.includes(b.v)) g.room = b.v; break;
           case 'kick': dropFriend(g, String(b.id)); break;
           case 'reset': resetGame(g); break;
           case 'again': {
