@@ -49,8 +49,8 @@ To open it:
 Press **F** or click **Full screen**. The buttons and the mouse pointer fade away when the mouse rests, and the laptop is kept from going to sleep while the screen is open. People who join from the big screen's QR code are tagged `screen`, and the stats page counts big screens opened.
 
 **Sound and music**
-The game has sound effects and background music, all made in the browser by `public/sound.js` (no audio files). Most browsers only allow sound after the first tap anywhere on the page, so it starts then (the page tries on load too, and a few browsers allow it). Until it starts, the speaker icon at the top gives a small wiggle now and then; tapping it starts the sound.
-- **Music:** Amapiano plays from the first tap on the site: the home page, setting up a game or making a player, and on through the game. It stops while people say hi in an Icebreaker and at the end.
+The game has sound effects and background music, made in the browser by `public/sound.js`, except the Whistle track, which is an audio file. Most browsers only allow sound after the first tap anywhere on the page, so it starts then (the page tries on load too, and a few browsers allow it). Until it starts, the speaker icon at the top gives a small wiggle now and then; tapping it starts the sound.
+- **Music:** the Whistle track plays from the first tap on the site: the home page, setting up a game or making a player, and on through the game. It stops while people say hi in an Icebreaker and at the end. The track (about 380 KB) downloads once per phone, the first time it's about to play. If that takes more than a moment, the browser-made Amapiano plays until it arrives.
 - **Buttons:** every button clicks when tapped, and tapping a player to pick them plays a little bloop.
 - **Game moments:** a pop when someone joins, a whoosh for each new question, a tick for each vote, ta-da and confetti for each reveal (with a drumroll first on the big screen), right, wrong and "aww" in the finale, and a chime for each Icebreaker introduction.
 - **The raccoons:** when the winner of a vote plays as a raccoon (not a photo), that raccoon makes its sound: Miss Kisser giggles, Her-Frank huffs, Maus Maus goes "heh-heh" and Veri Berri squeaks.
@@ -59,7 +59,7 @@ By default every phone plays the music and the game moments. When everyone is in
 
 The **speaker icon** at the top right turns all sound on or off on that phone, and the phone remembers it.
 
-**Game settings** is one card with a line per setting (Share cards, Sound) and one **Change** button. In it the host sets **Sound** On or Off for everyone in the game (new games start On) the **Music**: **Amapiano** (the default), **Game-show** or **No music**, and **Who plays it**: **Every phone** (the default) or **Just me**.
+**Game settings** is one card with a line per setting (Share cards, Sound) and one **Change** button. In it the host sets **Sound** On or Off for everyone in the game (new games start On), the **Music**: **Whistle** (the default), **Amapiano**, **Game-show** or **No music**, and **Who plays it**: **Every phone** (the default) or **Just me**.
 
 **Guessing about each other**
 While you wait, you get a prompt about another player, such as "When is Kofi's birthday?" or "What's Ama's favourite colour?". Type a guess and tap **Save**, or tap **Skip**. The prompts take turns over everyone, so each player gets guessed about. About one in four is a shoutout instead, like "What's your favourite thing about Ama?". Nobody sees the guesses until the end.
@@ -184,6 +184,8 @@ Good to know about the free plans:
 - **Sleep:** the server sleeps after 15 minutes with nobody playing. The first person to open it then waits up to a minute while it wakes up. While anyone has the game open, it stays awake. To keep it awake during the hours people play, set up a free job on [cron-job.org](https://cron-job.org) that opens `https://….onrender.com/ping` every 14 minutes, only between, say, 10:00 and 02:00. Keep it to those hours: Render gives 750 free hours a month for all your free services together, and when they run out it stops them all until the next month. A paid plan doesn't sleep, so the job isn't needed there.
 - **Expiry:** games expire 30 days after they were last opened, the same as at home. Upstash also deletes a free database that gets no requests at all for about 30 days.
 - **Limits:** Upstash's free plan allows 500,000 commands a month. The game batches changes into about one save a second, so a party uses a few hundred. The stats counters add a handful every 5 minutes while people play.
+- **Data:** Render's free plan includes 5 GB of outgoing data a month (December 2026) and stops the service until the next month when it runs out, unless a card is on file. Photos are the heavy part, so each phone downloads each player's photo once, and photos go to the database only when they change.
+- **Players:** a game holds up to 60. One Wi-Fi network can add 150 players in 10 minutes.
 - **Updates:** pushing to the repository redeploys the game automatically.
 
 ## Seeing how it's doing
@@ -230,7 +232,8 @@ most-likely-to/
 ├── public/
 │   ├── index.html     the whole site: styles, the raccoons' lines and game logic
 │   ├── qr.js          makes the QR codes for invite links
-│   ├── sound.js       the sound effects, raccoon voices and music, made with the Web Audio API (no audio files)
+│   ├── sound.js       the sound effects, raccoon voices and music, made with the Web Audio API
+│   ├── music/         whistle.mp3, the default music: an opening, then a loop (sound.js holds the loop points)
 │   ├── fonts/         Bungee, Outfit and JetBrains Mono, served with the site so pages never wait on Google (SIL Open Font License, see OFL-*.txt)
 │   ├── preview.jpg    the picture shown when the link is shared (WhatsApp, X, Instagram…)
 │   ├── mascots/       the raccoon pictures (a = main pose, b = second pose, h = head), 512 px, feet on one baseline

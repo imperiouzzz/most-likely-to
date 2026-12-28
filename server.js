@@ -77,7 +77,7 @@ const modeOf = m => (m === 'ice' ? 'ice' : 'friends');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2'
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2'
 };
 
 // ---------- small helpers ----------
@@ -85,8 +85,8 @@ const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const okPhoto = p => typeof p === 'string' && p.length < 400000 && PHOTO.test(p);
 const SHARE = ['all', 'safe', 'off']; // share card settings
-// sound: on or off for the whole game; music: the loop that plays under it (made in the browser by public/sound.js)
-const SOUND = ['on', 'off'], MUSIC = ['amapiano', 'gameshow', 'off'];
+// sound: on or off for the whole game; music: the loop that plays under it (public/sound.js: whistle is a track, the others are made in the browser)
+const SOUND = ['on', 'off'], MUSIC = ['whistle', 'amapiano', 'gameshow', 'off'];
 // who plays it: every phone, or one (the host's phone, or the big screen when it's open) when phones clash in one room
 const ROOM = ['all', 'one'];
 // a big screen that is playing the sound checks in every few seconds; the host's phone stays quiet while it does
@@ -215,17 +215,37 @@ async function redisPipeline(cmds) {
   return d.map(x => x.result);
 }
 const KEY = code => 'mlt:game:' + code;
+// players' photos have their own key, written only when one changes: a game is saved up to once a second while people
+// play, and sending every photo along each time would use up the data the free plans allow
+const PHOTOS = code => 'mlt:photos:' + code;
+const photoSaved = new Map(); // code → hash of the photos last stored
 const STATS_HASH = 'mlt:stats';
 const redisStore = {
   name: 'Upstash Redis at ' + REDIS_URL.replace(/^https?:\/\//, ''),
   saveDelay: 1000, // gather a burst of votes into one write: the free plan counts commands
   async init() { await redis('PING'); },
-  load: code => redis('GET', KEY(code)),
+  async load(code) {
+    const [body, pics] = await redis('MGET', KEY(code), PHOTOS(code));
+    if (!body || !pics) return body;
+    photoSaved.set(code, hash(pics));
+    // games saved before photos had their own key still carry them inside; those win
+    const g = JSON.parse(body), p = JSON.parse(pics);
+    for (const f of g.friends || []) if (!f.photo && p[f.id]) f.photo = p[f.id];
+    return JSON.stringify(g);
+  },
   // every game expires on its own EXPIRE_DAYS after it was last saved or opened
-  save: (code, body) => redis('SET', KEY(code), body, 'EX', TTL_SECONDS),
-  remove: code => redis('DEL', KEY(code)),
+  async save(code, body) {
+    const g = JSON.parse(body), p = {};
+    for (const f of g.friends) if (f.photo) { p[f.id] = f.photo; f.photo = ''; }
+    const game = ['SET', KEY(code), JSON.stringify(g), 'EX', TTL_SECONDS], pics = JSON.stringify(p), sig = hash(pics);
+    if (sig === (photoSaved.get(code) || hash('{}'))) return redis(...game);
+    // the photos go first, so a save that fails halfway never leaves a game without them
+    await redisPipeline([['SET', PHOTOS(code), pics, 'EX', TTL_SECONDS], game]);
+    photoSaved.set(code, sig);
+  },
+  async remove(code) { await redis('DEL', KEY(code), PHOTOS(code)); photoSaved.delete(code); },
   exists: async code => (await redis('EXISTS', KEY(code))) === 1,
-  keepAlive: code => redis('EXPIRE', KEY(code), TTL_SECONDS),
+  keepAlive: code => redisPipeline([['EXPIRE', KEY(code), TTL_SECONDS], ['EXPIRE', PHOTOS(code), TTL_SECONDS]]),
   count: () => redis('DBSIZE'),
   async readStats() {
     const a = (await redis('HGETALL', STATS_HASH)) || [], o = {};
@@ -339,7 +359,7 @@ function clean(s) {
     mode: modeOf(s.mode), ref: refOf(s.ref),
     // share cards: all questions, all but the spicy ones, or off; Friends games start on all, Icebreakers on safe
     share: SHARE.includes(s.share) ? s.share : modeOf(s.mode) === 'ice' ? 'safe' : 'all',
-    sound: SOUND.includes(s.sound) ? s.sound : 'on', music: MUSIC.includes(s.music) ? s.music : 'amapiano', room: ROOM.includes(s.room) ? s.room : 'all',
+    sound: SOUND.includes(s.sound) ? s.sound : 'on', music: MUSIC.includes(s.music) ? s.music : 'whistle', room: ROOM.includes(s.room) ? s.room : 'all',
     phase, cur, ready, guesses, order, pairs, intros,
     introAt: Math.min(Math.max(0, Math.floor(Number(s.introAt) || 0)), intros.length),
     // starter questions this game has already played, so Play again deals new ones
@@ -574,12 +594,21 @@ function promptFor(g, me) {
   return best;
 }
 
+// a player's photo travels as a link, so each phone downloads it once and keeps it; the picture itself would otherwise
+// go to every phone again with every vote. The tag changes with the photo.
+const photoTags = new WeakMap();
+function photoLink(g, f) {
+  if (!f.photo) return '';
+  let t = photoTags.get(f);
+  if (!t || t.photo !== f.photo) photoTags.set(f, t = { photo: f.photo, tag: hash(f.photo).slice(0, 12) });
+  return '/api/g/' + g.code + '/photo/' + encodeURIComponent(f.id) + '?v=' + t.tag;
+}
 // what everyone may see: tokens are left out, "claimed" says whether someone has taken that player.
 // The picks on the open question stay hidden until the reveal, and the guesses until the finale shows them.
 function publicState(g) {
   const st = {
     group: g.group,
-    friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: f.photo, handle: f.handle, photoCard: typeof f.photoCard === 'boolean' ? f.photoCard : g.mode !== 'ice', claimed: !!f.tok })),
+    friends: g.friends.map(f => ({ id: f.id, name: f.name, nick: f.nick, mascot: f.mascot, photo: photoLink(g, f), handle: f.handle, photoCard: typeof f.photoCard === 'boolean' ? f.photoCard : g.mode !== 'ice', claimed: !!f.tok })),
     questions: g.questions, votes: g.votes, started: g.started, mode: g.mode, share: g.share, sound: g.sound, music: g.music, room: g.room,
     phase: g.phase, cur: g.cur, ready: Object.keys(g.ready),
     guessCount: g.guesses.filter(x => !x.skip).length,
@@ -913,6 +942,7 @@ ${gcDash ? `<p style="margin-top:20px">Devices, countries and where visitors cam
 
 // ---------- routes ----------
 const GAME_ROUTE = /^\/api\/g\/([A-Za-z0-9]{6})(?:\/(join|me|leave|vote|ready|guess|impression|judge|intro|host))?$/;
+const PHOTO_ROUTE = /^\/api\/g\/([A-Za-z0-9]{6})\/photo\/([\w%.-]{1,120})$/;
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -951,6 +981,19 @@ const server = http.createServer(async (req, res) => {
       return send(res, 201, { code: g.code, hostToken: token, ...reply(g, req), host: true });
     }
 
+    const pic = p.match(PHOTO_ROUTE);
+    if (pic) {
+      if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
+      if (tooMany(req, 'miss', 40, false)) return send(res, 429, { error: 'rate_limited' });
+      const g = await getGame(pic[1]);
+      if (!g) { tooMany(req, 'miss', 40); return send(res, 404, { error: 'no_game' }); }
+      const f = g.friends.find(x => encodeURIComponent(x.id) === pic[2]);
+      if (!f || !f.photo) return send(res, 404, { error: 'no_photo' });
+      const [, type, data] = f.photo.match(/^data:(image\/\w+);base64,(.*)$/);
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(Buffer.from(data, 'base64'));
+    }
+
     const m = p.match(GAME_ROUTE);
     if (m) {
       const action = m[2] || '';
@@ -970,7 +1013,8 @@ const server = http.createServer(async (req, res) => {
 
       if (action === 'join') {
         if (me) return send(res, 200, reply(g, req)); // this device is already in
-        if (tooMany(req, 'join', 30)) return send(res, 429, { error: 'rate_limited' });
+        // a whole event can share one Wi-Fi address: room for two full games in 10 minutes
+        if (tooMany(req, 'join', 150)) return send(res, 429, { error: 'rate_limited' });
         let f;
         if (b.claim) {
           // take over a player that nobody has claimed yet (players moved over from the old single game)

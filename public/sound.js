@@ -1,8 +1,8 @@
-/* Most Likely To: sound effects, raccoon voices and music, all made in code with the Web Audio API.
-   No audio files: nothing to download and no licences to worry about.
+/* Most Likely To: sound effects, raccoon voices and music, made in code with the Web Audio API.
+   The one audio file is the Whistle track (music/whistle.mp3, made for the game), downloaded only when it's about to play.
    window.MLTSound.unlock()        call inside a tap/click once (browsers only allow sound after one)
    window.MLTSound.play(name)      play an effect; returns its length in seconds
-   window.MLTSound.music(style)    'amapiano', 'gameshow' or null to stop (fades in and out)
+   window.MLTSound.music(style)    'whistle', 'amapiano', 'gameshow' or null to stop (fades in and out)
    window.MLTSound.mute(true|false), .volume('music'|'sfx', 0..1)
    window.MLTSound.render(seconds, fn)  render offline to an AudioBuffer (for checks and downloads) */
 (function(){
@@ -175,16 +175,35 @@ function Synth(ctx){
       else if(s%2===0)pluck(t,N(ch.v[(s/2)%3]+12),.035,sd*1.2,musIn)}}
   };
 
+  // the Whistle track: its opening plays the first time, then 8 bars at 113 BPM go round
+  const LOOP_AT=14.318,LOOP_LEN=8*4*60/113;
+  const TRK=1.8; // as loud as the music made in code
+  const trkVol=ctx.createGain();trkVol.gain.value=TRK;trkVol.connect(musFade);
+  let trk=null,src=null,opened=false;
+  // blend the end of the loop into the moment before its start, so the join can't be heard
+  function setTrack(b){const sr=b.sampleRate,a=Math.round(LOOP_AT*sr),e=Math.round((LOOP_AT+LOOP_LEN)*sr),w=Math.round(.03*sr);
+    for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<w;i++){const k=i/w;d[e-w+i]=d[e-w+i]*(1-k)+d[a-w+i]*k}}
+    trk=b}
+
   let style=null,step=0,next=0,timer=0;
   function pump(){const st=STYLES[style];if(!st)return;const sd=60/st.bpm/4,ahead=typeof document!=='undefined'&&document.hidden?1.5:.15;
     while(next<ctx.currentTime+ahead){st.step(step,next,sd);step++;next+=sd}}
   function music(s){
-    s=STYLES[s]?s:null;if(s===style)return;
+    s=STYLES[s]||(s==='whistle'&&trk)?s:null;if(s===style)return;
     const now=ctx.currentTime,g=musFade.gain;
     if(timer){clearInterval(timer);timer=0}
+    if(src){src.stop(now+.45);src=null}
     g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+.4);
     style=s;if(!s)return;
-    step=0;next=now+.45;g.setValueAtTime(0,now+.45);g.linearRampToValueAtTime(1,now+2);
+    g.setValueAtTime(0,now+.45);
+    if(s==='whistle'){
+      src=ctx.createBufferSource();src.buffer=trk;src.loop=true;src.loopStart=LOOP_AT;src.loopEnd=LOOP_AT+LOOP_LEN;src.connect(trkVol);
+      // the first time it starts with its opening, turned down a little because it's recorded louder than the rest;
+      // after that (back from another app, say) the loop fades in
+      const v=trkVol.gain,at=now+.45;v.cancelScheduledValues(now);v.setValueAtTime(opened?TRK:TRK*.6,now);
+      if(!opened){v.setValueAtTime(TRK*.6,at+2.3);v.linearRampToValueAtTime(TRK,at+2.8)}
+      g.linearRampToValueAtTime(1,now+(opened?2:.5));src.start(now+.45,opened?LOOP_AT:0);opened=true;return}
+    step=0;next=now+.45;g.linearRampToValueAtTime(1,now+2);
     pump();timer=setInterval(pump,25);
   }
   // render a stretch of music straight away (offline checks): no timer, no fades
@@ -192,12 +211,31 @@ function Synth(ctx){
   // dip the music under a big moment
   function duck(t,len){const g=musDuck.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.3,t,.04);g.setTargetAtTime(1,t+len,.35)}
 
-  return {ctx,fx,music,scheduleMusic,duck,master,sfx,musVol,styles:Object.keys(STYLES),get style(){return style}};
+  return {ctx,fx,music,setTrack,get hasTrack(){return !!trk},scheduleMusic,duck,master,sfx,musVol,styles:Object.keys(STYLES),get style(){return style}};
 }
 
 // ---- the page-wide player
 let ctx=null,syn=null,muted=false,want=null,resuming=null;
 const vols={music:.3,sfx:.85};
+// the Whistle track downloads the first time it's wanted. If it takes more than a moment (or fails), Amapiano plays until it's here
+const TRACK='music/whistle.mp3?v=1';
+let track=null,standIn=false;
+function getTrack(){
+  if(track)return;
+  const wait=setTimeout(()=>{standIn=true;tune()},1500);
+  track=fetch(TRACK,{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
+    .then(a=>new Promise((res,rej)=>{const p=ctx.decodeAudioData(a,res,rej);if(p&&p.catch)p.catch(rej)}))
+    .then(b=>{syn.setTrack(b)})
+    .catch(()=>{standIn=true;setTimeout(()=>{track=null;tune()},30000)}) // try again in a while
+    .then(()=>{clearTimeout(wait);tune()});
+}
+// play what's wanted, as soon as the browser lets the page make sound
+function tune(){
+  if(!syn||ctx.state!=='running')return;
+  let s=want;
+  if(s==='whistle'&&!syn.hasTrack){getTrack();s=standIn?'amapiano':null}
+  if(syn.style!==s)syn.music(s);
+}
 const DUCK={drumroll:1,tada:1,right:1,wrong:1,aww:1};
 const API={
   supported:!!AC,
@@ -208,28 +246,29 @@ const API={
     if(!AC)return false;
     if(!ctx){try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}syn=Synth(ctx);
       syn.musVol.gain.value=vols.music;syn.sfx.gain.value=vols.sfx;syn.master.gain.value=muted?0:.9;
-      ctx.onstatechange=()=>{if(ctx.state==='running'&&want&&syn.style!==want)syn.music(want);dispatchEvent(new Event('mltsound'))}}
+      ctx.onstatechange=()=>{if(want)tune();dispatchEvent(new Event('mltsound'))}}
     if(ctx.state!=='running'){
       // older iPhones only wake up after something actually plays inside the tap
       try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
-      const p=ctx.resume().then(()=>{if(resuming===p)resuming=null;if(want&&syn.style!==want)syn.music(want)}).catch(()=>{if(resuming===p)resuming=null});
+      const p=ctx.resume().then(()=>{if(resuming===p)resuming=null;if(want)tune()}).catch(()=>{if(resuming===p)resuming=null});
       resuming=p;
     }
-    else if(want&&syn.style!==want)syn.music(want);
+    else if(want)tune();
     return true},
   start(){return API.unlock()},
   get ready(){return !!ctx&&ctx.state==='running'},
   get muted(){return muted},
   effects:['tap','pick','tick','join','whoosh','drumroll','tada','pop','right','wrong','aww','chime','pink','blue','orange','purple'],
-  styles:['amapiano','gameshow'],
+  styles:['amapiano','gameshow'], // the ones made in code; 'whistle' is the track
   play(name,o){
     if(muted||!syn||!syn.fx[name])return 0;
     // tapped while the browser is still waking the sound up: play it as soon as it can
     if(ctx.state!=='running'){if(resuming&&o&&o.now)resuming.then(()=>API.play(name,{...o,now:false}));return 0}
     o=o||{};const t=ctx.currentTime+.02+(o.delay||0);
     const len=syn.fx[name](t,o);if(DUCK[name])syn.duck(t,len);return len},
-  music(style){want=style||null;if(API.ready)syn.music(want)},
+  music(style){want=style||null;tune()},
   get musicStyle(){return want},
+  get playing(){return syn?syn.style:null}, // what is heard right now: Amapiano can be standing in for Whistle
   mute(b){muted=!!b;if(syn){const g=syn.master.gain,now=ctx.currentTime;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(muted?0:.9,now+.15)}},
   volume(bus,v){vols[bus]=Math.max(0,Math.min(1,v));if(syn)(bus==='music'?syn.musVol:syn.sfx).gain.value=vols[bus]},
   // offline render: fn(synth, ctx) schedules sounds; resolves to an AudioBuffer

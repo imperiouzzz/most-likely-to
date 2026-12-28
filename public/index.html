@@ -118,6 +118,7 @@ a.home{color:inherit;text-decoration:none}
 .code{font:700 clamp(36px,12vw,56px)/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-indent:.14em;text-align:center;background:#fff;border:3px solid var(--k);border-radius:14px;padding:16px 8px;margin-top:12px;box-shadow:4px 4px 0 var(--k)}
 .qrbox{display:grid;place-items:center;margin:20px 0 16px}
 .mode{display:flex;gap:6px;padding:5px;background:var(--k);border-radius:16px;margin-top:16px}
+.mode.two{display:grid;grid-template-columns:1fr 1fr}
 .mode button{flex:1;font:800 13px "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:9px;min-height:42px;border:0;border-radius:11px;background:transparent;color:#fff;cursor:pointer}
 .mode button[aria-pressed=true]{background:var(--c4);color:var(--k)}
 .qrsvg{display:block;width:min(240px,66vw);height:auto;border:3px solid var(--k);border-radius:14px;box-shadow:5px 5px 0 var(--k)}
@@ -580,7 +581,8 @@ const colr=f=>f&&MASC[f.mascot]?MASC[f.mascot].c:SPARE[idx(f)%2][0];
 const tint=f=>f&&MASC[f.mascot]?MASC[f.mascot].t:SPARE[idx(f)%2][1];
 const ini=n=>esc((n||'?').trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?');
 const pick=(arr,n)=>arr[((n%arr.length)+arr.length)%arr.length];
-const isPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
+// a photo is a link to the game's copy (each phone downloads it once), or a picture just picked on this phone and not saved yet
+const isPhoto=p=>typeof p==='string'&&(/^\/api\/g\/[A-Z0-9]{6}\/photo\/[\w%.-]+\?v=[a-f0-9]+$/.test(p)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p));
 // picture: uploaded photo first, else the friend's raccoon, else initials
 const face=(f,pose='a')=>{if(!f)return '?';if(isPhoto(f.photo))return `<img src="${f.photo}" alt="">`;const m=mimg(f.mascot,pose);return m?`<img class="m mv-${f.mascot}" src="${m}" alt="">`:ini(f.name)};
 const av=(f,sz,pose)=>`<div class="avatar${sz<80?' sm':''}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px;background:${f?tint(f):'#FFF1C2'}">${face(f,pose||(sz<80?'h':'a'))}</div>`;
@@ -895,12 +897,12 @@ async function route(){
 // picks Just me: then only the host's phone plays (or the big screen, when it's open), and players' phones just click.
 // The speaker icon at the top turns all sound on or off on this phone. The host can turn sound off for the whole game.
 const SND=window.MLTSound&&MLTSound.supported?MLTSound:null;
-const MUSIC_L={amapiano:'Amapiano',gameshow:'Game-show',off:'No music'};
+const MUSIC_L={whistle:'Whistle',amapiano:'Amapiano',gameshow:'Game-show',off:'No music'};
 let scrLive=false; // the server says a big screen is playing the sound for this game
 const scrQuiet=()=>ls.get('mlt-scr-snd')==='off'; // the big screen muted on that laptop
 const myQuiet=()=>ls.get('mlt-snd')==='off'; // this phone's speaker icon
 const soundOn=()=>!S||!code||S.sound!=='off';
-const musicOf=()=>S&&code&&MUSIC_L[S.music]?S.music:'amapiano';
+const musicOf=()=>S&&code&&MUSIC_L[S.music]?S.music:'whistle';
 // may this device make any sound at all (button taps included)?
 const devOn=()=>!!SND&&soundOn()&&!(view==='screen'?scrQuiet():myQuiet());
 // does this device play the music and the game's moments?
@@ -1142,7 +1144,7 @@ function settingsCard(always){
   const head=(t,v,first)=>always?`<h2${first?'':' style="margin-top:22px"'}>${t}</h2>`:`<h3 style="margin-top:${first?14:24}px">${t}</h3>`;
   const snd=open?`<p class="small" style="margin:6px 0 0">Sound effects and music on every phone.</p>
   <div class="mode" role="group" aria-label="Sound" style="margin-top:12px">${[['on','On'],['off','Off']].map(([v,l])=>`<button type="button" data-act="soundmode" data-v="${v}" aria-pressed="${(soundOn()?'on':'off')===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>
-  ${soundOn()?`<div class="lbl" style="margin-top:14px">Music</div><div class="mode" role="group" aria-label="Music" style="margin-top:6px">${Object.entries(MUSIC_L).map(([v,l])=>`<button type="button" data-act="musicmode" data-v="${v}" aria-pressed="${musicOf()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>
+  ${soundOn()?`<div class="lbl" style="margin-top:14px">Music</div><div class="mode two" role="group" aria-label="Music" style="margin-top:6px">${Object.entries(MUSIC_L).map(([v,l])=>`<button type="button" data-act="musicmode" data-v="${v}" aria-pressed="${musicOf()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>
   <div class="lbl" style="margin-top:14px">Who plays it</div><p class="small" style="margin:0">Sounds clashing in one room? Pick <b>Just me</b>: only your phone plays (or the big screen, if it's open). Players still hear their own taps.</p>
   <div class="mode" role="group" aria-label="Who plays it" style="margin-top:8px">${Object.entries(ROOM_L).map(([v,l])=>`<button type="button" data-act="roommode" data-v="${v}" aria-pressed="${roomOf()===v}" ${busy?'disabled':''}>${l}</button>`).join('')}</div>`:''}`:'';
   return `<div class="card panel sets"><span class="tag" style="background:var(--c4)">Game settings</span>
