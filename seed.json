@@ -3,8 +3,8 @@
     {
       "name": "Throwback Faves",
       "emoji": "⭐",
-      "always": true,
-      "about": "Always in your first game, wherever the shuffle puts them.",
+      "chance": 0.5,
+      "about": "Old favourites. Each one has a 50/50 chance of landing in a new game.",
       "questions": [
         "play COD like a pro",
         "play FIFA like a pro",
@@ -193,8 +193,8 @@
     {
       "name": "Throwback Faves",
       "emoji": "⭐",
-      "always": true,
-      "about": "Always in your first game, wherever the shuffle puts them.",
+      "chance": 0.5,
+      "about": "Old favourites. Each one has a 50/50 chance of landing in a new game.",
       "questions": [
         "Who looks like they play COD like a pro",
         "Who looks like they play FIFA like a pro",

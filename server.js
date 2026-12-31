@@ -64,13 +64,13 @@ const PHASES = ['intro', 'first', 'vote', 'reveal', 'now', 'finale', 'end'];
 // what players guess about each other while they wait ("g": the friend says right or wrong),
 // and shoutouts ("s": nice things the friend reads and answers with a short reply); the page has the wording
 const PROMPTS = {
-  bday: 'g', color: 'g', food: 'g', drink: 'g', snack: 'g', movie: 'g', song: 'g', trip: 'g', kid: 'g', fear: 'g', sign: 'g', app: 'g', best: 's', words: 's', memory: 's',
-  course: 'g', home: 'g', shs: 'g', chop: 'g', artiste: 'g', talent: 'g', night: 'g', hall: 'g', vibe: 'g', first: 's', study: 's'
+  bday: 'g', gift: 'g', color: 'g', food: 'g', drink: 'g', snack: 'g', movie: 'g', song: 'g', trip: 'g', kid: 'g', fear: 'g', sign: 'g', app: 'g', best: 's', words: 's', memory: 's',
+  course: 'g', home: 'g', shs: 'g', chop: 'g', artiste: 'g', talent: 'g', night: 'g', hall: 'g', present: 'g', vibe: 'g', first: 's', study: 's'
 };
 // two kinds of game: friends who know each other, and an icebreaker for people who just met; each has its own prompts
 const MODES = {
-  friends: ['bday', 'color', 'food', 'drink', 'snack', 'movie', 'song', 'trip', 'kid', 'fear', 'sign', 'app', 'best', 'words', 'memory'],
-  ice: ['course', 'home', 'shs', 'chop', 'artiste', 'talent', 'night', 'hall', 'study']
+  friends: ['bday', 'gift', 'color', 'food', 'drink', 'snack', 'movie', 'song', 'trip', 'kid', 'fear', 'sign', 'app', 'best', 'words', 'memory'],
+  ice: ['course', 'home', 'shs', 'chop', 'artiste', 'talent', 'night', 'hall', 'present', 'study']
 };
 const modeOf = m => (m === 'ice' ? 'ice' : 'friends');
 
@@ -109,23 +109,21 @@ const qtext = v => str(v, 200).replace(/^who('s| is)? most likely to\s*/i, '').r
 
 // starter questions offered to every new host, from seed.json: "questions" for friends, "icebreaker" for people who just met.
 // Either list can be plain questions, or categories ({name, emoji, about, questions}) the host deals a random mix from.
-// A category with "always": true is not dealt from: its questions ("pins") go into every game, at random places.
+// "chance": 0.5 on a category gives each of its questions that chance of being in a new game (the page rolls it).
 function readStarter() {
   const tidy = list => (Array.isArray(list) ? list : []).map(q => qtext(typeof q === 'string' ? q : q && q.text)).filter(Boolean).slice(0, MAX_QUESTIONS);
   const read = list => {
-    if (!Array.isArray(list) || !list.some(c => c && Array.isArray(c.questions))) return { list: tidy(list), cats: [], pins: [] };
+    if (!Array.isArray(list) || !list.some(c => c && Array.isArray(c.questions))) return { list: tidy(list), cats: [] };
     const all = list.filter(c => c && Array.isArray(c.questions)).slice(0, 30)
-      .map(c => ({ name: str(c.name, 60) || 'Questions', emoji: str(c.emoji, 16), about: str(c.about, 160), always: c.always === true, ...(c.spicy === true ? { spicy: true } : {}), questions: [...new Set(tidy(c.questions))] }));
-    const pinned = new Set();
-    const pins = all.filter(c => c.always).map(c => ({ ...c, questions: c.questions.filter(q => !pinned.has(q) && pinned.add(q)).slice(0, 20) })).filter(c => c.questions.length);
-    const cats = all.filter(c => !c.always).map(c => ({ ...c, questions: c.questions.filter(q => !pinned.has(q)) })).filter(c => c.questions.length);
-    for (const c of pins.concat(cats)) delete c.always;
-    return { list: [...new Set(pins.concat(cats).flatMap(c => c.questions))].slice(0, MAX_QUESTIONS), cats, pins };
+      .map(c => ({ name: str(c.name, 60) || 'Questions', emoji: str(c.emoji, 16), about: str(c.about, 160), ...(c.chance > 0 && c.chance <= 1 ? { chance: Number(c.chance) } : {}), ...(c.spicy === true ? { spicy: true } : {}), questions: tidy(c.questions) }));
+    const have = new Set(); // a question belongs to the first category that lists it
+    const cats = all.map(c => ({ ...c, questions: c.questions.filter(q => !have.has(q) && have.add(q)) })).filter(c => c.questions.length);
+    return { list: [...have].slice(0, MAX_QUESTIONS), cats };
   };
   try {
     const s = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8'));
     return { friends: read(s.questions || (s.state && s.state.questions)), ice: read(s.icebreaker) };
-  } catch (e) { console.error('Could not read seed.json:', e.message); return { friends: { list: [], cats: [], pins: [] }, ice: { list: [], cats: [], pins: [] } }; }
+  } catch (e) { console.error('Could not read seed.json:', e.message); return { friends: { list: [], cats: [] }, ice: { list: [], cats: [] } }; }
 }
 const STARTER = readStarter();
 
@@ -734,21 +732,16 @@ function resetGame(g) {
   Object.assign(g, { votes: {}, guesses: [], pairs: [], order: [], fin: 0, finAt: 0, ready: {}, intros: [], introAt: 0, phase: 'vote', cur: (g.questions[0] || {}).id || '', started: false });
 }
 // Play again: the same number from each category, but questions the game has not played yet (once a category
-// runs out it starts over). The host's own questions and the always-in ones stay, and an always-in one never
-// lands where it was last game.
+// runs out, the others make up the number). The host's own questions stay.
 // The host can change the round first (opt, from the Play again screen): counts, a number per category;
-// keepOwn false drops their own questions (the always-in ones stay); add, new questions of their own.
+// keepOwn false drops their own questions; add, new questions of their own.
 function redeal(g, opt = {}) {
   const pack = STARTER[g.mode === 'ice' ? 'ice' : 'friends'], key = t => String(t).toLowerCase();
   const catOf = t => pack.cats.findIndex(c => c.questions.some(q => key(q) === key(t)));
-  const pinKeys = new Set(pack.pins.flatMap(c => c.questions).map(key));
   let counts = pack.cats.map(() => 0), keep = [];
   for (const q of g.questions) { const c = catOf(q.text); if (c >= 0) counts[c]++; else keep.push(q); }
   const custom = Array.isArray(opt.counts) || opt.keepOwn === false || Array.isArray(opt.add);
-  // the always-in questions are for the first game only; without a plan from the host, their places go to fresh ones
-  const pinsOut = keep.filter(q => pinKeys.has(key(q.text))).length;
-  keep = keep.filter(q => !pinKeys.has(key(q.text)));
-  if (!custom && !counts.some(Boolean) && !pinsOut) return false;
+  if (!custom && !counts.some(Boolean)) return false;
   if (Array.isArray(opt.counts) && opt.counts.length === pack.cats.length)
     counts = opt.counts.map((n, i) => Math.min(Math.max(0, Math.floor(Number(n) || 0)), pack.cats[i].questions.length));
   if (opt.keepOwn === false) keep = [];
@@ -760,7 +753,7 @@ function redeal(g, opt = {}) {
   // a starter question this game has played never comes back
   const played = new Set((g.played || []).concat(was));
   const left = pack.cats.map(c => shuffle(c.questions.filter(q => !played.has(key(q))))), picked = pack.cats.map(() => []);
-  let short = custom ? 0 : pinsOut;
+  let short = 0;
   pack.cats.forEach((c, i) => { picked[i] = left[i].splice(0, counts[i]); short += counts[i] - picked[i].length; });
   // a category that ran out: make up the number from the others, the ones in use first, evenly
   while (short > 0) {
@@ -1045,7 +1038,7 @@ const server = http.createServer(async (req, res) => {
       // the page says where it was opened (health checks don't), at most 30 counted per address per 10 minutes
       const at = url.searchParams.get('at');
       if ((at === 'home' || at === 'invite') && !tooMany(req, 'visit', 30)) bump(at === 'home' ? 'visit' : 'invite', refOf(url.searchParams.get('ref')));
-      return send(res, 200, { gc: GOATCOUNTER || null, pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW, inbox: STATS_KEY.length >= 8 });
+      return send(res, 200, { gc: GOATCOUNTER || null, pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW, inbox: STATS_KEY.length >= 8 });
     }
 
     // the page reports a share card made or sent, a big screen opened, or a tap on a Follow button

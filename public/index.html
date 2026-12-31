@@ -361,11 +361,9 @@ a.home{color:inherit;text-decoration:none}
 .fin form{position:relative;z-index:1;text-align:left}.fin form .lbl{color:#fff;margin:16px 0 8px}
 /* introductions: the person saying hi, big */
 .intro h2.who{font:400 clamp(34px,10vw,48px)/1.05 var(--fd);margin:10px 0 0;position:relative;z-index:1;overflow-wrap:anywhere}
-.cat.pin{background:var(--c4)}
 /* the create page's category rows: name and count, the − + on the same line, the description under them */
 .cat.cr{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px}.cat.cr .cn{min-width:0}.cat.cr .ce{font-size:26px}
 .cat.cr .step{grid-column:auto;justify-content:flex-end;gap:4px}.cat.cr .step button{width:36px;height:36px;font-size:20px}
-.cat.cr>.tag{grid-column:auto;justify-self:end}
 .cat.cr small.ab{grid-column:1/-1;margin:0;font-size:12.5px;line-height:1.35}.cat.cr .ab .of{font-weight:800}
 .cat.cr b{font-size:15.5px;line-height:1.2;overflow-wrap:break-word}
 @media(max-width:400px){.cat.cr{gap:4px 8px;padding:10px}.cat.cr .ce{font-size:22px}.cat.cr .step{gap:2px}.cat.cr .step button{width:32px;height:32px;font-size:18px}.cat.cr .step output{font-size:19px;min-width:1.9ch}}
@@ -660,6 +658,7 @@ const ERR={
 // what players guess about each other while they wait; s: a shoutout the friend just reads and hearts
 const PROMPTS={
   bday:{ask:n=>`When is ${n}'s birthday?`,say:(n,b)=>`${b} says ${n}'s birthday is`,ph:'e.g. 12 March'},
+  gift:{ask:n=>`What would ${n} like as a birthday gift?`,say:(n,b)=>`${b} says ${n}'s dream birthday gift is`,ph:'e.g. new sneakers'},
   color:{ask:n=>`What's ${n}'s favourite colour?`,say:(n,b)=>`${b} says ${n}'s favourite colour is`,ph:'e.g. green'},
   food:{ask:n=>`What's ${n}'s favourite food?`,say:(n,b)=>`${b} says ${n}'s favourite food is`,ph:'e.g. pizza'},
   drink:{ask:n=>`What's ${n}'s usual drink order?`,say:(n,b)=>`${b} says ${n}'s usual drink is`,ph:'e.g. iced coffee'},
@@ -683,6 +682,7 @@ const PROMPTS={
   talent:{ask:n=>`What do you think ${n} is secretly good at?`,say:(n,b)=>`${b} thinks ${n} is secretly good at`,ph:'e.g. cooking'},
   night:{ask:n=>`Is ${n} a morning person or a night owl?`,say:(n,b)=>`${b} says ${n} is a`,ph:'morning person or night owl'},
   hall:{ask:n=>`Where do you think ${n} stays: hall, hostel or home?`,say:(n,b)=>`${b} thinks ${n} stays`,ph:'e.g. in an off-campus hostel'},
+  present:{ask:n=>`What do you think ${n} would love as a gift?`,say:(n,b)=>`${b} thinks the perfect gift for ${n} is`,ph:'e.g. concert tickets'},
   vibe:{ask:n=>`What vibe does ${n} give off?`,say:(n,b)=>`${b} says ${n} gives off`,ph:'e.g. calm but secretly funny'},
   first:{s:1,ask:n=>`What's your first impression of ${n}?`,say:(n,b)=>`${b}'s first impression of ${n}:`,ph:'e.g. looks like they read ahead'},
   study:{s:1,ask:n=>`Why would you want ${n} in your study group?`,say:(n,b)=>`${b} wants ${n} in their study group because`,ph:'e.g. they look like they have past questions'}
@@ -694,24 +694,20 @@ const newDraft=()=>({group:'',pin:'',mode:'friends',lists:{friends:startList('fr
 // question categories (from seed.json): the host chooses how many from each, and a random mix is dealt into the list.
 // The counts are read off the list itself, so removing or rewording a question shows up in them; the host's own questions belong to no category.
 const catsOf=m=>info.cats&&Array.isArray(info.cats[m])?info.cats[m]:[];
-// questions that go into every game ("always" categories in seed.json), at random places in the list
-const pinCats=m=>info.pins&&Array.isArray(info.pins[m])?info.pins[m]:[];
-const pinsOf=m=>pinCats(m).flatMap(c=>c.questions);
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const qkey=q=>cleanQ(q).toLowerCase();
 function catOf(m,q){const k=qkey(q);return catsOf(m).findIndex(c=>c.questions.some(x=>x.toLowerCase()===k))}
 function catCounts(m,qs){const n=catsOf(m).map(()=>0);qs.forEach(q=>{const i=catOf(m,q);if(i>=0)n[i]++});return n}
-// a fresh random set: counts[i] from category i, plus the host's own questions and the always-in ones, all mixed together
-function dealList(m,counts,own=[]){const out=own.slice(),have=new Set(out.map(qkey));pinsOf(m).forEach(q=>{if(!have.has(qkey(q)))out.push(q)});catsOf(m).forEach((c,i)=>out.push(...mix(c.questions.slice()).slice(0,counts[i]||0)));return mix(out)}
-const startList=m=>catsOf(m).length||pinsOf(m).length?dealList(m,catsOf(m).map(()=>2)):(m==='ice'?info.starterIce:info.starter).slice();
-// after a shuffle every always-in question sits somewhere new: one that landed on its old spot swaps with another question
-function movePins(m,qs,was){
-  const pins=new Set(pinsOf(m).map(qkey));
-  for(let i=0;i<qs.length;i++){
-    const k=qkey(qs[i]);if(!pins.has(k)||was[i]!==k)continue;
-    const js=qs.map((_,j)=>j).filter(j=>j!==i&&was[j]!==k&&was[i]!==qkey(qs[j]));
-    if(js.length){const j=js[Math.floor(Math.random()*js.length)];[qs[i],qs[j]]=[qs[j],qs[i]]}
-  }
+// a fresh random set: counts[i] from category i, plus the host's own questions, all mixed together
+function dealList(m,counts,own=[]){const out=own.slice();catsOf(m).forEach((c,i)=>out.push(...mix(c.questions.slice()).slice(0,counts[i]||0)));return mix(out)}
+// a new game: 2 from each category. In a category with a "chance" (Throwback Faves) each question flips its own coin instead,
+// and the place of one that stays out goes to another category, so every new game starts the same size.
+function startList(m){
+  const cats=catsOf(m);if(!cats.length)return (m==='ice'?info.starterIce:info.starter).slice();
+  const n=cats.map(c=>c.chance?c.questions.filter(()=>Math.random()<c.chance).length:2),ids=cats.map((_,i)=>i).filter(i=>!cats[i].chance);
+  let short=cats.reduce((a,c,i)=>a+(c.chance?c.questions.length-n[i]:0),0);
+  for(let r=0;short>0&&r<20;r++)for(const i of mix(ids))if(short>0&&n[i]<cats[i].questions.length){n[i]++;short--}
+  return dealList(m,n);
 }
 // one more question from a category, at a random place in the list; false when it has none left
 function catAdd(d,i){const have=new Set(d.questions.map(qkey)),left=(catsOf(d.mode)[i]||{questions:[]}).questions.filter(q=>!have.has(q.toLowerCase()));
@@ -1072,8 +1068,7 @@ function catCard(d){
   return `<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Step 2 of 2</span><h2>Pick the questions</h2><p class="small" style="margin:0">Pick a total, or how many from each category. We deal a random set; 🎲 deals a new one.</p>
   ${totBar('ctot',tot,own,most,diceBtn('cdeal',!(tot-own)))}
   <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="ctot" data-v="${x}" aria-pressed="${tot===x}">${x}</button>`).join('')}<button type="button" data-act="ctot" data-v="${most}" aria-pressed="${tot===most}">All ${most}</button></div>
-  <div class="rows">${pinCats(d.mode).map(c=>{const have=new Set(d.questions.map(qkey)),k=c.questions.filter(q=>have.has(qkey(q))).length;
-    return `<div class="cat cr pin"><span class="ce" aria-hidden="true">${esc(c.emoji||'⭐')}</span><div class="cn"><b>${esc(c.name)}</b></div><span class="tag">Always in</span><small class="ab"><span class="of">${k} of ${c.questions.length} in this game</span> · ${esc(c.about)}</small></div>`}).join('')}${cats.map((c,i)=>`<div class="cat cr${n[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div class="cn"><b>${esc(c.name)}</b></div>
+  <div class="rows">${cats.map((c,i)=>`<div class="cat cr${n[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div class="cn"><b>${esc(c.name)}</b></div>
     <div class="step">${stepBtn('cdrop','-',i,!n[i],'One fewer from '+c.name)}<output>${n[i]}</output>${stepBtn('cadd','+',i,n[i]>=c.questions.length,'One more from '+c.name)}</div><small class="ab"><span class="of">${n[i]} of ${c.questions.length}</span> · ${esc(c.about)}</small></div>`).join('')}</div>
   <button type="button" class="btn wide" data-act="cnext" data-v="newq" style="margin-top:16px">See and edit the ${tot} ${tot===1?'question':'questions'}</button></div>`;
 }
@@ -1909,13 +1904,12 @@ const vLoading=()=>`<p class="small">Loading…</p></div>`;
 const vError=()=>`${hero('Uh oh','Can\'t reach the game','Her-Frank checked twice. Check your connection and try again.','blue')}<button class="btn go wide" data-act="retry">Try again</button></div>`;
 // Play again: the host sets up the next round. Last round's mix to start with; fresh questions are dealt on the server.
 let nr=null;
-// Nothing played comes back: each category offers only what is left, the Throwback Faves are first-game only,
-// and the host's own questions from last round stay out unless they bring them back.
+// Nothing played comes back: each category offers only what is left, and the host's own questions from last round stay out unless they bring them back.
 function nrInit(){
-  const m=S.mode,cats=catsOf(m),txt=S.questions.map(q=>q.text),pins=new Set(pinsOf(m).map(qkey));
+  const m=S.mode,cats=catsOf(m),txt=S.questions.map(q=>q.text);
   const seen=new Set((S.played||[]).concat(txt.map(t=>t.toLowerCase())));
   const left=Array.isArray(catLeft)&&catLeft.length===cats.length?catLeft.slice():cats.map(c=>c.questions.filter(q=>!seen.has(q.toLowerCase())).length),last=catCounts(m,txt);
-  nr={code,left,last,own:txt.filter(t=>catOf(m,t)<0&&!pins.has(qkey(t))),hadPins:txt.some(t=>pins.has(qkey(t))),add:[],counts:last.map((n,i)=>Math.min(n,left[i]))};
+  nr={code,left,last,own:txt.filter(t=>catOf(m,t)<0),add:[],counts:last.map((n,i)=>Math.min(n,left[i]))};
   nr.keepOwn=!left.some(Boolean); // with nothing left to deal, last round's own questions are all there is
   nrTopUp(txt.length); // the same number as last round: freed places go to fresh questions, from the categories used first
   nr.first=nr.counts.slice();nr.firstOwn=nr.keepOwn;
@@ -1938,7 +1932,7 @@ function vAgain(){
   if(!nr||nr.code!==code)nrInit();
   const cats=catsOf(S.mode),tot=nrTotal(),most=nrFixed()+nr.left.reduce((a,b)=>a+b,0),same=nr.counts.join()===nr.first.join()&&nr.keepOwn===nr.firstOwn&&!nr.add.length;
   const sizes=[10,15,20,30].filter(x=>x<most&&x>=nrFixed());
-  const catsCard=cats.length?`<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Questions</span><h2>From each category</h2><p class="small" style="margin:0">${same?'Same number as last round. ':''}Change how many from each, or pick a total. Only questions you haven't played yet.${nr.hadPins?' ⭐ The Throwback Faves were for the first game, so they\'re out now.':''}${most>nrFixed()?'':' You\'ve played every question in the categories: add your own below.'}</p>
+  const catsCard=cats.length?`<div class="card panel"><span class="tag" style="background:var(--c1);color:#fff">Questions</span><h2>From each category</h2><p class="small" style="margin:0">${same?'Same number as last round. ':''}Change how many from each, or pick a total. Only questions you haven't played yet.${most>nrFixed()?'':' You\'ve played every question in the categories: add your own below.'}</p>
     ${totBar('nrtot',tot,Math.max(1,nrFixed()),most)}
     <div class="mode" role="group" aria-label="How many questions in total" style="margin-top:10px">${sizes.map(x=>`<button type="button" data-act="nrtot" data-v="${x}" aria-pressed="${tot===x}">${x}</button>`).join('')}<button type="button" data-act="nrtot" data-v="${most}" aria-pressed="${tot===most}">All ${most}</button></div>
     <div class="rows">${cats.map((c,i)=>`<div class="cat${nr.counts[i]?'':' off'}"><span class="ce" aria-hidden="true">${esc(c.emoji||'❓')}</span><div style="min-width:0"><b>${esc(c.name)}</b><small class="of">${nr.left[i]?`${nr.counts[i]} of ${nr.left[i]} left${nr.counts[i]!==nr.first[i]?` (was ${nr.first[i]})`:''}`:'All played'}</small></div>
@@ -2221,7 +2215,7 @@ app.addEventListener('click',async e=>{
   else if(act==='cadd'&&draft){catAdd(draft,+b.dataset.v);render()}
   else if(act==='cdrop'&&draft){catDrop(draft,+b.dataset.v);render()}
   else if(act==='ctot'&&draft){catTotal(draft,+b.dataset.v);render()}
-  else if(act==='cdeal'&&draft){const m=draft.mode,was=draft.questions.map(qkey);draft.questions=dealList(m,catCounts(m,draft.questions),draft.questions.filter(q=>catOf(m,q)<0));movePins(m,draft.questions,was);render();toast('Fresh questions dealt!')}
+  else if(act==='cdeal'&&draft){const m=draft.mode;draft.questions=dealList(m,catCounts(m,draft.questions),draft.questions.filter(q=>catOf(m,q)<0));render();toast('Fresh questions dealt!')}
   else if(act==='create')createGame();
   else if(act==='pmascot'){pdraft.mascot=b.dataset.v;pdraft.photo='';if(pickSc)pickSc.m='';render()}
   else if(act==='pnophoto'){pdraft.photo='';render()}
@@ -2368,7 +2362,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
   if(!Array.isArray(info.starter))info.starter=[];
   if(!Array.isArray(info.starterIce))info.starterIce=[];
   if(!info.cats||typeof info.cats!=='object')info.cats={};
-  if(!info.pins||typeof info.pins!=='object')info.pins={};
   route();
   // check for changes every 2 seconds while waiting or playing, so the group moves together; every 4 elsewhere;
   // every second on the big screen, so the room doesn't see a reveal after the phones
