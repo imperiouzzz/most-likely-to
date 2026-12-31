@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who made Most Likely To?</title>
+<meta name="description" content="The person behind Most Likely To, why the game exists, and what's coming next from Hung-Out Studios.">
+<meta name="theme-color" content="#FF7D1C">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Most Likely To">
+<meta property="og:title" content="Who made Most Likely To?">
+<meta property="og:description" content="The person behind the game, why it exists, and what's coming next from Hung-Out Studios.">
+<meta property="og:url" content="%ORIGIN%/about">
+<meta property="og:image" content="%ORIGIN%/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:'Bungee';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/bungee-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Bungee';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/bungee-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:500 800;font-display:swap;src:url(/fonts/outfit-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:500 800;font-display:swap;src:url(/fonts/outfit-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{color-scheme:light;--k:#170A22;--card:#FFF9F0;--c1:#FF4FA3;--c2:#9B5CFF;--c3:#2FD67B;--c4:#FFD23F;--c5:#3E8BFF}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:repeating-linear-gradient(-45deg,#FF8A2B 0 22px,#FF7D1C 22px 44px) fixed;color:var(--k);font:600 16px/1.55 "Outfit",system-ui,sans-serif;min-height:100dvh;overflow-x:clip}
+h1,h2,h3{font-family:"Bungee",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+main{max-width:36rem;margin:0 auto;padding:16px 16px 40px;display:grid;gap:22px}
+.hdr{max-width:36rem;margin:0 auto;padding:16px 16px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:400 26px/1 "Bungee",Impact,sans-serif;color:var(--k);text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo span{background:var(--c1);color:#fff;border:3px solid var(--k);border-radius:12px;padding:5px 12px;transform:rotate(-3deg);box-shadow:4px 4px 0 var(--k)}
+.card{background:var(--card);border:3px solid var(--k);border-radius:16px;box-shadow:6px 6px 0 var(--k);padding:22px 20px;overflow-wrap:break-word}
+.card h2{font-size:26px;margin:12px 0 10px}.card p+p{margin-top:12px}
+.tag{display:inline-block;font:800 12px/1 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;border:2.5px solid var(--k);border-radius:999px;background:var(--c4)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;font:800 15px/1.2 "Outfit",sans-serif;text-transform:uppercase;letter-spacing:.04em;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k);padding:12px 22px;min-height:50px;background:var(--card);color:var(--k);text-decoration:none;transition:transform 90ms,box-shadow 90ms}
+.btn:hover{transform:translate(-2px,-2px) rotate(-1deg);box-shadow:6px 6px 0 var(--k)}.btn:active{transform:translate(3px,3px);box-shadow:none}
+.btn.go{background:var(--c1)}.btn.sm{min-height:44px;padding:8px 14px;font-size:12px;box-shadow:3px 3px 0 var(--k)}
+a:focus-visible{outline:3px solid var(--c5);outline-offset:3px}
+/* the creator: a photo stuck on like a sticker, with Maus Maus leaning in */
+.me{padding-top:26px;text-align:center}
+.pic{position:relative;width:min(230px,62vw);margin:0 auto 38px}
+.pic .fr{display:grid;place-items:center;aspect-ratio:1;border:4px solid var(--k);border-radius:24px;box-shadow:8px 8px 0 var(--k);background:#fff;overflow:hidden;transform:rotate(-3deg)}
+.pic .fr img{width:100%;height:100%;object-fit:contain;display:block;padding:4% 9% 26%}
+.pic .rac{position:absolute;right:-52px;bottom:-38px;width:96px;animation:groove 1.8s ease-in-out infinite alternate;transform-origin:50% 90%}
+.pic .bub{position:absolute;left:-14px;bottom:-14px;background:#fff;border:3px solid var(--k);border-radius:14px;padding:5px 11px;font-weight:800;font-size:14px;line-height:1.2;transform:rotate(-3deg)}
+@keyframes groove{0%{rotate:-2deg}100%{rotate:2deg;translate:0 -4px}}
+.me h1{font-size:clamp(32px,9.5vw,46px);margin:12px 0 8px}
+.me .bio{font-size:17px;max-width:30rem;margin:0 auto}
+/* who it's for */
+.for{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.for li{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center}
+.for img{width:58px;height:58px;object-fit:contain;border:3px solid var(--k);border-radius:14px}
+.for b{display:block;font-weight:800;font-size:17px;line-height:1.25}.for span{font-size:14px;opacity:.8;line-height:1.4;display:block}
+/* Hung-Out Studios: the lights are off, the next games are only shadows */
+.studio{background:var(--k);color:#fff}.studio .tag{color:var(--k)}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.game{text-align:center;color:#fff;text-decoration:none;font-weight:800;font-size:14px;line-height:1.25}
+.game .art{display:grid;place-items:end center;aspect-ratio:3/4;border:3px solid #fff;border-radius:14px;overflow:hidden;margin-bottom:10px;background:var(--c2)}
+.game .art img{width:92%;display:block}
+.game.now .art{background:repeating-linear-gradient(-45deg,#FF8A2B 0 12px,#FF7D1C 12px 24px)}
+.game.soon .art img{filter:brightness(0);opacity:.85}
+.game small{display:block;font-size:12px;font-weight:700;color:var(--c4);margin-top:2px}.game.soon small{color:#C9B8DC}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px;margin:18px 0 0}
+.soc{width:84px;display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:var(--k);font:800 14px "Outfit",sans-serif}
+.soc svg{width:60px;height:60px;border:3px solid var(--k);border-radius:18px;box-shadow:4px 4px 0 var(--k);overflow:hidden}
+@media(max-width:380px){.logo{font-size:18px;gap:6px}.logo span{padding:4px 8px}.pic .rac{right:-36px;width:78px}.pic .bub{left:-24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hdr"><a class="logo" href="/" aria-label="Most Likely To, home">Most <span>Likely</span> To</a><a class="btn sm" href="/">Home</a></header>
+<main>
+  <section class="card me">
+    <div class="pic"><div class="fr"><img src="/maurus-logo.svg" alt="The Maurus logo: a crown over a winged M"></div><span class="bub" aria-hidden="true">Meet my human.</span><img class="rac" src="/mascots/orange-b.webp?v=3" alt=""></div>
+    <span class="tag" style="background:var(--c5);color:#fff">Made by</span>
+    <h1>Maurus</h1>
+    <p class="bio">I’m Maurus, and I made Most Likely To.</p>
+  </section>
+
+  <section class="card">
+    <span class="tag" style="background:var(--c1);color:#fff">The reason</span><h2>Why I made this</h2>
+    <p>Ever gone to a networking event and felt left out, bored or kind of lost? And even when you do get to talk to someone, the convo is a little awkward and a bit too unnatural? I have.</p>
+    <p>So I tried to think of ways to get people talking to one another naturally and organically, and I came up with Most Likely To. It started out as a hangout idea for me and my group of friends. We had so much fun that I thought it would be a great idea to let others experience it, and to use it as a way to connect strangers.</p>
+    <ul class="for">
+      <li><img src="/mascots/pink-h.webp?v=3" alt="" style="background:#FFD9EC"><div><b>For friends who go way back</b><span>Find out what your crew really thinks of you.</span></div></li>
+      <li><img src="/mascots/purple-h.webp?v=3" alt="" style="background:#E6DBFF"><div><b>For people who just met</b><span>The Icebreaker game gets everyone's name out first.</span></div></li>
+      <li><img src="/mascots/blue-h.webp?v=3" alt="" style="background:#D9E6FF"><div><b>For a whole room</b><span>Put it on a big screen and let everyone vote.</span></div></li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <span class="tag" style="background:var(--c3)">The dream</span><h2>Where it's going</h2>
+    <p>My dream is that one day it’s used at company networking events and hangouts, and that through it people form new relationships and strengthen the ones they already have, by finding out more about one another.</p>
+  </section>
+
+  <section class="card studio">
+    <span class="tag">Hung-Out Studios</span><h2>More games are coming</h2>
+    <p>Most Likely To is the first in a whole collection of games for hanging out.</p>
+    <div class="games">
+      <a class="game now" href="/"><div class="art"><img src="/mascots/orange-a.webp?v=3" alt=""></div>Most Likely To<small>Out now</small></a>
+      <div class="game soon"><div class="art"><img src="/mascots/pink-b.webp?v=3" alt=""></div><span aria-label="A secret game">???</span><small>Coming soon</small></div>
+      <div class="game soon"><div class="art"><img src="/mascots/purple-b.webp?v=3" alt=""></div><span aria-label="Another secret game">???</span><small>Coming soon</small></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <span class="tag" style="background:var(--c2);color:#fff">Say hi</span><h2>Find me</h2>
+    <!-- the first three come from the FOLLOW_ settings on the server, which drops the line of any that isn't set -->
+    <div class="links">
+<a class="soc" href="%TIKTOK%" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#111"/><path d="M27 11h5c.4 3.6 2.6 5.8 6 6.2v5c-2.3 0-4.3-.7-6-1.9v9.9a8.4 8.4 0 1 1-8.4-8.4c.5 0 1 0 1.4.1v5.1a3.4 3.4 0 1 0 2 3.2z" fill="#25F4EE" transform="translate(-1.2 -1)"/><path d="M27 11h5c.4 3.6 2.6 5.8 6 6.2v5c-2.3 0-4.3-.7-6-1.9v9.9a8.4 8.4 0 1 1-8.4-8.4c.5 0 1 0 1.4.1v5.1a3.4 3.4 0 1 0 2 3.2z" fill="#FE2C55" transform="translate(1.2 1)"/><path d="M27 11h5c.4 3.6 2.6 5.8 6 6.2v5c-2.3 0-4.3-.7-6-1.9v9.9a8.4 8.4 0 1 1-8.4-8.4c.5 0 1 0 1.4.1v5.1a3.4 3.4 0 1 0 2 3.2z" fill="#fff"/></svg><span>TikTok</span></a>
+<a class="soc" href="%SNAPCHAT%" target="_blank" rel="noopener" aria-label="Snapchat"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#FFFC00"/><path d="M24 10c5.3 0 8.6 3.9 8.6 8.9v3.6l2.6-.9c.9-.2 1.5.9.6 1.5l-3.2 1.8c1 2.6 3 4.6 5.6 5.5.7.2.7 1.1 0 1.3l-2.7.9-.5 1.9-2.9-.3c-1.6 0-2.7 1.5-5.4 2.7-.9.4-1.8.4-2.6 0-2.7-1.2-3.8-2.7-5.4-2.7l-2.9.3-.5-1.9-2.7-.9c-.7-.2-.7-1.1 0-1.3 2.6-.9 4.6-2.9 5.6-5.5l-3.2-1.8c-.9-.6-.3-1.7.6-1.5l2.6.9v-3.6c0-5 3.3-8.9 8.6-8.9z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg><span>Snapchat</span></a>
+<a class="soc" href="%INSTAGRAM%" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".35" stop-color="#FA7E1E"/><stop offset=".6" stop-color="#D62976"/><stop offset=".85" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect width="48" height="48" fill="url(#igg)"/><rect x="12" y="12" width="24" height="24" rx="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="5.6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="31" cy="17" r="1.9" fill="#fff"/></svg><span>Instagram</span></a>
+<a class="soc" href="https://github.com/imperiouzzz" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#24292F"/><path transform="translate(10 10) scale(1.75)" fill="#fff" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+<a class="soc" href="https://www.linkedin.com/in/maurus-okang-mensah-936b13354" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#0A66C2"/><circle cx="15.5" cy="14.5" r="3.1" fill="#fff"/><path fill="#fff" d="M12.8 20h5.4v16h-5.4zM21.6 20h5.2v2.2c.9-1.5 2.6-2.6 5-2.6 4.6 0 6.2 2.8 6.2 7.2V36h-5.4v-8.3c0-2.2-.6-3.6-2.5-3.6-2.1 0-3.1 1.5-3.1 3.7V36h-5.4z"/></svg><span>LinkedIn</span></a>
+    </div>
+  </section>
+
+  <a class="btn go" href="/?v=new">Host a game</a>
+</main>
+<script>try{fetch('/api/hit',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"e":"about"}',keepalive:true}).catch(()=>{})}catch(e){}</script>
+</body>
+</html>

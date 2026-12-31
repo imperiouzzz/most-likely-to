@@ -77,11 +77,11 @@ The host can skip a guess or **Jump to the scores**. **Play again** opens a **Ne
 **Icebreaker games**
 For people meeting for the first time, such as freshers or a new class. The questions are first impressions, going on how people look and come across, with a Ghanaian uni vibe and a bit of pidgin: SHS, campus life, food, outings and crushes, like "Who looks like they were the town kid in SHS?" or "Who looks like they say 'I dey come' and show up two hours later?". They are worded so anyone can be picked.
 
-The Friends questions come in 9 categories too: 🎄 Detty December (30, for the season), 🫂 Squad Roles, 🙈 Embarrassing Moments, ❤️ Love & Situationships, 💸 Money & Hustle, 🍲 Chop Life, 📱 Online Behaviour, 🎉 Outside & Vibes and 🔮 Future Predictions, 15 each.
+The Friends questions come in 8 categories too: 🫂 Squad Roles, 🙈 Embarrassing Moments, ❤️ Love & Situationships, 💸 Money & Hustle, 🍲 Chop Life, 📱 Online Behaviour, 🎉 Outside & Vibes and 🔮 Future Predictions, 15 each.
 
 Both kinds also have ⭐ **Throwback Faves**, which are always in the first game: who plays COD like a pro, who plays FIFA like a pro, who watched Kumkum Bhagya religiously, who woke up at 4am for Tinga Tinga Tales on Viasat 1. A shuffle never leaves one of them in the same place. Later rounds leave them out.
 
-The 119 Icebreaker questions come in 9 categories: 🎄 December Vibes (for the season), 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, plus the 4 Throwback Faves: 22 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
+The 104 Icebreaker questions come in 8 categories: 🏫 SHS Throwbacks, 🎓 University Wahala, 🍲 Ghanaian Things, ❤️ Love, Rizz & Relationship Wahala, 🕺 Outside, Vibes & Social Life, 🤣 Personality & Pure Cruise, 💸 Money, Hustle & Adulting, and 🇬🇭 Extra Ghanaian Cruise. When you set up the game, each category shows a short description and a − / + count, and the questions are a random mix with that many from each. It starts at 2 from each, plus the 4 Throwback Faves: 20 in all. Pick a total instead (10, 15, 20, 30 or all) and it is spread evenly over the categories you are using. A category set to 0 stays out. **🎲 Shuffle** deals a fresh set with the same counts. You can still reword, remove or add questions. Your own questions, and any you reword, belong to no category and stay when you shuffle.
 
 A question can be a whole question starting with "Who", like these, instead of the end of "Who is most likely to…". It is then shown as written, and the result reads "Yaw looks like they were the town kid in SHS". Icebreaker games start with **introductions**: once the host starts, every phone shows one player at a time, with their character, name and socials (an optional handle they add when they make their character). That person says hi out loud and taps **Done, next person**. The host can move on or skip the introductions. The final screen lists everyone's socials under **Link up after**.
 
@@ -196,6 +196,7 @@ Two light ways to see who plays, neither with cookies or tracking of who is who.
 - games being played right now
 - totals for today, 7 days, 30 days and all time: home-page visits, invite links opened by new phones, games created (and how many were Icebreakers), started, played to the end, Play again, players joined, players who went on to host their own game, share cards made and sent, card viewers opened at the end, wrap cards made, and big screens opened
 - the inbox: question ideas, feedback and problems people sent (below)
+- how many times the About page was opened
 - how games go: players per game, how many get started and finished, and how many hosts first played in someone else's game
 - the same numbers by link tag, and day by day for the last 14 days
 
@@ -234,6 +235,8 @@ most-likely-to/
 ├── seed.json          the starter questions every new host begins with (Friends and Icebreaker)
 ├── public/
 │   ├── index.html     the whole site: styles, the raccoons' lines and game logic
+│   ├── about.html     the About page (/about): who made the game and why
+│   ├── maurus-logo.svg  the logo on the About page
 │   ├── qr.js          makes the QR codes for invite links
 │   ├── sound.js       the sound effects, raccoon voices and music, made with the Web Audio API
 │   ├── music/         whistle.mp3, the default music: an opening, then a loop (sound.js holds the loop points)
@@ -253,7 +256,9 @@ most-likely-to/
 
 **Link previews:** shared links show a card with the raccoons on WhatsApp, X, Instagram and the like. The picture is `public/preview.jpg` (1200×630, keep it under 300 KB for WhatsApp); the title and text are the `og:` tags at the top of `public/index.html`. The server fills in the site's address where they say `%ORIGIN%`.
 
-**Seasonal questions:** 🎄 Detty December and 🎄 December Vibes are for the festive season. In January, delete those two categories from `seed.json` (or set them aside for next year).
+**Seasonal questions:** a category for a season, such as Christmas, can go into `seed.json` for a few weeks and come out again afterwards. Games that already exist keep the questions they have.
+
+**The About page:** `public/about.html`, at `/about`, linked from the home page and the end screen ("Made by"; the name is `MADE_BY` in `public/index.html`). It shows the TikTok, Snapchat and Instagram links from the `FOLLOW_` settings, leaving out any that aren't set; the GitHub and LinkedIn links are in the page itself.
 
 **Changing the starter questions:** edit `seed.json` and restart: `questions` is the Friends list, `icebreaker` the Icebreaker list. Either can be a plain list of questions, or a list of categories, each `{"name", "emoji", "about", "questions": [...]}`. Categories get the pick-how-many-from-each setup. Add `"always": true` to a category to put all its questions in every game, and `"spicy": true` to mark it as spicy: when the host picks **Not the spicy ones**, its results get no share card (set on ❤️ Love, Rizz & Relationship Wahala). Games that already exist keep their own questions.
 

@@ -290,7 +290,8 @@ const EVENTS = {
   screen: 'Big screens opened',
   follow_tiktok: 'Follow taps: TikTok', follow_snapchat: 'Follow taps: Snapchat', follow_instagram: 'Follow taps: Instagram',
   follow: 'Follow taps: the single link (FOLLOW_URL)',
-  feedback: 'Messages sent to the inbox'
+  feedback: 'Messages sent to the inbox',
+  about: 'About page opened'
 };
 let pending = {}, flushing = null;
 function bump(event, ref) {
@@ -855,17 +856,23 @@ function originOf(req) {
   const host = String(req.headers.host || '').replace(/[^A-Za-z0-9.:\-\[\]]/g, '') || 'localhost';
   return (req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http') + '://' + host;
 }
+// the About page shows the game's accounts that are set; the line of any that isn't comes out
+const ownLinks = html => FOLLOW_SITES.reduce((h, [k, , host]) => {
+  const url = FOLLOW && ((FOLLOW.links.find(l => l.k === k) || {}).url || (!FOLLOW.links.length && followLink(FOLLOW.url, host)));
+  return url ? h.replace(`%${k.toUpperCase()}%`, () => escHtml(url)) : h.replace(new RegExp(`^.*%${k.toUpperCase()}%.*\\r?\\n`, 'm'), '');
+}, html);
 function serveStatic(req, res) {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (p.endsWith('/')) p += 'index.html';
+  if (p === '/about') p = '/about.html';
   const file = path.normalize(path.join(PUBLIC_DIR, p));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const ext = path.extname(file).toLowerCase();
     // link previews need full addresses: the public one when known, else the one this request came in on
-    if (ext === '.html') data = Buffer.from(data.toString('utf8').replace(/%ORIGIN%/g, PUBLIC_URL || originOf(req)));
+    if (ext === '.html') data = Buffer.from(ownLinks(data.toString('utf8')).replace(/%ORIGIN%/g, PUBLIC_URL || originOf(req)));
     res.writeHead(200, {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
       'Cache-Control': ext === '.html' || ext === '.js' ? 'no-cache' : 'public, max-age=86400',
@@ -1044,7 +1051,7 @@ const server = http.createServer(async (req, res) => {
     // the page reports a share card made or sent, a big screen opened, or a tap on a Follow button
     if (p === '/api/hit' && req.method === 'POST') {
       const b = await readJSON(req);
-      if (['card', 'card_out', 'card_view', 'card_wrap', 'screen', 'follow', 'follow_tiktok', 'follow_snapchat', 'follow_instagram'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
+      if (['card', 'card_out', 'card_view', 'card_wrap', 'screen', 'follow', 'follow_tiktok', 'follow_snapchat', 'follow_instagram', 'about'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
       return send(res, 200, { ok: true });
     }
     if (p === '/api/feedback' && req.method === 'POST') return await takeFeedback(req, res);

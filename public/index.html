@@ -166,6 +166,7 @@ a.home{color:inherit;text-decoration:none}
 .hero .hbtn{grid-column:1/-1;background:var(--c4)}
 @media(max-width:380px){.hero{grid-template-columns:minmax(0,1fr) 92px}.hero .bird{width:92px}}
 .parade{display:flex;justify-content:center;align-items:flex-end;padding:20px 0 24px}
+.by{text-align:center;margin:18px 0 6px}.by a{display:inline-block;padding:10px 14px;color:var(--k);font-weight:800;font-size:15px;text-underline-offset:4px}
 .parade .bird{width:25%;max-width:120px}
 .crew{margin:8px auto 0;max-width:min(460px,92vw);animation:dropin .6s cubic-bezier(.2,1.5,.4,1) both}.crew img{display:block;width:100%;height:auto}
 /* question */
@@ -1046,6 +1047,9 @@ async function delFromHome(c){
   }catch(e){toast('Could not reach the game. Check your connection.')}
   finally{busy=false;forgetPick=null;render()}
 }
+// who made it, at the foot of the home page and the end screen; the page itself is about.html
+const MADE_BY='Maurus';
+const madeBy=()=>`<p class="by"><a href="/about">Made by ${esc(MADE_BY)}</a></p>`;
 // the feedback box, when the server has an inbox to put it in (STATS_KEY)
 const askLink=()=>info.inbox?'<p class="ask"><button type="button" data-act="feedback" data-v="home">Suggest a question or send feedback</button></p>':'';
 const askCard=()=>info.inbox?`<div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Your turn</span><h2>Got a better question?</h2><p class="small">Send it in and it could be in the next update. Feedback is welcome too.</p><button class="btn wide" data-act="feedback" data-v="end">Suggest a question</button></div>`:'';
@@ -1056,7 +1060,8 @@ function vHome(){
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Join</span><h2>Join a game</h2><p class="small">Got a code from your host? Type it here.</p>
   <form class="add" data-form="code"><input class="input codein" type="text" name="n" value="${esc(codeDraft)}" placeholder="CODE" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button class="btn go">Join</button></form>${joinErr?`<p class="err" role="alert">${esc(joinErr)}</p>`:''}</div>
   ${mine.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Welcome back</span><h2>Your games</h2><div class="rows">${mine.map(gameRow).join('')}</div></div>`:''}
-  ${mimg('_scenes','all')?`<figure class="crew" aria-hidden="true"><img src="${mimg('_scenes','all')}" alt=""></figure>`:`<div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div>`}${askLink()}</div>`;
+  ${mimg('_scenes','all')?`<figure class="crew" aria-hidden="true"><img src="${mimg('_scenes','all')}" alt=""></figure>`:`<div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div>`}${askLink()}
+  ${madeBy()}</div>`;
 }
 
 // pick how many questions from each category, or a total spread across them
@@ -1824,7 +1829,8 @@ function vDone(){
   ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
   <div class="card panel"><span class="tag">The verdicts</span><h2>Who picked who</h2>${cards.length?'<p class="small" style="margin:0">Tap one to see its card.</p>':''}<div class="rows" style="margin-bottom:0">${verdicts}</div></div>
   ${askCard()}
-  ${follow?followCard(follow):''}</div>
+  ${follow?followCard(follow):''}
+  ${madeBy()}</div>
   ${bar(isHost?`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`:'<button class="btn go" data-act="newgame">Host your own game 🎉</button>')}`;
 }
 function tallies(q){const v=S.votes[q.id]||{},t={};for(const k in v){if(fr(k)&&fr(v[k]))t[v[k]]=(t[v[k]]||0)+1}return t}
