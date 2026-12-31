@@ -146,7 +146,7 @@ Good to know:
 | `FOLLOW_NAME` | The game's social handle, e.g. `@mostlikely.gh`. Shown on the end screen and on share cards. Needed for the Follow card. | not set |
 | `FOLLOW_TIKTOK`, `FOLLOW_SNAPCHAT`, `FOLLOW_INSTAGRAM` | Your profile link on each, e.g. `https://www.tiktok.com/@mostlikely.gh`, `https://www.snapchat.com/add/mostlikely.gh`, `https://www.instagram.com/mostlikely.gh`. One button each, only for those set. A link must be `https` and on that platform's site, or it's left out (the server says so when it starts). | not set |
 | `FOLLOW_URL` | One link for a single Follow button, used only when none of the three above is set. | not set |
-| `STATS_KEY` | Turns on the private stats page at `/stats?key=…`. Pick a long random phrase (at least 8 characters) | not set |
+| `STATS_KEY` | Turns on the private stats page at `/stats?key=…` and the feedback box that fills its inbox. Pick a long random phrase (at least 8 characters) | not set |
 | `GOATCOUNTER` | Your GoatCounter site code (the `mostlikely` in `mostlikely.goatcounter.com`), to count page views, devices and countries | not set |
 
 Set `HOST_PIN` if the site is public and you don't want strangers creating games on it.
@@ -190,15 +190,18 @@ Good to know about the free plans:
 
 ## Seeing how it's doing
 
-Two light ways to see who plays, neither with cookies, names or personal data. See [Settings](#settings) for both.
+Two light ways to see who plays, neither with cookies or tracking of who is who. See [Settings](#settings) for both.
 
 **Stats page.** Set `STATS_KEY` (on Render: **Environment**), then open `https://….onrender.com/stats?key=<your key>`. Keep that link private; without the right key the page doesn't exist. It shows:
 - games being played right now
 - totals for today, 7 days, 30 days and all time: home-page visits, invite links opened by new phones, games created (and how many were Icebreakers), started, played to the end, Play again, players joined, players who went on to host their own game, share cards made and sent, card viewers opened at the end, wrap cards made, and big screens opened
+- the inbox: question ideas, feedback and problems people sent (below)
 - how games go: players per game, how many get started and finished, and how many hosts first played in someone else's game
 - the same numbers by link tag, and day by day for the last 14 days
 
-The server keeps only counts per day: no names, game codes or addresses. It saves them every 5 minutes and when it shuts down, in the Upstash database (one key, `mlt:stats`) or in `data/stats.json`.
+The counters hold only numbers per day: no names, game codes or addresses. The server saves them every 5 minutes and when it shuts down, in the Upstash database (one key, `mlt:stats`) or in `data/stats.json`.
+
+**Inbox.** When `STATS_KEY` is set, the home page has a **Suggest a question or send feedback** link and the end screen a **Got a better question?** card. Both open a box: Question, Feedback or Broken, up to 300 characters, and an optional @ for credit. Messages appear on the stats page, newest first, with a Delete button each. Nothing goes into the game by itself; to use a question, add it to `seed.json`. With each message the server keeps the time, whether it came from the home page or the end screen, and the kind of game; for Broken, also the type of phone and browser. It never keeps the address, and takes at most 20 messages per address every 10 minutes. The newest 500 are kept until you delete them, in the Upstash database (`mlt:inbox`) or in `data/inbox.json`.
 
 **Link tags.** Add `?ref=` and a short tag to every link you put out, so you can see which ones bring people: `https://….onrender.com/?ref=poster-hall`, `?ref=tiktok1`, `?ref=ig-bio`. Tags use letters, numbers, `-` and `_`, up to 32. The phone remembers the last tag it came in on for 30 days, and a game it hosts in that time counts under that tag, along with its players. Share-card QR codes carry `?ref=card` by themselves.
 
@@ -240,7 +243,8 @@ most-likely-to/
 │   └── scenes/        the two-raccoon scenes that drop in around the page, plus all.webp (the whole crew, on the home page)
 ├── data/              created on first run when there is no database (not committed)
 │   ├── groups/        one file per game, named by its code, e.g. K7PX4M.json
-│   └── stats.json     the counters behind the stats page
+│   ├── stats.json     the counters behind the stats page
+│   └── inbox.json     messages from the feedback box
 ├── Dockerfile
 └── package.json
 ```

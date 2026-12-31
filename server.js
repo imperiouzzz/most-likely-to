@@ -133,6 +133,8 @@ const STARTER = readStarter();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileOf = code => path.join(GROUPS_DIR, code + '.json');
 const STATS_FILE = path.join(DATA_DIR, 'stats.json');
+const INBOX_FILE = path.join(DATA_DIR, 'inbox.json');
+const INBOX_MAX = 500; // the oldest messages drop off after this many
 const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const REDIS_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const TTL_SECONDS = Math.ceil(EXPIRE_MS / 1000);
@@ -165,6 +167,22 @@ const fileStore = {
     await fs.promises.writeFile(STATS_FILE + '.tmp', JSON.stringify(o));
     await fs.promises.rename(STATS_FILE + '.tmp', STATS_FILE);
   },
+  // the inbox: a list of messages, newest first. Changes wait for the one before, so two at once don't lose either
+  async readInbox() {
+    try { const a = JSON.parse(await fs.promises.readFile(INBOX_FILE, 'utf8')); return Array.isArray(a) ? a : []; }
+    catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+  },
+  inboxTurn: Promise.resolve(),
+  changeInbox(fn) {
+    const p = this.inboxTurn.then(async () => {
+      await fs.promises.writeFile(INBOX_FILE + '.tmp', JSON.stringify(fn(await this.readInbox())));
+      await fs.promises.rename(INBOX_FILE + '.tmp', INBOX_FILE);
+    });
+    this.inboxTurn = p.catch(() => {});
+    return p;
+  },
+  addInbox(body) { return this.changeInbox(a => [body, ...a].slice(0, INBOX_MAX)); },
+  removeInbox(body) { return this.changeInbox(a => a.filter(x => x !== body)); },
   // delete games nobody has opened for EXPIRE_DAYS
   sweep() {
     fs.readdir(GROUPS_DIR, (err, names) => {
@@ -219,7 +237,7 @@ const KEY = code => 'mlt:game:' + code;
 // play, and sending every photo along each time would use up the data the free plans allow
 const PHOTOS = code => 'mlt:photos:' + code;
 const photoSaved = new Map(); // code → hash of the photos last stored
-const STATS_HASH = 'mlt:stats';
+const STATS_HASH = 'mlt:stats', INBOX_LIST = 'mlt:inbox';
 const redisStore = {
   name: 'Upstash Redis at ' + REDIS_URL.replace(/^https?:\/\//, ''),
   saveDelay: 1000, // gather a burst of votes into one write: the free plan counts commands
@@ -253,6 +271,9 @@ const redisStore = {
     return o;
   },
   addStats: add => redisPipeline(Object.entries(add).map(([k, n]) => ['HINCRBY', STATS_HASH, k, n])),
+  readInbox: async () => (await redis('LRANGE', INBOX_LIST, 0, INBOX_MAX - 1)) || [],
+  addInbox: body => redisPipeline([['LPUSH', INBOX_LIST, body], ['LTRIM', INBOX_LIST, 0, INBOX_MAX - 1]]),
+  removeInbox: body => redis('LREM', INBOX_LIST, 1, body),
   sweep() {}
 };
 const store = REDIS_URL && REDIS_TOKEN ? redisStore : fileStore;
@@ -268,7 +289,8 @@ const EVENTS = {
   card_view: 'Card viewers opened at the end', card_wrap: 'Wrap cards made',
   screen: 'Big screens opened',
   follow_tiktok: 'Follow taps: TikTok', follow_snapchat: 'Follow taps: Snapchat', follow_instagram: 'Follow taps: Instagram',
-  follow: 'Follow taps: the single link (FOLLOW_URL)'
+  follow: 'Follow taps: the single link (FOLLOW_URL)',
+  feedback: 'Messages sent to the inbox'
 };
 let pending = {}, flushing = null;
 function bump(event, ref) {
@@ -859,11 +881,68 @@ function serveStatic(req, res) {
 const keyOk = k => typeof k === 'string' && STATS_KEY.length >= 8 && crypto.timingSafeEqual(Buffer.from(hash(k)), Buffer.from(hash(STATS_KEY)));
 const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dayStr = back => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+// ---------- the inbox: question ideas, feedback and problems sent from the site, read on the stats page ----------
+const FEEDBACK = { question: 'Question idea', feedback: 'Feedback', broken: "Something's broken" };
+const FROM = { home: 'home page', end: 'end screen' };
+// "iPhone, Safari": enough to look into a problem, without keeping the browser's whole description
+function phoneOf(ua) {
+  ua = String(ua || '');
+  const d = /iPhone|iPod/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'Mac or iPad' : /Linux/.test(ua) ? 'Linux' : 'unknown device';
+  const b = /Instagram/.test(ua) ? 'inside Instagram' : /Snapchat/.test(ua) ? 'inside Snapchat' : /TikTok|musical_ly|BytedanceWebview/i.test(ua) ? 'inside TikTok' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Edg/.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
+  return d + (b ? ', ' + b : '');
+}
+// what people type, without control characters (line breaks are fine) or text-direction tricks
+const plain = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : '');
+async function takeFeedback(req, res) {
+  const b = await readJSON(req);
+  if (STATS_KEY.length < 8) return send(res, 404, { error: 'not_found' }); // nowhere to read it
+  const text = plain(b.text, 300), kind = Object.hasOwn(FEEDBACK, b.kind) ? b.kind : 'feedback';
+  if (!text) return send(res, 400, { error: 'need_text' });
+  // a whole room can share one Wi-Fi address, so this leaves space for a group while stopping a flood
+  if (tooMany(req, 'feedback', 20)) return send(res, 429, { error: 'too_many_messages' });
+  const msg = { id: crypto.randomBytes(6).toString('hex'), t: Date.now(), kind, text, by: plain(b.by, 40).replace(/\n/g, ' '), from: Object.hasOwn(FROM, b.from) ? b.from : 'home' };
+  if (modeOf(b.mode) === b.mode) msg.mode = b.mode;
+  if (kind === 'broken') msg.phone = phoneOf(req.headers['user-agent']);
+  await store.addInbox(JSON.stringify(msg));
+  bump('feedback');
+  return send(res, 201, { ok: true });
+}
+async function inboxItems() {
+  return (await store.readInbox()).map(raw => { try { const m = JSON.parse(raw); return m && m.id && m.text ? { ...m, raw } : null; } catch (e) { return null; } }).filter(Boolean);
+}
+const when = t => new Date(t).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function inboxHtml(items, key, show) {
+  const kinds = Object.keys(FEEDBACK), n = k => items.filter(m => m.kind === k).length;
+  if (!kinds.includes(show)) show = '';
+  const tab = (k, label, c) => (show === k ? `<b>${label} (${c})</b>` : `<a href="/stats?key=${key}${k ? '&amp;in=' + k : ''}#inbox">${label} (${c})</a>`);
+  const list = items.filter(m => !show || m.kind === show), row = m => `<li><div class="mt"><span class="k ${m.kind}">${escHtml(FEEDBACK[m.kind] || 'Feedback')}</span> ${escHtml([when(m.t), FROM[m.from], m.mode === 'ice' ? 'Icebreaker' : m.mode === 'friends' ? 'Friends game' : '', m.phone].filter(Boolean).join(' · '))}</div>
+<p class="tx">${m.kind === 'question' ? '<i>Who’s most likely to…</i> ' : ''}${escHtml(m.text)}</p>
+<div class="ft"><span>${m.by ? 'From ' + escHtml(m.by) : 'No name left'}</span><form method="post" action="/stats?key=${key}${show ? '&amp;in=' + show : ''}" onsubmit="return confirm('Delete this message?')"><input type="hidden" name="del" value="${escHtml(m.id)}"><button>Delete</button></form></div></li>`;
+  const first = list.slice(0, 5).map(row).join(''), rest = list.slice(5);
+  return `<h2 id="inbox">Inbox</h2>
+<div class="tabs">${tab('', 'All', items.length)} ${tab('question', 'Question ideas', n('question'))} ${tab('feedback', 'Feedback', n('feedback'))} ${tab('broken', 'Broken', n('broken'))}</div>
+${list.length ? `<ul class="inbox">${first}</ul>${rest.length ? `<details><summary>Show ${rest.length} older</summary><ul class="inbox">${rest.map(row).join('')}</ul></details>` : ''}` : '<p>No messages yet.</p>'}
+<p>Newest first, times in UTC. The last ${INBOX_MAX} messages are kept until you delete them.</p>`;
+}
+// the Delete buttons on the inbox: a plain form, back to the page afterwards
+async function statsPost(req, res, url) {
+  const chunks = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > 2000) { res.writeHead(413); return res.end(); } chunks.push(c); }
+  const id = new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('del');
+  const m = id && (await inboxItems()).find(x => x.id === id);
+  if (m) await store.removeInbox(m.raw);
+  const show = url.searchParams.get('in');
+  res.writeHead(303, { Location: '/stats?key=' + encodeURIComponent(url.searchParams.get('key')) + (Object.hasOwn(FEEDBACK, show || '') ? '&in=' + show : '') + '#inbox', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  res.end();
+}
+
 async function statsPage(req, res, url) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  if (!['GET', 'HEAD', 'POST'].includes(req.method)) { res.writeHead(405); return res.end(); }
   // no key set, or the wrong one: the page doesn't exist
-  if (tooMany(req, 'stats', 30) || !keyOk(url.searchParams.get('key'))) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-  const saved = await store.readStats(), counts = { ...saved };
+  const right = keyOk(url.searchParams.get('key')); // only wrong keys count, so clearing the inbox can't lock you out
+  if (tooMany(req, 'stats', 30, !right) || !right) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+  if (req.method === 'POST') return statsPost(req, res, url);
+  const [saved, inbox] = await Promise.all([store.readStats(), inboxItems()]), counts = { ...saved };
   for (const k in pending) counts[k] = (Number(counts[k]) || 0) + pending[k];
   const rows = [];
   for (const k in counts) { const [day, ev, ref] = k.split('|'); if (EVENTS[ev]) rows.push({ day, ev, ref: ref || '-', n: Number(counts[k]) || 0 }); }
@@ -919,11 +998,16 @@ p{margin:6px 0;color:#4a3d5c}.live{display:flex;gap:12px;flex-wrap:wrap;margin:1
 .wrap{overflow-x:auto;background:#fff;border:3px solid #1B0F2E;border-radius:14px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 12px;border-bottom:1px solid #eadfcd;text-align:right;white-space:nowrap}
 th:first-child{text-align:left;font-weight:600}thead th{background:#1B0F2E;color:#fff;font-weight:700}tr:last-child>*{border-bottom:0}
-.tabs{display:flex;gap:14px;margin:8px 0}a{color:#c2185b}
+.tabs{display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0}a{color:#c2185b}
+.inbox{list-style:none;margin:10px 0;padding:0;display:grid;gap:10px}.inbox li{background:#fff;border:3px solid #1B0F2E;border-radius:14px;padding:12px 14px;min-width:0}
+.mt,.ft{font-size:14px;color:#4a3d5c}.k{display:inline-block;padding:2px 9px;margin-right:4px;border-radius:99px;font-weight:700;color:#1B0F2E;background:#FFD23F}.k.feedback{background:#BFE3FF}.k.broken{background:#FFB3C7}
+.tx{margin:8px 0;color:#1B0F2E;font-size:17px;white-space:pre-line;overflow-wrap:anywhere}.tx i{color:#4a3d5c}.ft{display:flex;justify-content:space-between;align-items:center;gap:12px;overflow-wrap:anywhere}
+.ft button{font:inherit;font-weight:700;padding:10px 14px;background:none;border:0;color:#c2185b;text-decoration:underline;cursor:pointer}summary{padding:10px 0;font-weight:700;cursor:pointer}
 </style></head><body><main>
 <h1>Most Likely To · stats</h1>
-<p>Counts only: no names, game codes or addresses are kept. Days are UTC. Counters are saved every 5 minutes; this page includes the unsaved ones.</p>
+<p>The counters keep no names, game codes or addresses. Days are UTC. Counters are saved every 5 minutes; this page includes the unsaved ones.</p>
 <div class="live"><div><b>${liveGames}</b>games being played now</div><div><b>${livePlayers}</b>phones in them</div></div>
+${inboxHtml(inbox, key, url.searchParams.get('in'))}
 <h2>Totals</h2>
 <div class="wrap"><table><thead><tr><th></th><th>Today</th><th>7 days</th><th>30 days</th><th>All time</th></tr></thead><tbody>${totals}</tbody></table></div>
 <div class="tabs">Showing below: ${tab('7', 'Last 7 days')} ${tab('30', 'Last 30 days')} ${tab('all', 'All time')}</div>
@@ -954,7 +1038,7 @@ const server = http.createServer(async (req, res) => {
       // the page says where it was opened (health checks don't), at most 30 counted per address per 10 minutes
       const at = url.searchParams.get('at');
       if ((at === 'home' || at === 'invite') && !tooMany(req, 'visit', 30)) bump(at === 'home' ? 'visit' : 'invite', refOf(url.searchParams.get('ref')));
-      return send(res, 200, { gc: GOATCOUNTER || null, pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW });
+      return send(res, 200, { gc: GOATCOUNTER || null, pinRequired: !!HOST_PIN, starter: STARTER.friends.list, starterIce: STARTER.ice.list, cats: { friends: STARTER.friends.cats, ice: STARTER.ice.cats }, pins: { friends: STARTER.friends.pins, ice: STARTER.ice.pins }, public: PUBLIC_URL || null, lan: isLocalReq(req) ? lanUrl() : null, follow: FOLLOW, inbox: STATS_KEY.length >= 8 });
     }
 
     // the page reports a share card made or sent, a big screen opened, or a tap on a Follow button
@@ -963,7 +1047,8 @@ const server = http.createServer(async (req, res) => {
       if (['card', 'card_out', 'card_view', 'card_wrap', 'screen', 'follow', 'follow_tiktok', 'follow_snapchat', 'follow_instagram'].includes(b.e) && !tooMany(req, 'hit', 60)) bump(b.e);
       return send(res, 200, { ok: true });
     }
-    if (p === '/stats') return statsPage(req, res, url);
+    if (p === '/api/feedback' && req.method === 'POST') return await takeFeedback(req, res);
+    if (p === '/stats') return await statsPage(req, res, url);
 
     // host a new game
     if (p === '/api/groups' && req.method === 'POST') {

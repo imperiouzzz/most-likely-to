@@ -260,6 +260,12 @@ a.home{color:inherit;text-decoration:none}
 .win p.by{font-size:14px;font-weight:700;opacity:.9;margin-top:10px}
 .win .sharebtn{position:relative;z-index:1;margin-top:14px}
 .chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;cursor:pointer}.chk input{width:22px;height:22px;flex:none;accent-color:var(--c1)}
+/* the feedback box: a quiet link on the home page, a small card at the end, and the sheet both open */
+.ask{text-align:center;margin:18px 0 0}.ask button{background:none;border:0;padding:10px 14px;min-height:44px;font:800 15px/1.2 "Outfit",sans-serif;color:var(--k);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.fbox .mode{margin:0;width:100%}.fbox .mode button{padding:9px 4px;font-size:12px;letter-spacing:.02em}
+.fbox form{display:flex;flex-direction:column;gap:12px;margin:0}.fbox .lbl{display:block;margin:0 0 6px}
+.fbox textarea{display:block;resize:none;height:112px;line-height:1.35}.fbox .left{display:block;text-align:right;margin-top:4px}
+.fbox .err{margin:0}.fbox .bird{width:150px;margin:6px auto 0}.fbox .bird img{border:0;border-radius:0;max-height:none;width:100%}.fbox .ty{text-align:center}
 /* share card preview */
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(23,10,34,.74);display:grid;place-items:center;padding:16px}
 .sheet .in{background:var(--card);border:3px solid var(--k);border-radius:20px;box-shadow:8px 8px 0 var(--k);padding:16px;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:12px}
@@ -1040,6 +1046,9 @@ async function delFromHome(c){
   }catch(e){toast('Could not reach the game. Check your connection.')}
   finally{busy=false;forgetPick=null;render()}
 }
+// the feedback box, when the server has an inbox to put it in (STATS_KEY)
+const askLink=()=>info.inbox?'<p class="ask"><button type="button" data-act="feedback" data-v="home">Suggest a question or send feedback</button></p>':'';
+const askCard=()=>info.inbox?`<div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Your turn</span><h2>Got a better question?</h2><p class="small">Send it in and it could be in the next update. Feedback is welcome too.</p><button class="btn wide" data-act="feedback" data-v="end">Suggest a question</button></div>`:'';
 function vHome(){
   const mine=Object.entries(games).filter(([,s])=>s.m||s.h).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
   return `${hero('Party game','Who\'s most likely to…?','Your crew votes on who is most likely to do the thing. The raccoons have opinions.','orange')}
@@ -1047,7 +1056,7 @@ function vHome(){
   <div class="card panel"><span class="tag" style="background:var(--c5);color:#fff">Join</span><h2>Join a game</h2><p class="small">Got a code from your host? Type it here.</p>
   <form class="add" data-form="code"><input class="input codein" type="text" name="n" value="${esc(codeDraft)}" placeholder="CODE" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button class="btn go">Join</button></form>${joinErr?`<p class="err" role="alert">${esc(joinErr)}</p>`:''}</div>
   ${mine.length?`<div class="card panel"><span class="tag" style="background:var(--c3)">Welcome back</span><h2>Your games</h2><div class="rows">${mine.map(gameRow).join('')}</div></div>`:''}
-  ${mimg('_scenes','all')?`<figure class="crew" aria-hidden="true"><img src="${mimg('_scenes','all')}" alt=""></figure>`:`<div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div>`}</div>`;
+  ${mimg('_scenes','all')?`<figure class="crew" aria-hidden="true"><img src="${mimg('_scenes','all')}" alt=""></figure>`:`<div class="parade" aria-hidden="true">${MK.map(k=>bird(k,'a')).join('')}</div>`}${askLink()}</div>`;
 }
 
 // pick how many questions from each category, or a total spread across them
@@ -1473,6 +1482,69 @@ document.addEventListener('keydown',e=>{
     if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
 });
 
+// The feedback box. It sits outside #app like the share sheet, so the page can redraw behind it without losing the
+// typing, and what was typed is kept if it's closed before sending.
+const FB={question:{t:'Question',l:"Who's most likely to…",ph:'e.g. eat the last slice of pizza'},
+  feedback:{t:'Feedback',l:'What should we know?',ph:"What you loved, what got boring, what's missing"},
+  broken:{t:'Broken',l:'What went wrong?',ph:'What you tapped, and what happened'}};
+let fbSheet=null;const fbDraft={kind:'question',text:'',by:''};
+function closeFb(){if(!fbSheet)return;const {el,from}=fbSheet;fbSheet=null;el.remove();
+  const to=from&&from.isConnected?from:document.querySelector('#app [data-act=feedback]');if(to)to.focus({preventScroll:true})}
+function openFb(from,btn){
+  closeFb();
+  const el=document.createElement('div');el.className='sheet fbox';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Suggest a question or send feedback');
+  document.body.appendChild(el);fbSheet={el,from:btn,at:from==='end'?'end':'home',busy:false};fbForm();
+}
+function fbForm(){
+  const el=fbSheet.el;
+  el.innerHTML=`<div class="in"><h2>Tell us</h2>
+  <div class="mode" role="group" aria-label="What is it?">${Object.keys(FB).map(k=>`<button type="button" data-fb="kind" data-v="${k}">${FB[k].t}</button>`).join('')}</div>
+  <form novalidate><div><label class="lbl" for="fb-t"></label><textarea id="fb-t" class="input" maxlength="300" aria-describedby="fb-n"></textarea><span class="small left" id="fb-n"></span></div>
+  <div><label class="lbl" for="fb-b">Your @ <span style="opacity:.6">(optional)</span></label><input id="fb-b" class="input" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@yourname"></div>
+  <p class="small" id="fb-w"></p><p class="err" role="alert" hidden></p>
+  <button class="btn go wide">Send</button></form>
+  <button type="button" class="shut" data-fb="close">Close</button></div>`;
+  el.querySelector('textarea').value=fbDraft.text;el.querySelector('#fb-b').value=fbDraft.by;fbKind();
+  el.querySelector('.mode [aria-pressed=true]').focus();
+}
+function fbKind(){
+  const el=fbSheet.el,k=FB[fbDraft.kind],t=el.querySelector('textarea');
+  el.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===fbDraft.kind));
+  el.querySelector('label[for=fb-t]').textContent=k.l;t.placeholder=k.ph;
+  el.querySelector('#fb-w').textContent=(fbDraft.kind==='question'?'Leave your @ if you want credit when we use it.':fbDraft.kind==='broken'?'We also get your type of phone and browser, to help find the problem.':'Leave your @ if you want a reply.')+' Only the person who made the game reads this.';
+  el.querySelector('.left').textContent=`${t.value.length} / 300`;fbErr('');
+}
+function fbErr(m){const e=fbSheet.el.querySelector('.err');e.textContent=m;e.hidden=!m}
+async function fbSend(){
+  const sh=fbSheet;if(!sh||sh.busy)return;
+  const go=sh.el.querySelector('.btn.go');
+  if(!fbDraft.text.trim()){fbErr('Type something first.');sh.el.querySelector('textarea').focus();return}
+  sh.busy=true;fbErr('');go.textContent='Sending…';go.setAttribute('aria-disabled','true');
+  const kind=fbDraft.kind;let bad='';
+  try{await api('/api/feedback',{kind,text:kind==='question'?fbDraft.text.trim().replace(/^who('s|’s| is)? most likely to[\s….]*/i,'')||fbDraft.text:fbDraft.text,by:fbDraft.by,from:sh.at,mode:sh.at==='end'&&S?S.mode:undefined})}
+  catch(e){bad=e.status===429?'That’s a lot of messages from one Wi-Fi. Try again in 10 minutes.':e.status===0?'No connection. Your message is still here, so try again.':'That didn’t send. Your message is still here, so try again.'}
+  if(!bad)fbDraft.text='';
+  if(fbSheet!==sh){toast(bad?'Your message didn’t send.':'Sent. Thank you!');return}
+  sh.busy=false;
+  if(bad){go.textContent='Send';go.removeAttribute('aria-disabled');fbErr(bad);return}
+  sh.el.querySelector('.in').innerHTML=`<div class="ty" role="status"><h2>Got it!</h2>${bird('pink','b',{emo:false})}<p style="font-weight:700;margin:12px 0 0">${kind==='question'?'Thanks for the question. If we use it, you’ll see it in the game.':kind==='broken'?'Thanks for telling us. We’ll look into it.':'Thank you. We read every one.'}</p></div>
+  <div class="acts"><button type="button" class="btn" data-fb="more">Send another</button><button type="button" class="btn go" data-fb="close">Done</button></div>`;
+  sh.el.querySelector('.btn.go').focus();
+}
+document.addEventListener('click',e=>{
+  if(!fbSheet)return;if(e.target===fbSheet.el){closeFb();return}
+  const b=e.target.closest('[data-fb]');if(!b)return;const a=b.dataset.fb;
+  if(a==='close')closeFb();else if(a==='more')fbForm();else if(a==='kind'){fbDraft.kind=b.dataset.v;fbKind()}
+});
+document.addEventListener('input',e=>{if(!fbSheet||!fbSheet.el.contains(e.target))return;
+  if(e.target.id==='fb-t'){fbDraft.text=e.target.value;fbSheet.el.querySelector('.left').textContent=`${e.target.value.length} / 300`;fbErr('')}else if(e.target.id==='fb-b')fbDraft.by=e.target.value});
+document.addEventListener('submit',e=>{if(fbSheet&&fbSheet.el.contains(e.target)){e.preventDefault();fbSend()}});
+document.addEventListener('keydown',e=>{
+  if(!fbSheet)return;if(e.key==='Escape'){closeFb();return}
+  if(e.key==='Tab'){const f=[...fbSheet.el.querySelectorAll('button,input,textarea')],i=f.indexOf(document.activeElement);
+    if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
+});
+
 // the Host panel's question picker, laid out like the new-game one. The server deals the questions, never one this
 // game has had, and only the ones still to come change: a started game keeps the ones it has played.
 function pickNow(){
@@ -1751,6 +1823,7 @@ function vDone(){
   ${W.people}${W.stats}${touch}${ba}${board}${love}
   ${SC.length?dropScene('done'):fightScene('blue','orange','I want a recount!','Cope, Frank.')}
   <div class="card panel"><span class="tag">The verdicts</span><h2>Who picked who</h2>${cards.length?'<p class="small" style="margin:0">Tap one to see its card.</p>':''}<div class="rows" style="margin-bottom:0">${verdicts}</div></div>
+  ${askCard()}
   ${follow?followCard(follow):''}</div>
   ${bar(isHost?`<button class="btn go" data-act="again" ${busy?'disabled':''}>Play again</button>`:'<button class="btn go" data-act="newgame">Host your own game 🎉</button>')}`;
 }
@@ -2109,6 +2182,7 @@ app.addEventListener('click',async e=>{
   else if(act==='card'){const q=S.questions.find(x=>x.id===b.dataset.id);if(q)openCard(q,b)}
   else if(act==='viewer')openViewer(b.dataset.id||'',b);
   else if(act==='wrapcard'){const f=fr(b.dataset.id);if(f)openWrap(f,b)}
+  else if(act==='feedback')openFb(b.dataset.v,b);
   else if(act==='sets'){setsOpen=!setsOpen;render()}
   else if(act==='sharemode'){if(!busy&&b.dataset.v!==shareMode())hostOp('share',{v:b.dataset.v})}
   else if(act==='soundmode'){if(!busy&&b.dataset.v!==(soundOn()?'on':'off'))hostOp('sound',{v:b.dataset.v})}
@@ -2274,7 +2348,7 @@ app.addEventListener('submit',async e=>{
   }
 });
 
-addEventListener('popstate',route);
+addEventListener('popstate',()=>{closeFb();route()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 (async()=>{
   if(!/^https?:$/.test(location.protocol)){app.innerHTML=`<div class="wrap">${hero('Hold on','Start the server first','Open a terminal in the project folder, run <b>npm start</b>, then open http://localhost:3000.','blue')}</div>`;return}
